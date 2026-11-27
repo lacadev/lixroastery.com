@@ -1,0 +1,30 @@
+@use "@parent/styles/theme/abstracts/variables" as *;
+@use "@parent/styles/theme/abstracts/mixin" as *;
+
+// Cỡ chữ tuỳ chỉnh PC/Tablet/Mobile cho block — đọc biến --fs-{name}-{pc|tablet|mobile}
+// do laca_block_font_size_vars() (PHP) / getFontSizeVars() (JS) set trên root block.
+// Không set biến nào ⇒ ra đúng cỡ của resFont($min, $max) như trước.
+// Tier trống kế thừa tier lớn hơn (Tablet ← PC, Mobile ← Tablet ← PC).
+// $name phải có tiền tố block (vd "stats-number") để biến không rò sang block lồng bên trong.
+@mixin customFontSize($name, $min, $max) {
+    $pc: --fs-#{$name}-pc;
+    $tablet: --fs-#{$name}-tablet;
+    $mobile: --fs-#{$name}-mobile;
+    $mid: calc(#{$max} - ((#{$max} - #{$min})) / 2);
+
+    & {
+        font-size: var(#{$pc}, #{$max});
+    }
+
+    @include maxWidth($lg) {
+        font-size: var(#{$pc}, #{$mid});
+    }
+
+    @include maxWidth($md) {
+        font-size: var(#{$tablet}, var(#{$pc}, #{$mid}));
+    }
+
+    @include maxWidth($sm) {
+        font-size: var(#{$mobile}, var(#{$tablet}, var(#{$pc}, #{$min})));
+    }
+}
