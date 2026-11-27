@@ -1,0 +1,89 @@
+{
+    "$schema": "https://schemas.wp.org/trunk/block.json",
+    "apiVersion": 3,
+    "name": "lacadev/google-map-block",
+    "title": "Google Map",
+    "category": "lixroastery-blocks-site",
+    "icon": "location-alt",
+    "editorScript": "block-block-google-map-editor",
+    "style": "block-block-google-map",
+    "textdomain": "laca",
+    "supports": {
+        "html": false,
+        "align": ["wide", "full"]
+    },
+    "attributes": {
+        "containerMode": {
+            "type": "string",
+            "default": "inherit"
+        },
+        "maxWidth": {
+            "type": "number",
+            "default": 100
+        },
+        "maxWidthTablet": {
+            "type": "number",
+            "default": 100
+        },
+        "maxWidthMobile": {
+            "type": "number",
+            "default": 100
+        },
+        "height": {
+            "type": "number",
+            "default": 480
+        },
+        "heightTablet": {
+            "type": "number",
+            "default": 400
+        },
+        "heightMobile": {
+            "type": "number",
+            "default": 320
+        },
+        "contentAlign": {
+            "type": "string",
+            "default": "center"
+        },
+        "contentAlignTablet": {
+            "type": "string",
+            "default": "center"
+        },
+        "contentAlignMobile": {
+            "type": "string",
+            "default": "center"
+        },
+        "location": {
+            "type": "string",
+            "default": ""
+        },
+        "zoom": {
+            "type": "number",
+            "default": 14
+        },
+        "mapLink": {
+            "type": "string",
+            "default": ""
+        },
+        "title": {
+            "type": "string",
+            "translatable": true,
+            "default": "Google Maps"
+        },
+        "linkText": {
+            "type": "string",
+            "translatable": true,
+            "default": "Link to Google Maps"
+        },
+        "__isPreview": {
+            "type": "boolean",
+            "default": false
+        }
+    },
+    "example": {
+        "viewportWidth": 800,
+        "attributes": {
+            "__isPreview": true
+        }
+    }
+}

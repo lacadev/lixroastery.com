@@ -2094,3 +2094,9 @@ msgstr "Topic navigation"
 msgid "Tất cả chủ đề"
 msgstr "All topics"
 
+
+msgid "Bản đồ Google Maps"
+msgstr "Google Maps"
+
+msgid "(mở trong tab mới)"
+msgstr "(opens in a new tab)"
