@@ -16,6 +16,7 @@ import {
 	ContainerModeControl,
 	getBlockLayoutClass,
 } from '../../utils/inspector-panels';
+import { FontSizeControls } from '../../utils/typography';
 
 const MAX_WIDTH_KEYS = {
 	pc: 'maxWidth',
@@ -28,6 +29,27 @@ const CONTENT_ALIGN_KEYS = {
 	tablet: 'contentAlignTablet',
 	mobile: 'contentAlignMobile',
 };
+
+const FONT_SIZE_FIELDS = [
+	{
+		name: 'cpt-grid-tab',
+		attr: 'tabFontSize',
+		label: __( 'Tab danh mục', 'laca' ),
+		max: 40,
+	},
+	{
+		name: 'cpt-grid-card-title',
+		attr: 'cardTitleFontSize',
+		label: __( 'Tiêu đề bài viết', 'laca' ),
+		max: 60,
+	},
+	{
+		name: 'cpt-grid-card-excerpt',
+		attr: 'cardExcerptFontSize',
+		label: __( 'Mô tả bài viết', 'laca' ),
+		max: 40,
+	},
+];
 
 const EXCLUDED_POST_TYPES = [
 	'attachment',
@@ -284,6 +306,17 @@ export default function Edit( { attributes, setAttributes } ) {
 							}
 						/>
 					) }
+				</PanelBody>
+
+				<PanelBody
+					title={ __( 'Kiểu chữ', 'laca' ) }
+					initialOpen={ false }
+				>
+					<FontSizeControls
+						attributes={ attributes }
+						setAttributes={ setAttributes }
+						fields={ FONT_SIZE_FIELDS }
+					/>
 				</PanelBody>
 			</InspectorControls>
 

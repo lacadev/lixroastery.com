@@ -51,6 +51,58 @@
             "translatable": true,
             "default": "Lorem ipsum dolor sit amet, consectetuer adipiscing elit, sed diam nonummy nibh euismod tincidunt ut laoreet dolore magna"
         },
+        "titleTag": {
+            "type": "string",
+            "default": "h2"
+        },
+        "titleFontSize": {
+            "type": "number",
+            "default": 0
+        },
+        "titleFontSizeTablet": {
+            "type": "number",
+            "default": 0
+        },
+        "titleFontSizeMobile": {
+            "type": "number",
+            "default": 0
+        },
+        "descriptionFontSize": {
+            "type": "number",
+            "default": 0
+        },
+        "descriptionFontSizeTablet": {
+            "type": "number",
+            "default": 0
+        },
+        "descriptionFontSizeMobile": {
+            "type": "number",
+            "default": 0
+        },
+        "questionFontSize": {
+            "type": "number",
+            "default": 0
+        },
+        "questionFontSizeTablet": {
+            "type": "number",
+            "default": 0
+        },
+        "questionFontSizeMobile": {
+            "type": "number",
+            "default": 0
+        },
+        "answerFontSize": {
+            "type": "number",
+            "default": 0
+        },
+        "answerFontSizeTablet": {
+            "type": "number",
+            "default": 0
+        },
+        "answerFontSizeMobile": {
+            "type": "number",
+            "default": 0
+        },
         "items": {
             "type": "array",
             "translatable": true,

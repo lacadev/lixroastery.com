@@ -172,16 +172,24 @@ $get_read_time_from_text = static function (string $text): int {
     return max(1, (int) ceil($word_count / 200));
 };
 
+$font_size_vars = laca_block_font_size_vars($attributes, [
+    'journal-title'        => 'titleFontSize',
+    'journal-card-title'   => 'cardTitleFontSize',
+    'journal-card-excerpt' => 'cardExcerptFontSize',
+]);
+$title_tag = laca_block_heading_tag($attributes['titleTag'] ?? '', 'h2');
+$card_title_tag = laca_block_heading_tag($attributes['cardTitleTag'] ?? '', 'h3');
+
 $layout_class = function_exists('laca_block_layout_class') ? laca_block_layout_class($attributes) : '';
 $wrapper_attrs = get_block_wrapper_attributes(['class' => trim("block-journal-grid container-fluid {$layout_class}")]);
 ?>
-<section <?php echo $wrapper_attrs; ?>>
+<section <?php echo $wrapper_attrs; ?> style="<?php echo esc_attr($font_size_vars); ?>">
     <div class="block-journal-grid__maxwidth"
         style="--mw-pc:<?php echo esc_attr($max_width); ?>%;--mw-tablet:<?php echo esc_attr($max_width_tablet); ?>%;--mw-mobile:<?php echo esc_attr($max_width_mobile); ?>%;--align-margin-pc:<?php echo esc_attr($margin_map[$content_align]); ?>;--align-margin-tablet:<?php echo esc_attr($margin_map[$content_align_tablet]); ?>;--align-margin-mobile:<?php echo esc_attr($margin_map[$content_align_mobile]); ?>;">
         <div class="block-journal-grid__header">
             <?php if ($section_title): ?>
 
-                               <h2 class="block-journal-grid__title"><?php echo $section_title; ?></h2>
+                               <<?php echo $title_tag; ?> class="block-journal-grid__title"><?php echo $section_title; ?></<?php echo $title_tag; ?>>
             <?php endif; ?>
             <?php if ($view_all_text): ?>
                     <a class="block-journal-grid__view-all"
@@ -215,7 +223,7 @@ $wrapper_attrs = get_block_wrapper_attributes(['class' => trim("block-journal-gr
                                             class="block-journal-grid__eyebrow-sep">|</span><?php endif; ?>
                                 <span><?php echo $date; ?></span>
                             </div>
-                            <h3 class="block-journal-grid__card-title"><?php echo $title; ?></h3>
+                            <<?php echo $card_title_tag; ?> class="block-journal-grid__card-title"><?php echo $title; ?></<?php echo $card_title_tag; ?>>
                             <span class="block-journal-grid__read-time"><?php /* translators: %s: số phút đọc. */ echo esc_html(sprintf(__('%s phút đọc', 'laca'), $read_time)); ?></span>
                         </div>
                         <?php if ($excerpt): ?>

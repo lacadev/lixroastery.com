@@ -75,6 +75,34 @@
             "translatable": true,
             "default": "Link to Google Maps"
         },
+        "titleTag": {
+            "type": "string",
+            "default": "p"
+        },
+        "titleFontSize": {
+            "type": "number",
+            "default": 0
+        },
+        "titleFontSizeTablet": {
+            "type": "number",
+            "default": 0
+        },
+        "titleFontSizeMobile": {
+            "type": "number",
+            "default": 0
+        },
+        "linkFontSize": {
+            "type": "number",
+            "default": 0
+        },
+        "linkFontSizeTablet": {
+            "type": "number",
+            "default": 0
+        },
+        "linkFontSizeMobile": {
+            "type": "number",
+            "default": 0
+        },
         "__isPreview": {
             "type": "boolean",
             "default": false

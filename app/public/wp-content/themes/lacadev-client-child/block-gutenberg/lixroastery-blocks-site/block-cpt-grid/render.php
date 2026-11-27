@@ -71,10 +71,16 @@ $config = [
 
 // Section ngoài LUÔN container-fluid — độ rộng NỘI DUNG điều chỉnh riêng qua
 // maxWidth (%) + contentAlign, giống hệt block Container.
+$font_size_vars = laca_block_font_size_vars($attributes, [
+    'cpt-grid-tab'          => 'tabFontSize',
+    'cpt-grid-card-title'   => 'cardTitleFontSize',
+    'cpt-grid-card-excerpt' => 'cardExcerptFontSize',
+]);
+
 $layout_class = laca_block_layout_class($attributes);
 $wrapper_attrs = get_block_wrapper_attributes(['class' => trim('block-cpt-grid container-fluid ' . $layout_class)]);
 ?>
-<section <?php echo $wrapper_attrs; ?>>
+<section <?php echo $wrapper_attrs; ?> style="<?php echo esc_attr($font_size_vars); ?>">
     <div class="block-cpt-grid__maxwidth" style="--mw-pc:<?php echo esc_attr($max_width); ?>%;--mw-tablet:<?php echo esc_attr($max_width_tablet); ?>%;--mw-mobile:<?php echo esc_attr($max_width_mobile); ?>%;--align-margin-pc:<?php echo esc_attr($margin_map[$content_align]); ?>;--align-margin-tablet:<?php echo esc_attr($margin_map[$content_align_tablet]); ?>;--align-margin-mobile:<?php echo esc_attr($margin_map[$content_align_mobile]); ?>;">
     <div
         class="block-cpt-grid__inner"

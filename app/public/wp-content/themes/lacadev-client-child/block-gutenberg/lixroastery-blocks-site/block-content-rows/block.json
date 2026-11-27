@@ -46,6 +46,78 @@
             "type": "string",
             "default": "center"
         },
+        "mainTitleTag": {
+            "type": "string",
+            "default": "h2"
+        },
+        "subTitleTag": {
+            "type": "string",
+            "default": "h3"
+        },
+        "imageTitleTag": {
+            "type": "string",
+            "default": "h4"
+        },
+        "mainTitleFontSize": {
+            "type": "number",
+            "default": 0
+        },
+        "mainTitleFontSizeTablet": {
+            "type": "number",
+            "default": 0
+        },
+        "mainTitleFontSizeMobile": {
+            "type": "number",
+            "default": 0
+        },
+        "subTitleFontSize": {
+            "type": "number",
+            "default": 0
+        },
+        "subTitleFontSizeTablet": {
+            "type": "number",
+            "default": 0
+        },
+        "subTitleFontSizeMobile": {
+            "type": "number",
+            "default": 0
+        },
+        "contentFontSize": {
+            "type": "number",
+            "default": 0
+        },
+        "contentFontSizeTablet": {
+            "type": "number",
+            "default": 0
+        },
+        "contentFontSizeMobile": {
+            "type": "number",
+            "default": 0
+        },
+        "imageTitleFontSize": {
+            "type": "number",
+            "default": 0
+        },
+        "imageTitleFontSizeTablet": {
+            "type": "number",
+            "default": 0
+        },
+        "imageTitleFontSizeMobile": {
+            "type": "number",
+            "default": 0
+        },
+        "imageDescFontSize": {
+            "type": "number",
+            "default": 0
+        },
+        "imageDescFontSizeTablet": {
+            "type": "number",
+            "default": 0
+        },
+        "imageDescFontSizeMobile": {
+            "type": "number",
+            "default": 0
+        },
         "rows": {
             "type": "array",
             "translatable": true,

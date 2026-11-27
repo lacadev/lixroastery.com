@@ -1,6 +1,7 @@
 @use "@parent/styles/theme/abstracts/variables" as *;
 @use "@parent/styles/theme/abstracts/mixin" as *;
 @use "../../../resources/styles/theme/abstracts/variables" as *;
+@use "../../../resources/styles/theme/abstracts/typography" as *;
 // Card ".block-product-grid__card/__image/__tags/__tag/__card-title/__card-subtitle"
 // tách sang partial dùng chung (trang kết quả tìm kiếm + archive /shop cũng
 // cần đúng card này) — xem resources/styles/theme/components/_product-card.scss.
@@ -38,6 +39,8 @@
         margin-bottom: rem(15);
     }
 
+    // margin/text-transform khai báo rõ để admin đổi thẻ (h2…/p/div) không đổi giao diện
+    // (h1–h6 global viết hoa, p global có margin-bottom).
     &__title {
         font-family: $subFont;
         font-weight: $regular;
@@ -45,7 +48,7 @@
         letter-spacing: 0.02em;
         margin: 0;
 
-        @include resFont(rem(20), rem(40));
+        @include customFontSize("product-title", rem(20), rem(40));
     }
 
     &__view-all {
@@ -79,5 +82,16 @@
         @include maxWidth($xs) {
             grid-template-columns: 1fr;
         }
+    }
+
+    // Cỡ chữ card tuỳ chỉnh — card nằm ở partial dùng chung (_product-card.scss,
+    // load global), lồng dưới .block-product-grid để thắng rule global bất kể thứ tự
+    // nạp CSS; min/max giữ đúng giá trị của partial.
+    & &__card-title {
+        @include customFontSize("product-card-title", rem(16), rem(20));
+    }
+
+    & &__card-subtitle {
+        @include customFontSize("product-card-subtitle", rem(13), rem(15));
     }
 }

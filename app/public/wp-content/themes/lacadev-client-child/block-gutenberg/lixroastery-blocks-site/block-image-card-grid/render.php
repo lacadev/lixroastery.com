@@ -41,10 +41,17 @@ if (empty($items)) {
     return;
 }
 
+$font_size_vars = laca_block_font_size_vars($attributes, [
+    'icg-title'  => 'titleFontSize',
+    'icg-desc'   => 'descFontSize',
+    'icg-button' => 'buttonFontSize',
+]);
+$title_tag = laca_block_heading_tag($attributes['titleTag'] ?? '', 'h3');
+
 $layout_class = laca_block_layout_class($attributes);
 $wrapper_attrs = get_block_wrapper_attributes(['class' => trim('block-image-card-grid container-fluid ' . $layout_class)]);
 ?>
-<section <?php echo $wrapper_attrs; ?>>
+<section <?php echo $wrapper_attrs; ?> style="<?php echo esc_attr($font_size_vars); ?>">
     <div class="block-image-card-grid__maxwidth"
         style="--mw-pc:<?php echo esc_attr($max_width); ?>%;--mw-tablet:<?php echo esc_attr($max_width_tablet); ?>%;--mw-mobile:<?php echo esc_attr($max_width_mobile); ?>%;--align-margin-pc:<?php echo esc_attr($margin_map[$content_align]); ?>;--align-margin-tablet:<?php echo esc_attr($margin_map[$content_align_tablet]); ?>;--align-margin-mobile:<?php echo esc_attr($margin_map[$content_align_mobile]); ?>;">
         <div class="block-image-card-grid__inner<?php echo $is_carousel ? ' block-image-card-grid__carousel-wrap' : ''; ?>"<?php echo $is_carousel ? ' data-icg-carousel' : ''; ?>>
@@ -82,7 +89,7 @@ $wrapper_attrs = get_block_wrapper_attributes(['class' => trim('block-image-card
                                 <div class="block-image-card-grid__overlay"></div>
                                 <div class="block-image-card-grid__content">
                                     <?php if ($title): ?>
-                                             <h3 class="block-image-card-grid__title block-image-card-grid__title--<?php echo esc_attr($title_align); ?>"><?php echo $title; ?></h3>
+                                             <<?php echo $title_tag; ?> class="block-image-card-grid__title block-image-card-grid__title--<?php echo esc_attr($title_align); ?>"><?php echo $title; ?></<?php echo $title_tag; ?>>
                                     <?php endif; ?>
                                     <?php if ($desc): ?>
                                              <p class="block-image-card-grid__desc block-image-card-grid__desc--<?php echo esc_attr($desc_align); ?>"><?php echo $desc; ?></p>

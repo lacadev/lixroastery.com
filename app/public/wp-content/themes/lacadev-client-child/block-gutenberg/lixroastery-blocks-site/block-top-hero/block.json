@@ -83,6 +83,34 @@
             "translatable": true,
             "default": ""
         },
+        "headlineTag": {
+            "type": "string",
+            "default": "h1"
+        },
+        "headlineFontSize": {
+            "type": "number",
+            "default": 0
+        },
+        "headlineFontSizeTablet": {
+            "type": "number",
+            "default": 0
+        },
+        "headlineFontSizeMobile": {
+            "type": "number",
+            "default": 0
+        },
+        "descriptionFontSize": {
+            "type": "number",
+            "default": 0
+        },
+        "descriptionFontSizeTablet": {
+            "type": "number",
+            "default": 0
+        },
+        "descriptionFontSizeMobile": {
+            "type": "number",
+            "default": 0
+        },
         "overlayColor": {
             "type": "string",
             "default": "#0f1f13"

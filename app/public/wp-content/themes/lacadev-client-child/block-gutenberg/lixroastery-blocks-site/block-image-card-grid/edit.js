@@ -23,6 +23,11 @@ import {
 	ContainerModeControl,
 	getBlockLayoutClass,
 } from '../../utils/inspector-panels';
+import {
+	FontSizeControls,
+	HeadingTagControl,
+	getFontSizeVars,
+} from '../../utils/typography';
 import previewImage from './preview.png';
 
 // Section ngoài LUÔN container-fluid — độ rộng lưới thẻ điều chỉnh riêng qua
@@ -56,6 +61,28 @@ const DESC_ALIGN_OPTIONS = [
 	{ label: __( 'Căn trái', 'laca' ), value: 'left' },
 	{ label: __( 'Căn phải', 'laca' ), value: 'right' },
 	{ label: __( 'Căn đều', 'laca' ), value: 'justify' },
+];
+
+// Áp chung cho mọi thẻ trong lưới (không theo từng item).
+const FONT_SIZE_FIELDS = [
+	{
+		name: 'icg-title',
+		attr: 'titleFontSize',
+		label: __( 'Tiêu đề thẻ', 'laca' ),
+		max: 80,
+	},
+	{
+		name: 'icg-desc',
+		attr: 'descFontSize',
+		label: __( 'Mô tả thẻ', 'laca' ),
+		max: 40,
+	},
+	{
+		name: 'icg-button',
+		attr: 'buttonFontSize',
+		label: __( 'Chữ nút', 'laca' ),
+		max: 40,
+	},
 ];
 
 function ImagePicker( { imageUrl, imageId, onSelect } ) {
@@ -117,6 +144,7 @@ export default function Edit( { attributes, setAttributes } ) {
 		buttonLink = '',
 		buttonTarget = '_self',
 		items,
+		titleTag = 'h3',
 	} = attributes;
 
 	const layoutClass = getBlockLayoutClass( containerMode );
@@ -477,6 +505,22 @@ export default function Edit( { attributes, setAttributes } ) {
 				</PanelBody>
 
 				<PanelBody
+					title={ __( 'Kiểu chữ', 'laca' ) }
+					initialOpen={ false }
+				>
+					<HeadingTagControl
+						label={ __( 'Thẻ tiêu đề thẻ', 'laca' ) }
+						value={ titleTag }
+						onChange={ ( v ) => setAttributes( { titleTag: v } ) }
+					/>
+					<FontSizeControls
+						attributes={ attributes }
+						setAttributes={ setAttributes }
+						fields={ FONT_SIZE_FIELDS }
+					/>
+				</PanelBody>
+
+				<PanelBody
 					title={ __( 'Giao diện', 'laca' ) }
 					initialOpen={ false }
 				>
@@ -500,7 +544,13 @@ export default function Edit( { attributes, setAttributes } ) {
 				</PanelBody>
 			</InspectorControls>
 
-			<section { ...blockProps }>
+			<section
+				{ ...blockProps }
+				style={ {
+					...blockProps.style,
+					...getFontSizeVars( attributes, FONT_SIZE_FIELDS ),
+				} }
+			>
 				<div className="container-fluid">
 					<div
 						className="block-image-card-grid__maxwidth"
@@ -580,7 +630,7 @@ export default function Edit( { attributes, setAttributes } ) {
 												<div className="block-image-card-grid__overlay" />
 												<div className="block-image-card-grid__content">
 													<RichText
-														tagName="h3"
+														tagName={ titleTag }
 														className={
 															'block-image-card-grid__title block-image-card-grid__title--' +
 															titleAlign

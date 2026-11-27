@@ -15,7 +15,18 @@ import {
 	ContainerModeControl,
 	getBlockLayoutClass,
 } from '../../utils/inspector-panels';
+import { FontSizeControls, getFontSizeVars } from '../../utils/typography';
 import previewImage from './preview.png';
+
+// Chỉ tên tab — nút tab là link/button nên không có ô chọn thẻ.
+const FONT_SIZE_FIELDS = [
+	{
+		name: 'tabs-nav',
+		attr: 'navFontSize',
+		label: __( 'Tên tab', 'laca' ),
+		max: 60,
+	},
+];
 
 const ALLOWED_BLOCKS = [ 'lacadev/tab-panel-block' ];
 
@@ -268,9 +279,26 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 						}
 					/>
 				</PanelBody>
+
+				<PanelBody
+					title={ __( 'Kiểu chữ', 'laca' ) }
+					initialOpen={ false }
+				>
+					<FontSizeControls
+						attributes={ attributes }
+						setAttributes={ setAttributes }
+						fields={ FONT_SIZE_FIELDS }
+					/>
+				</PanelBody>
 			</InspectorControls>
 
-			<div { ...blockProps }>
+			<div
+				{ ...blockProps }
+				style={ {
+					...blockProps.style,
+					...getFontSizeVars( attributes, FONT_SIZE_FIELDS ),
+				} }
+			>
 				<div className="tabs-block__maxwidth" style={ maxWidthStyle }>
 					<nav
 						className="tabs-block__nav tabs-block__nav--editor"

@@ -2,6 +2,7 @@
 // theo đường dẫn tương đối, không phải @parent/...
 @use "../../../resources/styles/theme/abstracts/variables" as *;
 @use "@parent/styles/theme/abstracts/mixin" as *;
+@use "../../../resources/styles/theme/abstracts/typography" as *;
 
 .tabs-block {
     padding: 3rem 0;
@@ -46,7 +47,7 @@
         opacity: 0.3;
         transition: opacity 0.2s ease;
 
-        @include resFont(rem(20), rem(24));
+        @include customFontSize("tabs-nav", rem(20), rem(24));
 
         &.is-active {
             opacity: 1;

@@ -90,15 +90,23 @@ $get_cat = static function (WP_Post $post, string $taxonomy): string {
     return ($terms && !is_wp_error($terms)) ? esc_html($terms[0]->name) : '';
 };
 
+$font_size_vars = laca_block_font_size_vars($attributes, [
+    'partnership-title'        => 'titleFontSize',
+    'partnership-card-title'   => 'cardTitleFontSize',
+    'partnership-card-excerpt' => 'cardExcerptFontSize',
+]);
+$title_tag      = laca_block_heading_tag($attributes['titleTag'] ?? '', 'h2');
+$card_title_tag = laca_block_heading_tag($attributes['cardTitleTag'] ?? '', 'h3');
+
 $layout_class = function_exists('laca_block_layout_class') ? laca_block_layout_class($attributes) : '';
 $wrapper_attrs = get_block_wrapper_attributes(['class' => trim("block-partnership-grid {$layout_class}")]);
 ?>
-<section <?php echo $wrapper_attrs; ?>>
+<section <?php echo $wrapper_attrs; ?> style="<?php echo esc_attr($font_size_vars); ?>">
     <div class="container-fluid">
         <div class="block-partnership-grid__maxwidth" style="--mw-pc:<?php echo esc_attr($max_width); ?>%;--mw-tablet:<?php echo esc_attr($max_width_tablet); ?>%;--mw-mobile:<?php echo esc_attr($max_width_mobile); ?>%;--align-margin-pc:<?php echo esc_attr($margin_map[$content_align]); ?>;--align-margin-tablet:<?php echo esc_attr($margin_map[$content_align_tablet]); ?>;--align-margin-mobile:<?php echo esc_attr($margin_map[$content_align_mobile]); ?>;">
             <div class="block-partnership-grid__header">
                 <?php if ($section_title) : ?>
-                    <h2 class="block-partnership-grid__title"><?php echo $section_title; ?></h2>
+                    <<?php echo $title_tag; ?> class="block-partnership-grid__title"><?php echo $section_title; ?></<?php echo $title_tag; ?>>
                 <?php endif; ?>
                 <?php if ($view_all_text) : ?>
                     <a class="block-partnership-grid__view-all" href="<?php echo $view_all_link ?: '#'; ?>"><?php echo $view_all_text; ?></a>
@@ -127,7 +135,7 @@ $wrapper_attrs = get_block_wrapper_attributes(['class' => trim("block-partnershi
                             </div>
                         <?php endif; ?>
                         <?php if ($title) : ?>
-                            <h3 class="block-partnership-grid__card-title"><?php echo $title; ?></h3>
+                            <<?php echo $card_title_tag; ?> class="block-partnership-grid__card-title"><?php echo $title; ?></<?php echo $card_title_tag; ?>>
                         <?php endif; ?>
                         <?php if ($excerpt) : ?>
                             <p class="block-partnership-grid__card-excerpt"><?php echo $excerpt; ?></p>

@@ -1,6 +1,7 @@
 @use "@parent/styles/theme/abstracts/variables" as *;
 @use "@parent/styles/theme/abstracts/mixin" as *;
 @use "../../../resources/styles/theme/abstracts/variables" as *;
+@use "../../../resources/styles/theme/abstracts/typography" as *;
 
 .block-stats-info {
 
@@ -45,14 +46,17 @@
     // Căn lề đọc biến CSS set theo PC/Tablet/Mobile ở render.php/edit.js
     // (--stats-title-align-*) — Tablet = từ $md trở xuống, Mobile = từ $sm
     // trở xuống, khớp đúng breakpoint mà __grid tự đổi số cột bên trên.
+    // margin/text-transform khai báo rõ để admin đổi thẻ (div/h2…/p) không đổi giao diện
+    // (h1–h6 global viết hoa, p global có margin-bottom).
     &__number {
         font-family: $subFont;
         font-weight: $regular;
         line-height: 1;
-        margin-bottom: rem(20);
+        text-transform: none;
+        margin: 0 0 rem(20);
         text-align: var(--stats-title-align-pc, left);
 
-        @include resFont(rem(30), rem(80));
+        @include customFontSize("stats-number", rem(30), rem(80));
 
         @include maxWidth($md) {
             text-align: var(--stats-title-align-tablet, left);
@@ -67,10 +71,10 @@
         font-family: $subFont;
         font-weight: $regular;
         text-transform: uppercase;
-        margin-bottom: rem(20);
+        margin: 0 0 rem(20);
         text-align: var(--stats-title-align-pc, left);
 
-        @include resFont(rem(14), rem(16));
+        @include customFontSize("stats-label", rem(14), rem(16));
 
         @include maxWidth($md) {
             text-align: var(--stats-title-align-tablet, left);
@@ -87,7 +91,7 @@
         font-weight: $regular;
         text-align: var(--stats-desc-align-pc, left);
 
-        @include resFont(rem(14), rem(16));
+        @include customFontSize("stats-desc", rem(14), rem(16));
 
         @include maxWidth($md) {
             text-align: var(--stats-desc-align-tablet, left);

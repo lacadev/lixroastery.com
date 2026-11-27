@@ -12,6 +12,11 @@ import {
 	ContainerModeControl,
 	getBlockLayoutClass,
 } from '../../utils/inspector-panels';
+import {
+	FontSizeControls,
+	HeadingTagControl,
+	getFontSizeVars,
+} from '../../utils/typography';
 import previewImage from './preview.png';
 
 // Section ngoài LUÔN container-fluid — độ rộng NỘI DUNG điều chỉnh riêng qua
@@ -34,6 +39,33 @@ const CONTENT_ALIGN_KEYS = {
 	mobile: 'contentAlignMobile',
 };
 
+const FONT_SIZE_FIELDS = [
+	{
+		name: 'toggle-title',
+		attr: 'titleFontSize',
+		label: __( 'Tiêu đề', 'laca' ),
+		max: 80,
+	},
+	{
+		name: 'toggle-desc',
+		attr: 'descriptionFontSize',
+		label: __( 'Mô tả', 'laca' ),
+		max: 40,
+	},
+	{
+		name: 'toggle-question',
+		attr: 'questionFontSize',
+		label: __( 'Câu hỏi', 'laca' ),
+		max: 60,
+	},
+	{
+		name: 'toggle-answer',
+		attr: 'answerFontSize',
+		label: __( 'Câu trả lời', 'laca' ),
+		max: 40,
+	},
+];
+
 export default function Edit( { attributes, setAttributes } ) {
 	const isPreview = useInserterPreview( attributes );
 	const layoutClass = getBlockLayoutClass( attributes.containerMode );
@@ -54,6 +86,7 @@ export default function Edit( { attributes, setAttributes } ) {
 		title,
 		description,
 		items,
+		titleTag = 'h2',
 	} = attributes;
 
 	const maxWidthStyle = {
@@ -181,12 +214,34 @@ export default function Edit( { attributes, setAttributes } ) {
 						{ __( '+ Thêm mục', 'laca' ) }
 					</Button>
 				</PanelBody>
+
+				<PanelBody
+					title={ __( 'Kiểu chữ', 'laca' ) }
+					initialOpen={ false }
+				>
+					<HeadingTagControl
+						label={ __( 'Thẻ tiêu đề', 'laca' ) }
+						value={ titleTag }
+						onChange={ ( v ) => setAttributes( { titleTag: v } ) }
+					/>
+					<FontSizeControls
+						attributes={ attributes }
+						setAttributes={ setAttributes }
+						fields={ FONT_SIZE_FIELDS }
+					/>
+				</PanelBody>
 			</InspectorControls>
 
-			<section { ...blockProps }>
+			<section
+				{ ...blockProps }
+				style={ {
+					...blockProps.style,
+					...getFontSizeVars( attributes, FONT_SIZE_FIELDS ),
+				} }
+			>
 				<div className="block-toggle__maxwidth" style={ maxWidthStyle }>
 					<RichText
-						tagName="h2"
+						tagName={ titleTag }
 						className="block-toggle__title"
 						value={ title }
 						onChange={ ( v ) => setAttributes( { title: v } ) }

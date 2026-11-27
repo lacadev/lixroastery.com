@@ -1,6 +1,7 @@
 @use "@parent/styles/theme/abstracts/variables" as *;
 @use "@parent/styles/theme/abstracts/mixin" as *;
 @use "../../../resources/styles/theme/abstracts/variables" as *;
+@use "../../../resources/styles/theme/abstracts/typography" as *;
 
 .block-google-map {
     padding-top: rem(40);
@@ -71,11 +72,15 @@
         text-align: center;
     }
 
+    // margin/text-transform khai báo rõ để admin đổi thẻ (p/h2…/div) không đổi giao diện
+    // (h1–h6 global viết hoa, p global có margin-bottom).
     &__title {
         font-family: $subFont;
         font-weight: $regular;
+        text-transform: none;
+        margin: 0;
 
-        @include resFont(rem(14), rem(16));
+        @include customFontSize("gmap-title", rem(14), rem(16));
     }
 
     &__link {
@@ -83,13 +88,13 @@
         text-decoration: none;
         transition: opacity 0.2s ease;
 
-        @include resFont(rem(12), rem(13));
-
         &:hover,
         &:focus-visible {
             color: inherit;
             text-decoration: underline;
             opacity: 0.85;
         }
+
+        @include customFontSize("gmap-link", rem(12), rem(13));
     }
 }

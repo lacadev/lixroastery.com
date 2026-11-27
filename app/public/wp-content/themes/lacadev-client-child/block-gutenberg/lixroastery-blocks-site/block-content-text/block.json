@@ -61,6 +61,18 @@
             "type": "number",
             "default": 24
         },
+        "contentFontSize": {
+            "type": "number",
+            "default": 0
+        },
+        "contentFontSizeTablet": {
+            "type": "number",
+            "default": 0
+        },
+        "contentFontSizeMobile": {
+            "type": "number",
+            "default": 0
+        },
         "textAlign": {
             "type": "string",
             "default": "left"

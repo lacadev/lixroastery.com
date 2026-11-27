@@ -46,10 +46,16 @@ if ($map_link === '') {
 $layout_class = function_exists('laca_block_layout_class') ? laca_block_layout_class($attributes) : '';
 $wrapper_attrs = get_block_wrapper_attributes(['class' => trim("container-fluid block-google-map {$layout_class}")]);
 
+$font_size_vars = laca_block_font_size_vars($attributes, [
+    'gmap-title' => 'titleFontSize',
+    'gmap-link'  => 'linkFontSize',
+]);
+$title_tag = laca_block_heading_tag($attributes['titleTag'] ?? '', 'p');
+
 $frame_style = '--map-h-pc:' . $height . 'px;--map-h-tablet:' . $height_tablet . 'px;--map-h-mobile:' . $height_mobile . 'px;';
 $iframe_title = $title !== '' ? wp_strip_all_tags($title) : __('Bản đồ Google Maps', 'laca');
 ?>
-<section <?php echo $wrapper_attrs; ?>>
+<section <?php echo $wrapper_attrs; ?> style="<?php echo esc_attr($font_size_vars); ?>">
     <div class="block-google-map__maxwidth" style="--mw-pc:<?php echo esc_attr($max_width); ?>%;--mw-tablet:<?php echo esc_attr($max_width_tablet); ?>%;--mw-mobile:<?php echo esc_attr($max_width_mobile); ?>%;--align-margin-pc:<?php echo esc_attr($margin_map[$content_align]); ?>;--align-margin-tablet:<?php echo esc_attr($margin_map[$content_align_tablet]); ?>;--align-margin-mobile:<?php echo esc_attr($margin_map[$content_align_mobile]); ?>;">
         <figure class="block-google-map__frame" style="<?php echo esc_attr($frame_style); ?>">
             <iframe
@@ -64,7 +70,7 @@ $iframe_title = $title !== '' ? wp_strip_all_tags($title) : __('Bản đồ Goog
             <?php if ($title !== '' || ($link_text !== '' && $map_link !== '')) : ?>
                 <figcaption class="block-google-map__caption">
                     <?php if ($title !== '') : ?>
-                        <span class="block-google-map__title"><?php echo esc_html($title); ?></span>
+                        <<?php echo $title_tag; ?> class="block-google-map__title"><?php echo esc_html($title); ?></<?php echo $title_tag; ?>>
                     <?php endif; ?>
                     <?php if ($link_text !== '' && $map_link !== '') : ?>
                         <a class="block-google-map__link" href="<?php echo esc_url($map_link); ?>" target="_blank" rel="noopener noreferrer">

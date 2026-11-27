@@ -53,10 +53,18 @@ if (empty($items)) {
     return;
 }
 
+$font_size_vars = laca_block_font_size_vars($attributes, [
+    'stats-number' => 'numberFontSize',
+    'stats-label'  => 'labelFontSize',
+    'stats-desc'   => 'descriptionFontSize',
+]);
+$number_tag = laca_block_heading_tag($attributes['numberTag'] ?? '', 'div');
+$label_tag = laca_block_heading_tag($attributes['labelTag'] ?? '', 'div');
+
 $layout_class = function_exists('laca_block_layout_class') ? laca_block_layout_class($attributes) : '';
 $wrapper_attrs = get_block_wrapper_attributes(['class' => trim("block-stats-info {$layout_class}")]);
 ?>
-<section <?php echo $wrapper_attrs; ?> style="background:<?php echo esc_attr($bg_rgba); ?>;">
+<section <?php echo $wrapper_attrs; ?> style="background:<?php echo esc_attr($bg_rgba); ?>;<?php echo esc_attr($font_size_vars); ?>">
     <div class="container-fluid">
         <div class="block-stats-info__maxwidth" style="--mw-pc:<?php echo esc_attr($max_width); ?>%;--mw-tablet:<?php echo esc_attr($max_width_tablet); ?>%;--mw-mobile:<?php echo esc_attr($max_width_mobile); ?>%;--align-margin-pc:<?php echo esc_attr($margin_map[$content_align]); ?>;--align-margin-tablet:<?php echo esc_attr($margin_map[$content_align_tablet]); ?>;--align-margin-mobile:<?php echo esc_attr($margin_map[$content_align_mobile]); ?>;">
             <div class="block-stats-info__grid" style="
@@ -78,13 +86,13 @@ $wrapper_attrs = get_block_wrapper_attributes(['class' => trim("block-stats-info
                     }
                     ?>
                     <div class="block-stats-info__item">
-                        <div class="block-stats-info__number">
+                        <<?php echo $number_tag; ?> class="block-stats-info__number">
                             <?php echo $number; ?>
-                        </div>
+                        </<?php echo $number_tag; ?>>
                         <?php if ($label): ?>
-                            <div class="block-stats-info__label">
+                            <<?php echo $label_tag; ?> class="block-stats-info__label">
                                 <?php echo $label; ?>
-                            </div>
+                            </<?php echo $label_tag; ?>>
                         <?php endif; ?>
                         <?php if ($description): ?>
                             <p class="block-stats-info__desc">

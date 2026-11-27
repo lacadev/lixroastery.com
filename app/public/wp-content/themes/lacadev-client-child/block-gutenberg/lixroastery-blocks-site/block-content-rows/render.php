@@ -42,6 +42,18 @@ foreach ($rows as $row) {
     }
 }
 
+// Cỡ chữ đặt ở cấp block — áp cho mọi đoạn (row).
+$font_size_vars = laca_block_font_size_vars($attributes, [
+    'rows-main-title'  => 'mainTitleFontSize',
+    'rows-subtitle'    => 'subTitleFontSize',
+    'rows-text'        => 'contentFontSize',
+    'rows-image-title' => 'imageTitleFontSize',
+    'rows-image-desc'  => 'imageDescFontSize',
+]);
+$main_title_tag  = laca_block_heading_tag($attributes['mainTitleTag'] ?? '', 'h2');
+$sub_title_tag   = laca_block_heading_tag($attributes['subTitleTag'] ?? '', 'h3');
+$image_title_tag = laca_block_heading_tag($attributes['imageTitleTag'] ?? '', 'h4');
+
 // Section ngoài LUÔN container-fluid — độ rộng NỘI DUNG điều chỉnh riêng qua
 // maxWidth (%) + contentAlign, giống hệt block Container.
 $layout_class = laca_block_layout_class($attributes);
@@ -50,10 +62,10 @@ $wrapper_attrs = get_block_wrapper_attributes(['class' => trim('block-content-ro
 <?php foreach ($quote_fonts_needed as $fam) : ?>
     <link rel="stylesheet" href="<?php echo esc_url(laca_google_font_css_url($fam)); ?>">
 <?php endforeach; ?>
-<section <?php echo $wrapper_attrs; ?>>
+<section <?php echo $wrapper_attrs; ?> style="<?php echo esc_attr($font_size_vars); ?>">
     <div class="block-content-rows__maxwidth" style="--mw-pc:<?php echo esc_attr($max_width); ?>%;--mw-tablet:<?php echo esc_attr($max_width_tablet); ?>%;--mw-mobile:<?php echo esc_attr($max_width_mobile); ?>%;--align-margin-pc:<?php echo esc_attr($margin_map[$content_align]); ?>;--align-margin-tablet:<?php echo esc_attr($margin_map[$content_align_tablet]); ?>;--align-margin-mobile:<?php echo esc_attr($margin_map[$content_align_mobile]); ?>;">
         <?php if ($main_title) : ?>
-            <h2 class="block-content-rows__main-title"><?php echo $main_title; ?></h2>
+            <<?php echo $main_title_tag; ?> class="block-content-rows__main-title"><?php echo $main_title; ?></<?php echo $main_title_tag; ?>>
         <?php endif; ?>
 
         <?php foreach ($rows as $row) :
@@ -89,7 +101,7 @@ $wrapper_attrs = get_block_wrapper_attributes(['class' => trim('block-content-ro
             <div class="block-content-rows__row">
                 <div class="block-content-rows__content">
                     <?php if ($sub_title) : ?>
-                        <h3 class="block-content-rows__sub-title"><?php echo $sub_title; ?></h3>
+                        <<?php echo $sub_title_tag; ?> class="block-content-rows__sub-title"><?php echo $sub_title; ?></<?php echo $sub_title_tag; ?>>
                     <?php endif; ?>
                     <?php if ($content) : ?>
                         <div class="block-content-rows__text"><?php echo $content; ?></div>
@@ -114,7 +126,7 @@ $wrapper_attrs = get_block_wrapper_attributes(['class' => trim('block-content-ro
                                         <?php echo laca_block_image_html((int) ($img['imageId'] ?? 0), $image_url, wp_strip_all_tags($img_title), '(max-width: 768px) 100vw, 40vw'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                                     <?php endif; ?>
                                     <?php if ($img_title) : ?>
-                                        <h4 class="block-content-rows__image-title"><?php echo $img_title; ?></h4>
+                                        <<?php echo $image_title_tag; ?> class="block-content-rows__image-title"><?php echo $img_title; ?></<?php echo $image_title_tag; ?>>
                                     <?php endif; ?>
                                     <?php if ($img_desc) : ?>
                                         <p class="block-content-rows__image-desc"><?php echo $img_desc; ?></p>

@@ -2,6 +2,7 @@
 // theo đường dẫn tương đối, không phải @parent/...
 @use "../../../resources/styles/theme/abstracts/variables" as *;
 @use "@parent/styles/theme/abstracts/mixin" as *;
+@use "../../../resources/styles/theme/abstracts/typography" as *;
 
 .block-timeline {
     // padding-top/bottom riêng (KHÔNG dùng shorthand "padding: Xrem 0") —
@@ -68,7 +69,7 @@
         font-weight: $regular;
         color: $darkColor;
 
-        @include resFont(rem(20), rem(30));
+        @include customFontSize("timeline-year", rem(20), rem(30));
 
         // Editor: năm trùng với mốc trước vẫn hiện để admin sửa được,
         // chỉ làm mờ đi (frontend thì ẩn hẳn — xem render.php).
@@ -77,6 +78,8 @@
         }
     }
 
+    // margin/text-transform khai báo rõ để admin đổi thẻ (h3/p/div…) không đổi
+    // giao diện (h1–h6 global viết hoa, p global có margin-bottom).
     &__title {
         font-family: $subFont;
         font-weight: $regular;
@@ -85,7 +88,7 @@
         color: $darkColor;
         margin: 0 0 0.5rem;
 
-        @include resFont(rem(20), rem(30));
+        @include customFontSize("timeline-title", rem(20), rem(30));
     }
 
     &__desc {
@@ -94,7 +97,7 @@
         color: $darkColor;
         margin: 0;
 
-        @include resFont(rem(14), rem(16));
+        @include customFontSize("timeline-desc", rem(14), rem(16));
     }
 
     &__content p {
@@ -103,6 +106,6 @@
         color: $darkColor;
         margin: 0;
 
-        @include resFont(rem(14), rem(16));
+        @include customFontSize("timeline-content", rem(14), rem(16));
     }
 }

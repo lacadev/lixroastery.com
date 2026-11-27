@@ -2,6 +2,7 @@
 // theo đường dẫn tương đối, không phải @parent/...
 @use "../../../resources/styles/theme/abstracts/variables" as *;
 @use "@parent/styles/theme/abstracts/mixin" as *;
+@use "../../../resources/styles/theme/abstracts/typography" as *;
 
 .block-image-card-grid {
     padding: 4rem 0;
@@ -121,6 +122,8 @@
         padding: 2.5rem 1.5rem;
     }
 
+    // margin/text-transform khai báo rõ để admin đổi thẻ (h3/p/div…) không đổi
+    // giao diện (h1–h6 global viết hoa, p global có margin-bottom).
     &__title {
         font-family: $subFont;
         font-weight: $light;
@@ -130,7 +133,7 @@
         margin: 0 0 1rem;
         text-align: center;
 
-        @include resFont(rem(20), rem(32));
+        @include customFontSize("icg-title", rem(20), rem(32));
 
         &--left {
             text-align: left;
@@ -153,7 +156,7 @@
         margin: 0 auto;
         text-align: center;
 
-        @include resFont(rem(13), rem(15));
+        @include customFontSize("icg-desc", rem(13), rem(15));
 
         &--left {
             text-align: left;
@@ -236,5 +239,10 @@
     &__action {
         margin-top: rem(40);
         text-align: center;
+
+        // Nút mượn class của CTA Section, mặc định thừa hưởng cỡ chữ body (14→16px).
+        .block-cta-section__link {
+            @include customFontSize("icg-button", rem(14), rem(16));
+        }
     }
 }

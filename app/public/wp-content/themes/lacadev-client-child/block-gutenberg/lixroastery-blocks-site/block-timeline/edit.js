@@ -12,6 +12,11 @@ import {
 	ContainerModeControl,
 	getBlockLayoutClass,
 } from '../../utils/inspector-panels';
+import {
+	FontSizeControls,
+	HeadingTagControl,
+	getFontSizeVars,
+} from '../../utils/typography';
 import previewImage from './preview.png';
 
 // Section ngoài LUÔN container-fluid — độ rộng NỘI DUNG điều chỉnh riêng qua
@@ -34,6 +39,33 @@ const CONTENT_ALIGN_KEYS = {
 	mobile: 'contentAlignMobile',
 };
 
+const FONT_SIZE_FIELDS = [
+	{
+		name: 'timeline-year',
+		attr: 'yearFontSize',
+		label: __( 'Năm / mốc', 'laca' ),
+		max: 80,
+	},
+	{
+		name: 'timeline-title',
+		attr: 'titleFontSize',
+		label: __( 'Tiêu đề', 'laca' ),
+		max: 80,
+	},
+	{
+		name: 'timeline-desc',
+		attr: 'descFontSize',
+		label: __( 'Mô tả ngắn', 'laca' ),
+		max: 40,
+	},
+	{
+		name: 'timeline-content',
+		attr: 'contentFontSize',
+		label: __( 'Nội dung chi tiết', 'laca' ),
+		max: 40,
+	},
+];
+
 export default function Edit( { attributes, setAttributes } ) {
 	const isPreview = useInserterPreview( attributes );
 	const layoutClass = getBlockLayoutClass( attributes.containerMode );
@@ -52,6 +84,7 @@ export default function Edit( { attributes, setAttributes } ) {
 		contentAlignTablet,
 		contentAlignMobile,
 		items,
+		titleTag = 'h3',
 	} = attributes;
 
 	const maxWidthStyle = {
@@ -179,9 +212,31 @@ export default function Edit( { attributes, setAttributes } ) {
 						{ __( '+ Thêm mốc', 'laca' ) }
 					</Button>
 				</PanelBody>
+
+				<PanelBody
+					title={ __( 'Kiểu chữ', 'laca' ) }
+					initialOpen={ false }
+				>
+					<HeadingTagControl
+						label={ __( 'Thẻ tiêu đề', 'laca' ) }
+						value={ titleTag }
+						onChange={ ( v ) => setAttributes( { titleTag: v } ) }
+					/>
+					<FontSizeControls
+						attributes={ attributes }
+						setAttributes={ setAttributes }
+						fields={ FONT_SIZE_FIELDS }
+					/>
+				</PanelBody>
 			</InspectorControls>
 
-			<section { ...blockProps }>
+			<section
+				{ ...blockProps }
+				style={ {
+					...blockProps.style,
+					...getFontSizeVars( attributes, FONT_SIZE_FIELDS ),
+				} }
+			>
 				<div
 					className="block-timeline__maxwidth"
 					style={ maxWidthStyle }
@@ -225,7 +280,7 @@ export default function Edit( { attributes, setAttributes } ) {
 									</div>
 									<div className="block-timeline__meta">
 										<RichText
-											tagName="h3"
+											tagName={ titleTag }
 											className="block-timeline__title"
 											value={ item.title }
 											onChange={ ( v ) =>

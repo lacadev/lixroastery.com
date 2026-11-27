@@ -2,6 +2,7 @@
 // theo đường dẫn tương đối, không phải @parent/...
 @use "../../../resources/styles/theme/abstracts/variables" as *;
 @use "@parent/styles/theme/abstracts/mixin" as *;
+@use "../../../resources/styles/theme/abstracts/typography" as *;
 
 .block-content-text {
     // padding-top/bottom riêng (KHÔNG dùng shorthand "padding: Xrem 0") —
@@ -10,11 +11,6 @@
     // tùy thứ tự nạp CSS giữa 2 file style khác nhau.
     padding-top: 3rem;
     padding-bottom: 3rem;
-
-    @include maxWidth($sm) {
-        padding-top: 2rem;
-        padding-bottom: 2rem;
-    }
 
     // maxWidth (%) do admin chọn áp dụng cho desktop/tablet — trên mobile
     // luôn ép về full width bất kể chọn bao nhiêu, !important để thắng
@@ -55,7 +51,7 @@
             font-family: $mainFont;
             font-weight: $regular;
 
-            @include resFont(rem(15), rem(17));
+            @include customFontSize("ctext-body", rem(15), rem(17));
         }
 
         // Trích dẫn lớn — mặc định dùng $subFont (SFUfutura), admin có thể
@@ -77,5 +73,10 @@
                 font-size: var(--quote-fs-mobile, #{rem(24)});
             }
         }
+    }
+
+    @include maxWidth($sm) {
+        padding-top: 2rem;
+        padding-bottom: 2rem;
     }
 }

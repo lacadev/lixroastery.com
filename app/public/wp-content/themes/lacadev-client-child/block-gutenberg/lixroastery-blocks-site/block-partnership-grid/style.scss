@@ -2,13 +2,10 @@
 // dẫn tương đối, không phải @parent/...
 @use "../../../resources/styles/theme/abstracts/variables" as *;
 @use "@parent/styles/theme/abstracts/mixin" as *;
+@use "../../../resources/styles/theme/abstracts/typography" as *;
 
 .block-partnership-grid {
     padding: 4rem 0;
-
-    @include maxWidth($sm) {
-        padding: 2.5rem 0;
-    }
 
     &__maxwidth {
         max-width: var(--mw-pc, 50%);
@@ -34,6 +31,8 @@
         margin-bottom: rem(15);
     }
 
+    // margin/text-transform khai báo rõ để admin đổi thẻ (h2…/p/div) không đổi giao diện
+    // (h1–h6 global viết hoa, p global có margin-bottom).
     &__title {
         font-family: $subFont;
         font-weight: $regular;
@@ -41,7 +40,7 @@
         letter-spacing: 0.02em;
         margin: 0;
 
-        @include resFont(rem(20), rem(40));
+        @include customFontSize("partnership-title", rem(20), rem(40));
     }
 
     &__view-all {
@@ -123,19 +122,24 @@
         }
     }
 
+    // Thẻ đổi được (h3 mặc định) — margin/text-transform giữ cố định như trên.
     &__card-title {
         font-family: $subFont;
         font-weight: $regular;
         text-transform: uppercase;
         margin: 0 0 0.5rem;
 
-        @include resFont(rem(16), rem(20));
+        @include customFontSize("partnership-card-title", rem(16), rem(20));
     }
 
     &__card-excerpt {
         color: rgba(0, 0, 0, 0.6);
         margin: 0;
 
-        @include resFont(rem(13), rem(14));
+        @include customFontSize("partnership-card-excerpt", rem(13), rem(14));
+    }
+
+    @include maxWidth($sm) {
+        padding: 2.5rem 0;
     }
 }

@@ -69,6 +69,42 @@
             "type": "number",
             "default": 6
         },
+        "tabFontSize": {
+            "type": "number",
+            "default": 0
+        },
+        "tabFontSizeTablet": {
+            "type": "number",
+            "default": 0
+        },
+        "tabFontSizeMobile": {
+            "type": "number",
+            "default": 0
+        },
+        "cardTitleFontSize": {
+            "type": "number",
+            "default": 0
+        },
+        "cardTitleFontSizeTablet": {
+            "type": "number",
+            "default": 0
+        },
+        "cardTitleFontSizeMobile": {
+            "type": "number",
+            "default": 0
+        },
+        "cardExcerptFontSize": {
+            "type": "number",
+            "default": 0
+        },
+        "cardExcerptFontSizeTablet": {
+            "type": "number",
+            "default": 0
+        },
+        "cardExcerptFontSizeMobile": {
+            "type": "number",
+            "default": 0
+        },
         "__isPreview": {
             "type": "boolean",
             "default": false

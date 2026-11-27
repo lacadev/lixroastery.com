@@ -32,6 +32,14 @@ if (empty($items)) {
     return;
 }
 
+$font_size_vars = laca_block_font_size_vars($attributes, [
+    'toggle-title'    => 'titleFontSize',
+    'toggle-desc'     => 'descriptionFontSize',
+    'toggle-question' => 'questionFontSize',
+    'toggle-answer'   => 'answerFontSize',
+]);
+$title_tag = laca_block_heading_tag($attributes['titleTag'] ?? '', 'h2');
+
 // wp_unique_id() để mỗi block instance có id JS riêng — tránh lỗi trùng id
 // giữa nhiều instance của cùng 1 block trên 1 trang (đã gặp ở block-projects-slider).
 $unique_id = wp_unique_id('lix-toggle-');
@@ -50,10 +58,10 @@ $scoped_selector = '#' . $unique_id;
 <style>
     <?php echo esc_html($scoped_selector); ?> .block-toggle__answer { max-height: 0; overflow: hidden; transition: max-height .35s ease; }
 </style>
-<section <?php echo $wrapper_attrs; ?>>
+<section <?php echo $wrapper_attrs; ?> style="<?php echo esc_attr($font_size_vars); ?>">
     <div class="block-toggle__maxwidth" style="--mw-pc:<?php echo esc_attr($max_width); ?>%;--mw-tablet:<?php echo esc_attr($max_width_tablet); ?>%;--mw-mobile:<?php echo esc_attr($max_width_mobile); ?>%;--align-margin-pc:<?php echo esc_attr($margin_map[$content_align]); ?>;--align-margin-tablet:<?php echo esc_attr($margin_map[$content_align_tablet]); ?>;--align-margin-mobile:<?php echo esc_attr($margin_map[$content_align_mobile]); ?>;">
         <?php if ($title) : ?>
-            <h2 class="block-toggle__title"><?php echo $title; ?></h2>
+            <<?php echo $title_tag; ?> class="block-toggle__title"><?php echo $title; ?></<?php echo $title_tag; ?>>
         <?php endif; ?>
         <?php if ($description) : ?>
             <p class="block-toggle__description"><?php echo $description; ?></p>

@@ -49,6 +49,18 @@
             "type": "boolean",
             "default": false
         },
+        "navFontSize": {
+            "type": "number",
+            "default": 0
+        },
+        "navFontSizeTablet": {
+            "type": "number",
+            "default": 0
+        },
+        "navFontSizeMobile": {
+            "type": "number",
+            "default": 0
+        },
         "__isPreview": {
             "type": "boolean",
             "default": false

@@ -69,6 +69,46 @@
             "type": "string",
             "default": "center"
         },
+        "titleTag": {
+            "type": "string",
+            "default": "h3"
+        },
+        "titleFontSize": {
+            "type": "number",
+            "default": 0
+        },
+        "titleFontSizeTablet": {
+            "type": "number",
+            "default": 0
+        },
+        "titleFontSizeMobile": {
+            "type": "number",
+            "default": 0
+        },
+        "descFontSize": {
+            "type": "number",
+            "default": 0
+        },
+        "descFontSizeTablet": {
+            "type": "number",
+            "default": 0
+        },
+        "descFontSizeMobile": {
+            "type": "number",
+            "default": 0
+        },
+        "buttonFontSize": {
+            "type": "number",
+            "default": 0
+        },
+        "buttonFontSizeTablet": {
+            "type": "number",
+            "default": 0
+        },
+        "buttonFontSizeMobile": {
+            "type": "number",
+            "default": 0
+        },
         "buttonText": {
             "type": "string",
             "translatable": true,

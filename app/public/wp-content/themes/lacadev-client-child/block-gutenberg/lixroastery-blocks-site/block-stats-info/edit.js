@@ -18,6 +18,11 @@ import {
 	ContainerModeControl,
 	getBlockLayoutClass,
 } from '../../utils/inspector-panels';
+import {
+	FontSizeControls,
+	HeadingTagControl,
+	getFontSizeVars,
+} from '../../utils/typography';
 import previewImage from './preview.png';
 
 const ALIGN_OPTIONS = [
@@ -56,6 +61,27 @@ const CONTENT_ALIGN_KEYS = {
 	tablet: 'contentAlignTablet',
 	mobile: 'contentAlignMobile',
 };
+
+const FONT_SIZE_FIELDS = [
+	{
+		name: 'stats-number',
+		attr: 'numberFontSize',
+		label: __( 'Số', 'laca' ),
+		max: 160,
+	},
+	{
+		name: 'stats-label',
+		attr: 'labelFontSize',
+		label: __( 'Nhãn', 'laca' ),
+		max: 60,
+	},
+	{
+		name: 'stats-desc',
+		attr: 'descriptionFontSize',
+		label: __( 'Mô tả', 'laca' ),
+		max: 40,
+	},
+];
 
 export default function Edit( { attributes, setAttributes } ) {
 	const isPreview = useInserterPreview( attributes );
@@ -96,7 +122,12 @@ export default function Edit( { attributes, setAttributes } ) {
 		descriptionColor,
 		bgColor,
 		bgOpacity,
+		numberTag = 'div',
+		labelTag = 'div',
 	} = attributes;
+
+	// JSX cần tên bắt đầu chữ hoa để render thẻ động.
+	const NumberTag = numberTag;
 
 	const updateItem = ( index, field, value ) => {
 		const next = [ ...items ];
@@ -245,6 +276,27 @@ export default function Edit( { attributes, setAttributes } ) {
 				</PanelBody>
 
 				<PanelBody
+					title={ __( 'Kiểu chữ', 'laca' ) }
+					initialOpen={ false }
+				>
+					<HeadingTagControl
+						label={ __( 'Thẻ của số', 'laca' ) }
+						value={ numberTag }
+						onChange={ ( v ) => setAttributes( { numberTag: v } ) }
+					/>
+					<HeadingTagControl
+						label={ __( 'Thẻ của nhãn', 'laca' ) }
+						value={ labelTag }
+						onChange={ ( v ) => setAttributes( { labelTag: v } ) }
+					/>
+					<FontSizeControls
+						attributes={ attributes }
+						setAttributes={ setAttributes }
+						fields={ FONT_SIZE_FIELDS }
+					/>
+				</PanelBody>
+
+				<PanelBody
 					title={ __( 'Giao diện', 'laca' ) }
 					initialOpen={ false }
 				>
@@ -324,6 +376,7 @@ export default function Edit( { attributes, setAttributes } ) {
 				style={ {
 					...blockProps.style,
 					background: hexToRgba( bgColor, bgOpacity ),
+					...getFontSizeVars( attributes, FONT_SIZE_FIELDS ),
 				} }
 			>
 				<div className="container-fluid">
@@ -350,7 +403,7 @@ export default function Edit( { attributes, setAttributes } ) {
 									className="block-stats-info__item"
 									key={ index }
 								>
-									<div
+									<NumberTag
 										className="block-stats-info__number"
 										style={ { color: numberColor } }
 									>
@@ -363,9 +416,9 @@ export default function Edit( { attributes, setAttributes } ) {
 											placeholder="+10"
 											allowedFormats={ [] }
 										/>
-									</div>
+									</NumberTag>
 									<RichText
-										tagName="div"
+										tagName={ labelTag }
 										className="block-stats-info__label"
 										style={ { color: labelColor } }
 										value={ item.label }

@@ -18,6 +18,7 @@ import {
 	ContainerModeControl,
 	getBlockLayoutClass,
 } from '../../utils/inspector-panels';
+import { FontSizeControls, HeadingTagControl } from '../../utils/typography';
 import previewImage from './preview.png';
 
 const MAX_WIDTH_KEYS = {
@@ -31,6 +32,27 @@ const CONTENT_ALIGN_KEYS = {
 	tablet: 'contentAlignTablet',
 	mobile: 'contentAlignMobile',
 };
+
+const FONT_SIZE_FIELDS = [
+	{
+		name: 'partnership-title',
+		attr: 'titleFontSize',
+		label: __( 'Tiêu đề section', 'laca' ),
+		max: 120,
+	},
+	{
+		name: 'partnership-card-title',
+		attr: 'cardTitleFontSize',
+		label: __( 'Tiêu đề bài viết', 'laca' ),
+		max: 60,
+	},
+	{
+		name: 'partnership-card-excerpt',
+		attr: 'cardExcerptFontSize',
+		label: __( 'Mô tả bài viết', 'laca' ),
+		max: 40,
+	},
+];
 
 export default function Edit( { attributes, setAttributes } ) {
 	const isPreview = useInserterPreview( attributes );
@@ -59,6 +81,8 @@ export default function Edit( { attributes, setAttributes } ) {
 		postsCount,
 		selectedPosts,
 		columns,
+		titleTag = 'h2',
+		cardTitleTag = 'h3',
 	} = attributes;
 
 	const [ postSearch, setPostSearch ] = useState( '' );
@@ -445,6 +469,29 @@ export default function Edit( { attributes, setAttributes } ) {
 							</div>
 						</>
 					) }
+				</PanelBody>
+
+				<PanelBody
+					title={ __( 'Kiểu chữ', 'laca' ) }
+					initialOpen={ false }
+				>
+					<HeadingTagControl
+						label={ __( 'Thẻ tiêu đề section', 'laca' ) }
+						value={ titleTag }
+						onChange={ ( v ) => setAttributes( { titleTag: v } ) }
+					/>
+					<HeadingTagControl
+						label={ __( 'Thẻ tiêu đề bài viết', 'laca' ) }
+						value={ cardTitleTag }
+						onChange={ ( v ) =>
+							setAttributes( { cardTitleTag: v } )
+						}
+					/>
+					<FontSizeControls
+						attributes={ attributes }
+						setAttributes={ setAttributes }
+						fields={ FONT_SIZE_FIELDS }
+					/>
 				</PanelBody>
 			</InspectorControls>
 

@@ -18,6 +18,7 @@ import {
 	ContainerModeControl,
 	getBlockLayoutClass,
 } from '../../utils/inspector-panels';
+import { FontSizeControls, HeadingTagControl } from '../../utils/typography';
 import previewImage from './preview.png';
 
 const MAX_WIDTH_KEYS = {
@@ -31,6 +32,27 @@ const CONTENT_ALIGN_KEYS = {
 	tablet: 'contentAlignTablet',
 	mobile: 'contentAlignMobile',
 };
+
+const FONT_SIZE_FIELDS = [
+	{
+		name: 'product-title',
+		attr: 'titleFontSize',
+		label: __( 'Tiêu đề section', 'laca' ),
+		max: 120,
+	},
+	{
+		name: 'product-card-title',
+		attr: 'cardTitleFontSize',
+		label: __( 'Tên sản phẩm', 'laca' ),
+		max: 60,
+	},
+	{
+		name: 'product-card-subtitle',
+		attr: 'cardSubtitleFontSize',
+		label: __( 'Mô tả ngắn sản phẩm', 'laca' ),
+		max: 40,
+	},
+];
 
 export default function Edit( { attributes, setAttributes } ) {
 	const isPreview = useInserterPreview( attributes );
@@ -55,6 +77,7 @@ export default function Edit( { attributes, setAttributes } ) {
 		autoQuery,
 		autoCount,
 		selectedProducts,
+		titleTag = 'h2',
 	} = attributes;
 
 	const [ productSearch, setProductSearch ] = useState( '' );
@@ -307,6 +330,22 @@ export default function Edit( { attributes, setAttributes } ) {
 							</div>
 						</>
 					) }
+				</PanelBody>
+
+				<PanelBody
+					title={ __( 'Kiểu chữ', 'laca' ) }
+					initialOpen={ false }
+				>
+					<HeadingTagControl
+						label={ __( 'Thẻ tiêu đề section', 'laca' ) }
+						value={ titleTag }
+						onChange={ ( v ) => setAttributes( { titleTag: v } ) }
+					/>
+					<FontSizeControls
+						attributes={ attributes }
+						setAttributes={ setAttributes }
+						fields={ FONT_SIZE_FIELDS }
+					/>
 				</PanelBody>
 			</InspectorControls>
 

@@ -24,6 +24,11 @@ import {
 	ContainerModeControl,
 	getBlockLayoutClass,
 } from '../../utils/inspector-panels';
+import {
+	FontSizeControls,
+	HeadingTagControl,
+	getFontSizeVars,
+} from '../../utils/typography';
 import previewImage from './preview.png';
 
 const TIERS = { pc: '', tablet: 'Tablet', mobile: 'Mobile' };
@@ -56,6 +61,21 @@ const DIRECTION_OPTIONS = [
 	{ label: __( 'Dưới → trên', 'laca' ), value: '0' },
 	{ label: __( 'Trái → phải', 'laca' ), value: '90' },
 	{ label: __( 'Phải → trái', 'laca' ), value: '270' },
+];
+
+const FONT_SIZE_FIELDS = [
+	{
+		name: 'hero-headline',
+		attr: 'headlineFontSize',
+		label: __( 'Tiêu đề', 'laca' ),
+		max: 160,
+	},
+	{
+		name: 'hero-desc',
+		attr: 'descriptionFontSize',
+		label: __( 'Mô tả', 'laca' ),
+		max: 60,
+	},
 ];
 
 const MEDIA_TYPE_OPTIONS = [
@@ -302,6 +322,7 @@ export default function Edit( { attributes, setAttributes } ) {
 		youtubeUrl = '',
 		headline,
 		description,
+		headlineTag = 'h1',
 		overlayType,
 		overlayColor,
 		overlayOpacity,
@@ -780,6 +801,25 @@ export default function Edit( { attributes, setAttributes } ) {
 				</PanelBody>
 
 				<PanelBody
+					title={ __( 'Kiểu chữ', 'laca' ) }
+					initialOpen={ false }
+				>
+					<HeadingTagControl
+						label={ __( 'Thẻ tiêu đề', 'laca' ) }
+						value={ headlineTag }
+						onChange={ ( v ) =>
+							setAttributes( { headlineTag: v } )
+						}
+						allowH1
+					/>
+					<FontSizeControls
+						attributes={ attributes }
+						setAttributes={ setAttributes }
+						fields={ FONT_SIZE_FIELDS }
+					/>
+				</PanelBody>
+
+				<PanelBody
 					title={ __( 'Giao diện', 'laca' ) }
 					initialOpen={ false }
 				>
@@ -860,7 +900,11 @@ export default function Edit( { attributes, setAttributes } ) {
 			<section
 				{ ...blockProps }
 				className={ classNames.filter( Boolean ).join( ' ' ) }
-				style={ { ...blockProps.style, ...sectionStyle } }
+				style={ {
+					...blockProps.style,
+					...sectionStyle,
+					...getFontSizeVars( attributes, FONT_SIZE_FIELDS ),
+				} }
 			>
 				{ isVideo && videoSource === 'youtube' && youtubeId && (
 					<iframe
@@ -902,7 +946,7 @@ export default function Edit( { attributes, setAttributes } ) {
 
 				<div className="block-top-hero__content" style={ contentStyle }>
 					<RichText
-						tagName="h1"
+						tagName={ headlineTag }
 						className="block-top-hero__headline"
 						value={ headline }
 						onChange={ ( v ) => setAttributes( { headline: v } ) }

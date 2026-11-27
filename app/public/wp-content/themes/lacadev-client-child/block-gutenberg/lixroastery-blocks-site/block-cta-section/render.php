@@ -69,6 +69,13 @@ $g = hexdec(substr($bg_color, 3, 2));
 $b = hexdec(substr($bg_color, 5, 2));
 $bg_rgba = 'rgba(' . $r . ',' . $g . ',' . $b . ',' . ($bg_opacity / 100) . ')';
 
+$font_size_vars = laca_block_font_size_vars($attributes, [
+    'cta-headline' => 'headlineFontSize',
+    'cta-desc'     => 'descriptionFontSize',
+    'cta-button'   => 'buttonFontSize',
+]);
+$headline_tag = laca_block_heading_tag($attributes['headlineTag'] ?? '', 'h2');
+
 $layout_class = laca_block_layout_class($attributes);
 $wrapper_extra = ['class' => trim('block-cta-section container-fluid ' . $layout_class)];
 if ($block_id) {
@@ -77,11 +84,11 @@ if ($block_id) {
 $wrapper_attrs = get_block_wrapper_attributes($wrapper_extra);
 ?>
 <section <?php echo $wrapper_attrs; ?>
-    style="background:<?php echo esc_attr($bg_rgba); ?>;color:<?php echo esc_attr($text_color); ?>;">
+    style="background:<?php echo esc_attr($bg_rgba); ?>;color:<?php echo esc_attr($text_color); ?>;<?php echo esc_attr($font_size_vars); ?>">
     <div class="block-cta-section__maxwidth block-cta-section__inner"
         style="--mw-pc:<?php echo esc_attr($max_width); ?>%;--mw-tablet:<?php echo esc_attr($max_width_tablet); ?>%;--mw-mobile:<?php echo esc_attr($max_width_mobile); ?>%;--align-margin-pc:<?php echo esc_attr($margin_map[$content_align]); ?>;--align-margin-tablet:<?php echo esc_attr($margin_map[$content_align_tablet]); ?>;--align-margin-mobile:<?php echo esc_attr($margin_map[$content_align_mobile]); ?>;">
         <?php if ($headline): ?>
-            <h2 class="block-cta-section__headline" style="text-align:<?php echo esc_attr($headline_align); ?>"><?php echo $headline; ?></h2>
+            <<?php echo $headline_tag; ?> class="block-cta-section__headline" style="text-align:<?php echo esc_attr($headline_align); ?>"><?php echo $headline; ?></<?php echo $headline_tag; ?>>
         <?php endif; ?>
         <?php if ($description): ?>
             <div class="block-cta-section__desc" style="text-align:<?php echo esc_attr($description_align); ?>"><?php echo $description; ?></div>

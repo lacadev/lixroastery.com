@@ -12,6 +12,11 @@ import {
 	ContainerModeControl,
 	getBlockLayoutClass,
 } from '../../utils/inspector-panels';
+import {
+	FontSizeControls,
+	HeadingTagControl,
+	getFontSizeVars,
+} from '../../utils/typography';
 import previewImage from './preview.png';
 
 // Section ngoài LUÔN container-fluid — độ rộng NỘI DUNG điều chỉnh riêng qua
@@ -34,15 +39,20 @@ const CONTENT_ALIGN_KEYS = {
 	mobile: 'contentAlignMobile',
 };
 
-const DEVICE_SUFFIX = { pc: '', tablet: 'Tablet', mobile: 'Mobile' };
-const FONT_SIZE_FIELDS = [ 'title', 'desc' ];
-
-// Cỡ đang hiển thị khi chưa chỉnh (fallback trong style.scss) — chỉ để làm
-// vị trí ban đầu cho thanh trượt, không lưu.
-const FONT_SIZE_DEFAULTS = {
-	title: { pc: 30, tablet: 24, mobile: 18 },
-	desc: { pc: 20, tablet: 18, mobile: 16 },
-};
+const FONT_SIZE_FIELDS = [
+	{
+		name: 'ctg-title',
+		attr: 'titleFontSize',
+		label: __( 'Tiêu đề', 'laca' ),
+		max: 120,
+	},
+	{
+		name: 'ctg-desc',
+		attr: 'descFontSize',
+		label: __( 'Mô tả', 'laca' ),
+		max: 60,
+	},
+];
 
 export default function Edit( { attributes, setAttributes } ) {
 	const isPreview = useInserterPreview( attributes );
@@ -57,18 +67,10 @@ export default function Edit( { attributes, setAttributes } ) {
 		contentAlignTablet,
 		contentAlignMobile,
 		items,
+		titleTag = 'h3',
 	} = attributes;
 
-	// Cỡ chữ: chỉ set biến khi đã chỉnh — giống render.php.
 	const gridStyle = { '--ctg-columns': columns };
-	FONT_SIZE_FIELDS.forEach( ( key ) => {
-		Object.entries( DEVICE_SUFFIX ).forEach( ( [ tier, suffix ] ) => {
-			const value = attributes[ `${ key }FontSize${ suffix }` ];
-			if ( typeof value === 'number' ) {
-				gridStyle[ `--ctg-${ key }-${ tier }` ] = `${ value }px`;
-			}
-		} );
-	} );
 
 	const maxWidthStyle = {
 		'--mw-pc': `${ maxWidth }%`,
@@ -84,6 +86,7 @@ export default function Edit( { attributes, setAttributes } ) {
 	const layoutClass = getBlockLayoutClass( containerMode );
 	const blockProps = useBlockProps( {
 		className: `container-fluid ${ layoutClass }`.trim(),
+		style: getFontSizeVars( attributes, FONT_SIZE_FIELDS ),
 	} );
 
 	if ( isPreview ) {
@@ -207,59 +210,19 @@ export default function Edit( { attributes, setAttributes } ) {
 				</PanelBody>
 
 				<PanelBody
-					title={ __( 'Cỡ chữ', 'laca' ) }
+					title={ __( 'Kiểu chữ', 'laca' ) }
 					initialOpen={ false }
 				>
-					{ [
-						[ 'title', __( 'Cỡ chữ tiêu đề (px)', 'laca' ) ],
-						[ 'desc', __( 'Cỡ chữ mô tả (px)', 'laca' ) ],
-					].map( ( [ key, label ] ) => (
-						<ResponsiveRangeControl
-							key={ key }
-							label={ label }
-							help={ __(
-								'Chưa chỉnh thì dùng cỡ mặc định của block (tự nhỏ dần theo màn hình).',
-								'laca'
-							) }
-							min={ 10 }
-							max={ 120 }
-							valuesByDevice={ Object.fromEntries(
-								Object.entries( DEVICE_SUFFIX ).map(
-									( [ tier, suffix ] ) => [
-										tier,
-										attributes[
-											`${ key }FontSize${ suffix }`
-										] ?? FONT_SIZE_DEFAULTS[ key ][ tier ],
-									]
-								)
-							) }
-							onChange={ ( device, v ) =>
-								setAttributes( {
-									[ `${ key }FontSize${ DEVICE_SUFFIX[ device ] }` ]:
-										v,
-								} )
-							}
-						/>
-					) ) }
-					<Button
-						variant="secondary"
-						onClick={ () =>
-							setAttributes(
-								Object.fromEntries(
-									FONT_SIZE_FIELDS.flatMap( ( key ) =>
-										Object.values( DEVICE_SUFFIX ).map(
-											( suffix ) => [
-												`${ key }FontSize${ suffix }`,
-												undefined,
-											]
-										)
-									)
-								)
-							)
-						}
-					>
-						{ __( 'Về cỡ mặc định', 'laca' ) }
-					</Button>
+					<HeadingTagControl
+						label={ __( 'Thẻ tiêu đề', 'laca' ) }
+						value={ titleTag }
+						onChange={ ( v ) => setAttributes( { titleTag: v } ) }
+					/>
+					<FontSizeControls
+						attributes={ attributes }
+						setAttributes={ setAttributes }
+						fields={ FONT_SIZE_FIELDS }
+					/>
 				</PanelBody>
 			</InspectorControls>
 
@@ -279,7 +242,7 @@ export default function Edit( { attributes, setAttributes } ) {
 							>
 								<hr className="block-content-grid__rule" />
 								<RichText
-									tagName="h3"
+									tagName={ titleTag }
 									className="block-content-grid__title"
 									value={ item.title }
 									onChange={ ( v ) =>

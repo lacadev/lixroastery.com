@@ -76,6 +76,46 @@
             "type": "array",
             "default": []
         },
+        "titleTag": {
+            "type": "string",
+            "default": "h2"
+        },
+        "titleFontSize": {
+            "type": "number",
+            "default": 0
+        },
+        "titleFontSizeTablet": {
+            "type": "number",
+            "default": 0
+        },
+        "titleFontSizeMobile": {
+            "type": "number",
+            "default": 0
+        },
+        "cardTitleFontSize": {
+            "type": "number",
+            "default": 0
+        },
+        "cardTitleFontSizeTablet": {
+            "type": "number",
+            "default": 0
+        },
+        "cardTitleFontSizeMobile": {
+            "type": "number",
+            "default": 0
+        },
+        "cardSubtitleFontSize": {
+            "type": "number",
+            "default": 0
+        },
+        "cardSubtitleFontSizeTablet": {
+            "type": "number",
+            "default": 0
+        },
+        "cardSubtitleFontSizeMobile": {
+            "type": "number",
+            "default": 0
+        },
         "__isPreview": {
             "type": "boolean",
             "default": false

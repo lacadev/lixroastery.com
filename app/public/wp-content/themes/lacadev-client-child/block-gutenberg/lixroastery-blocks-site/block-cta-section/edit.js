@@ -21,6 +21,11 @@ import {
 	ContainerModeControl,
 	getBlockLayoutClass,
 } from '../../utils/inspector-panels';
+import {
+	FontSizeControls,
+	HeadingTagControl,
+	getFontSizeVars,
+} from '../../utils/typography';
 import previewImage from './preview.png';
 
 // Dùng chung cho cả tiêu đề/mô tả (text-align thật) lẫn nút bấm (vị trí
@@ -52,6 +57,27 @@ const CONTENT_ALIGN_KEYS = {
 	tablet: 'contentAlignTablet',
 	mobile: 'contentAlignMobile',
 };
+
+const FONT_SIZE_FIELDS = [
+	{
+		name: 'cta-headline',
+		attr: 'headlineFontSize',
+		label: __( 'Tiêu đề', 'laca' ),
+		max: 120,
+	},
+	{
+		name: 'cta-desc',
+		attr: 'descriptionFontSize',
+		label: __( 'Mô tả', 'laca' ),
+		max: 40,
+	},
+	{
+		name: 'cta-button',
+		attr: 'buttonFontSize',
+		label: __( 'Chữ nút', 'laca' ),
+		max: 40,
+	},
+];
 
 export default function Edit( { attributes, setAttributes, clientId } ) {
 	const isPreview = useInserterPreview( attributes );
@@ -104,6 +130,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 		bgColor,
 		bgOpacity,
 		blockId,
+		headlineTag = 'h2',
 	} = attributes;
 
 	const maxWidthStyle = {
@@ -284,6 +311,24 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 				</PanelBody>
 
 				<PanelBody
+					title={ __( 'Kiểu chữ', 'laca' ) }
+					initialOpen={ false }
+				>
+					<HeadingTagControl
+						label={ __( 'Thẻ tiêu đề', 'laca' ) }
+						value={ headlineTag }
+						onChange={ ( v ) =>
+							setAttributes( { headlineTag: v } )
+						}
+					/>
+					<FontSizeControls
+						attributes={ attributes }
+						setAttributes={ setAttributes }
+						fields={ FONT_SIZE_FIELDS }
+					/>
+				</PanelBody>
+
+				<PanelBody
 					title={ __( 'Giao diện', 'laca' ) }
 					initialOpen={ false }
 				>
@@ -349,6 +394,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 					...blockProps.style,
 					background: hexToRgba( bgColor, bgOpacity ),
 					color: textColor,
+					...getFontSizeVars( attributes, FONT_SIZE_FIELDS ),
 				} }
 			>
 				<div
@@ -356,7 +402,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 					style={ maxWidthStyle }
 				>
 					<RichText
-						tagName="h2"
+						tagName={ headlineTag }
 						className="block-cta-section__headline"
 						style={ { textAlign: headlineAlign } }
 						value={ headline }

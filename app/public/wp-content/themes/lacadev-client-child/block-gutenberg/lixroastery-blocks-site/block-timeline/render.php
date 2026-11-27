@@ -30,11 +30,19 @@ if (empty($items)) {
     return;
 }
 
+$font_size_vars = laca_block_font_size_vars($attributes, [
+    'timeline-year'    => 'yearFontSize',
+    'timeline-title'   => 'titleFontSize',
+    'timeline-desc'    => 'descFontSize',
+    'timeline-content' => 'contentFontSize',
+]);
+$title_tag = laca_block_heading_tag($attributes['titleTag'] ?? '', 'h3');
+
 $layout_class = function_exists('laca_block_layout_class') ? laca_block_layout_class($attributes) : '';
 $wrapper_attrs = get_block_wrapper_attributes(['class' => trim("block-timeline container-fluid {$layout_class}")]);
 $prev_year     = null;
 ?>
-<section <?php echo $wrapper_attrs; ?>>
+<section <?php echo $wrapper_attrs; ?> style="<?php echo esc_attr($font_size_vars); ?>">
     <div class="block-timeline__maxwidth" style="--mw-pc:<?php echo esc_attr($max_width); ?>%;--mw-tablet:<?php echo esc_attr($max_width_tablet); ?>%;--mw-mobile:<?php echo esc_attr($max_width_mobile); ?>%;--align-margin-pc:<?php echo esc_attr($margin_map[$content_align]); ?>;--align-margin-tablet:<?php echo esc_attr($margin_map[$content_align_tablet]); ?>;--align-margin-mobile:<?php echo esc_attr($margin_map[$content_align_mobile]); ?>;">
     <div class="block-timeline__list">
         <?php foreach ($items as $item) :
@@ -59,7 +67,7 @@ $prev_year     = null;
                 </div>
                 <div class="block-timeline__meta">
                     <?php if ($title) : ?>
-                        <h3 class="block-timeline__title"><?php echo $title; ?></h3>
+                        <<?php echo $title_tag; ?> class="block-timeline__title"><?php echo $title; ?></<?php echo $title_tag; ?>>
                     <?php endif; ?>
                     <?php if ($desc) : ?>
                         <p class="block-timeline__desc"><?php echo $desc; ?></p>

@@ -116,16 +116,23 @@ if (empty($products)) {
     return;
 }
 
+$font_size_vars = laca_block_font_size_vars($attributes, [
+    'product-title'         => 'titleFontSize',
+    'product-card-title'    => 'cardTitleFontSize',
+    'product-card-subtitle' => 'cardSubtitleFontSize',
+]);
+$title_tag = laca_block_heading_tag($attributes['titleTag'] ?? '', 'h2');
+
 $layout_class = function_exists('laca_block_layout_class') ? laca_block_layout_class($attributes) : '';
 $wrapper_attrs = get_block_wrapper_attributes(['class' => trim("block-product-grid container-fluid {$layout_class}")]);
 ?>
-<section <?php echo $wrapper_attrs; ?>>
+<section <?php echo $wrapper_attrs; ?> style="<?php echo esc_attr($font_size_vars); ?>">
     <div class="block-product-grid__maxwidth"
         style="--mw-pc:<?php echo esc_attr($max_width); ?>%;--mw-tablet:<?php echo esc_attr($max_width_tablet); ?>%;--mw-mobile:<?php echo esc_attr($max_width_mobile); ?>%;--align-margin-pc:<?php echo esc_attr($margin_map[$content_align]); ?>;--align-margin-tablet:<?php echo esc_attr($margin_map[$content_align_tablet]); ?>;--align-margin-mobile:<?php echo esc_attr($margin_map[$content_align_mobile]); ?>;">
         <div class="block-product-grid__header">
             <?php if ($section_title): ?>
 
-                               <h2 class="block-product-grid__title"><?php echo $section_title; ?></h2>
+                               <<?php echo $title_tag; ?> class="block-product-grid__title"><?php echo $section_title; ?></<?php echo $title_tag; ?>>
             <?php endif; ?>
             <?php if ($view_all_text): ?>
                     <a class="block-product-grid__view-all"

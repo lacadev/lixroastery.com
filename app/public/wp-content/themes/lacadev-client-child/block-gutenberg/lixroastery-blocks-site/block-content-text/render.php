@@ -56,6 +56,11 @@ if ($variant === 'quote') {
     }
 }
 
+// Cỡ chữ nội dung thường — trích dẫn đã có cỡ riêng (quoteFontSize*).
+$font_size_vars = laca_block_font_size_vars($attributes, [
+    'ctext-body' => 'contentFontSize',
+]);
+
 $layout_class = laca_block_layout_class($attributes);
 $wrapper_attrs = get_block_wrapper_attributes([
     'class' => trim('block-content-text block-content-text--' . $variant . ' container-fluid ' . $layout_class),
@@ -64,7 +69,7 @@ $wrapper_attrs = get_block_wrapper_attributes([
 <?php if ($variant === 'quote' && $quote_font_family) : ?>
     <link rel="stylesheet" href="<?php echo esc_url(laca_google_font_css_url($quote_font_family)); ?>">
 <?php endif; ?>
-<section <?php echo $wrapper_attrs; ?>>
+<section <?php echo $wrapper_attrs; ?> style="<?php echo esc_attr($font_size_vars); ?>">
     <div class="block-content-text__maxwidth" style="--mw-pc: <?php echo esc_attr($max_width); ?>%; --mw-tablet: <?php echo esc_attr($max_width_tablet); ?>%; --mw-mobile: <?php echo esc_attr($max_width_mobile); ?>%; --align-margin-pc:<?php echo esc_attr($margin_map[$content_align]); ?>;--align-margin-tablet:<?php echo esc_attr($margin_map[$content_align_tablet]); ?>;--align-margin-mobile:<?php echo esc_attr($margin_map[$content_align_mobile]); ?>;">
         <div class="block-content-text__body block-content-text__body--<?php echo esc_attr($variant); ?>" style="<?php echo $variant === 'quote' ? $quote_style : 'text-align: ' . esc_attr($text_align) . ';'; ?>">
             <?php echo $content; ?>

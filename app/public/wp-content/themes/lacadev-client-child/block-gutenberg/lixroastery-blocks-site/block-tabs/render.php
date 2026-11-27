@@ -21,6 +21,10 @@ $content_align_mobile = in_array($attributes['contentAlignMobile'] ?? '', ['left
 $show_nav_buttons = (bool) ($attributes['showPrevNext'] ?? $attributes['showNavButtons'] ?? false);
 $margin_map = ['left' => '0 auto 0 0', 'center' => '0 auto', 'right' => '0 0 0 auto'];
 
+$font_size_vars = laca_block_font_size_vars($attributes, [
+    'tabs-nav' => 'navFontSize',
+]);
+
 $layout_class = function_exists('laca_block_layout_class') ? laca_block_layout_class($attributes) : '';
 $wrapper_attrs = get_block_wrapper_attributes(['class' => trim("tabs-block {$layout_class}")]);
 
@@ -33,7 +37,7 @@ $scoped_selector = '#' . $unique_id;
     <?php echo esc_html($scoped_selector); ?> .tabs-block__panels > .tab-panel { display: none; }
     <?php echo esc_html($scoped_selector); ?> .tabs-block__panels > .tab-panel.is-active { display: block; }
 </style>
-<section <?php echo $wrapper_attrs; ?>>
+<section <?php echo $wrapper_attrs; ?> style="<?php echo esc_attr($font_size_vars); ?>">
     <div class="container-fluid tabs-block__inner" id="<?php echo esc_attr($unique_id); ?>">
         <div class="tabs-block__maxwidth" style="--mw-pc:<?php echo esc_attr($max_width); ?>%;--mw-tablet:<?php echo esc_attr($max_width_tablet); ?>%;--mw-mobile:<?php echo esc_attr($max_width_mobile); ?>%;--align-margin-pc:<?php echo esc_attr($margin_map[$content_align]); ?>;--align-margin-tablet:<?php echo esc_attr($margin_map[$content_align_tablet]); ?>;--align-margin-mobile:<?php echo esc_attr($margin_map[$content_align_mobile]); ?>;">
             <div class="tabs-block__panels">

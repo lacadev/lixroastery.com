@@ -17,6 +17,11 @@ import {
 	ContainerModeControl,
 	getBlockLayoutClass,
 } from '../../utils/inspector-panels';
+import {
+	FontSizeControls,
+	HeadingTagControl,
+	getFontSizeVars,
+} from '../../utils/typography';
 
 const MARGIN_MAP = {
 	left: '0 auto 0 0',
@@ -39,6 +44,21 @@ const CONTENT_ALIGN_KEYS = {
 	tablet: 'contentAlignTablet',
 	mobile: 'contentAlignMobile',
 };
+
+const FONT_SIZE_FIELDS = [
+	{
+		name: 'gmap-title',
+		attr: 'titleFontSize',
+		label: __( 'Tiêu đề', 'laca' ),
+		max: 80,
+	},
+	{
+		name: 'gmap-link',
+		attr: 'linkFontSize',
+		label: __( 'Chữ của link', 'laca' ),
+		max: 40,
+	},
+];
 
 // Giữ đúng logic với render.php: chỉ nhận link nhúng của Google Maps, còn lại
 // coi là địa chỉ/toạ độ.
@@ -64,6 +84,7 @@ export default function Edit( { attributes, setAttributes } ) {
 		className: [ 'container-fluid', layoutClass ]
 			.filter( Boolean )
 			.join( ' ' ),
+		style: getFontSizeVars( attributes, FONT_SIZE_FIELDS ),
 	} );
 
 	if ( isPreview ) {
@@ -92,6 +113,7 @@ export default function Edit( { attributes, setAttributes } ) {
 		mapLink,
 		title,
 		linkText,
+		titleTag = 'p',
 	} = attributes;
 
 	const embedUrl = buildEmbedUrl( location, zoom );
@@ -214,6 +236,22 @@ export default function Edit( { attributes, setAttributes } ) {
 						onChange={ ( v ) => setAttributes( { mapLink: v } ) }
 					/>
 				</PanelBody>
+
+				<PanelBody
+					title={ __( 'Kiểu chữ', 'laca' ) }
+					initialOpen={ false }
+				>
+					<HeadingTagControl
+						label={ __( 'Thẻ tiêu đề', 'laca' ) }
+						value={ titleTag }
+						onChange={ ( v ) => setAttributes( { titleTag: v } ) }
+					/>
+					<FontSizeControls
+						attributes={ attributes }
+						setAttributes={ setAttributes }
+						fields={ FONT_SIZE_FIELDS }
+					/>
+				</PanelBody>
 			</InspectorControls>
 
 			<section { ...blockProps }>
@@ -242,7 +280,7 @@ export default function Edit( { attributes, setAttributes } ) {
 						) }
 						<figcaption className="block-google-map__caption">
 							<RichText
-								tagName="span"
+								tagName={ titleTag }
 								className="block-google-map__title"
 								value={ title }
 								allowedFormats={ [] }

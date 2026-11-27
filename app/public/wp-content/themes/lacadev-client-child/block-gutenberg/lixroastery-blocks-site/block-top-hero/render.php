@@ -171,6 +171,11 @@ $section_style = $height_mode === 'custom'
 if ($parallax_strength) {
     $section_style .= '--parallax-scale:' . (1 + $parallax_strength / 100) . ';';
 }
+$section_style .= laca_block_font_size_vars($attributes, [
+    'hero-headline' => 'headlineFontSize',
+    'hero-desc'     => 'descriptionFontSize',
+]);
+$headline_tag = laca_block_heading_tag($attributes['headlineTag'] ?? '', 'h1', true);
 
 // Đếm số lượng block hero trên cùng trang: chỉ block đầu tiên mới eager + fetchpriority="high"
 static $lix_hero_instance = 0;
@@ -242,7 +247,7 @@ if ($slides) {
     <?php endif; ?>
         <div class="block-top-hero__content" style="<?php echo esc_attr($content_vars); ?>">
             <?php if ($headline) : ?>
-                <h1 class="block-top-hero__headline"><?php echo $headline; ?></h1>
+                <<?php echo $headline_tag; ?> class="block-top-hero__headline"><?php echo $headline; ?></<?php echo $headline_tag; ?>>
             <?php endif; ?>
             <?php if ($description) : ?>
                 <div class="block-top-hero__desc"><?php echo $description; ?></div>

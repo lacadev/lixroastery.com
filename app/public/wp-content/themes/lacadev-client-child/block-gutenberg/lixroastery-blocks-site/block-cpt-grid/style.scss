@@ -1,5 +1,6 @@
 @use "../../../resources/styles/theme/abstracts/variables" as *;
 @use "@parent/styles/theme/abstracts/mixin" as *;
+@use "../../../resources/styles/theme/abstracts/typography" as *;
 // Tabs/grid/card/pagination (".block-cpt-grid__tabs/__list/__card-*/__pagination"...)
 // tách sang partial dùng chung (theme/taxonomy-journal-cat.php và
 // theme/woocommerce/archive-product.php cũng tái dùng ngoài ngữ cảnh block) —
@@ -13,11 +14,6 @@
     // tùy thứ tự nạp CSS giữa 2 file style khác nhau.
     padding-top: 3rem;
     padding-bottom: 3rem;
-
-    @include maxWidth($sm) {
-        padding-top: 2rem;
-        padding-bottom: 2rem;
-    }
 
     // maxWidth (%) do admin chọn áp dụng cho desktop/tablet — trên mobile
     // luôn ép về full width bất kể chọn bao nhiêu, !important để thắng
@@ -43,5 +39,25 @@
         border: 1px solid #f0c14b;
         color: #6b5900;
         font-size: rem(13);
+    }
+
+    // Cỡ chữ tuỳ chỉnh — tab/card nằm ở partial dùng chung (_cpt-grid.scss, load
+    // global), lồng dưới .block-cpt-grid để thắng rule global bất kể thứ tự nạp CSS;
+    // min/max giữ đúng giá trị của partial.
+    & &__tab {
+        @include customFontSize("cpt-grid-tab", rem(16), rem(18));
+    }
+
+    & &__card-title {
+        @include customFontSize("cpt-grid-card-title", rem(16), rem(18));
+    }
+
+    & &__card-excerpt {
+        @include customFontSize("cpt-grid-card-excerpt", rem(13), rem(14));
+    }
+
+    @include maxWidth($sm) {
+        padding-top: 2rem;
+        padding-bottom: 2rem;
     }
 }

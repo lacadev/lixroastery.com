@@ -24,6 +24,11 @@ import {
 	GOOGLE_FONT_OPTIONS,
 	googleFontCssUrl,
 } from '../../utils/google-fonts-vi';
+import {
+	FontSizeControls,
+	HeadingTagControl,
+	getFontSizeVars,
+} from '../../utils/typography';
 import previewImage from './preview.png';
 
 // Section ngoài LUÔN container-fluid — độ rộng NỘI DUNG điều chỉnh riêng qua
@@ -51,6 +56,40 @@ const QUOTE_FONT_SIZE_ROW_KEYS = {
 	tablet: 'quoteFontSizeTablet',
 	mobile: 'quoteFontSizeMobile',
 };
+
+// Cỡ chữ ở cấp block — áp cho mọi đoạn. Trích dẫn có cỡ riêng theo từng đoạn.
+const FONT_SIZE_FIELDS = [
+	{
+		name: 'rows-main-title',
+		attr: 'mainTitleFontSize',
+		label: __( 'Tiêu đề chính', 'laca' ),
+		max: 120,
+	},
+	{
+		name: 'rows-subtitle',
+		attr: 'subTitleFontSize',
+		label: __( 'Tiêu đề phụ', 'laca' ),
+		max: 80,
+	},
+	{
+		name: 'rows-text',
+		attr: 'contentFontSize',
+		label: __( 'Nội dung', 'laca' ),
+		max: 60,
+	},
+	{
+		name: 'rows-image-title',
+		attr: 'imageTitleFontSize',
+		label: __( 'Tiêu đề ảnh', 'laca' ),
+		max: 60,
+	},
+	{
+		name: 'rows-image-desc',
+		attr: 'imageDescFontSize',
+		label: __( 'Mô tả ảnh', 'laca' ),
+		max: 40,
+	},
+];
 
 const ASIDE_TYPE_LABELS = {
 	none: __( 'Không có', 'laca' ),
@@ -112,11 +151,15 @@ export default function Edit( { attributes, setAttributes } ) {
 		contentAlignTablet,
 		contentAlignMobile,
 		rows,
+		mainTitleTag = 'h2',
+		subTitleTag = 'h3',
+		imageTitleTag = 'h4',
 	} = attributes;
 
 	const layoutClass = getBlockLayoutClass( containerMode );
 	const blockProps = useBlockProps( {
 		className: `container-fluid ${ layoutClass }`.trim(),
+		style: getFontSizeVars( attributes, FONT_SIZE_FIELDS ),
 	} );
 
 	const maxWidthStyle = {
@@ -609,6 +652,38 @@ export default function Edit( { attributes, setAttributes } ) {
 						{ __( '+ Thêm đoạn', 'laca' ) }
 					</Button>
 				</PanelBody>
+
+				<PanelBody
+					title={ __( 'Kiểu chữ', 'laca' ) }
+					initialOpen={ false }
+				>
+					<HeadingTagControl
+						label={ __( 'Thẻ tiêu đề chính', 'laca' ) }
+						value={ mainTitleTag }
+						onChange={ ( v ) =>
+							setAttributes( { mainTitleTag: v } )
+						}
+					/>
+					<HeadingTagControl
+						label={ __( 'Thẻ tiêu đề phụ', 'laca' ) }
+						value={ subTitleTag }
+						onChange={ ( v ) =>
+							setAttributes( { subTitleTag: v } )
+						}
+					/>
+					<HeadingTagControl
+						label={ __( 'Thẻ tiêu đề ảnh', 'laca' ) }
+						value={ imageTitleTag }
+						onChange={ ( v ) =>
+							setAttributes( { imageTitleTag: v } )
+						}
+					/>
+					<FontSizeControls
+						attributes={ attributes }
+						setAttributes={ setAttributes }
+						fields={ FONT_SIZE_FIELDS }
+					/>
+				</PanelBody>
 			</InspectorControls>
 
 			<section { ...blockProps } ref={ sectionRef }>
@@ -617,7 +692,7 @@ export default function Edit( { attributes, setAttributes } ) {
 					style={ maxWidthStyle }
 				>
 					<RichText
-						tagName="h2"
+						tagName={ mainTitleTag }
 						className="block-content-rows__main-title"
 						value={ mainTitle }
 						onChange={ ( v ) => setAttributes( { mainTitle: v } ) }
@@ -629,7 +704,7 @@ export default function Edit( { attributes, setAttributes } ) {
 						<div className="block-content-rows__row" key={ index }>
 							<div className="block-content-rows__content">
 								<RichText
-									tagName="h3"
+									tagName={ subTitleTag }
 									className="block-content-rows__sub-title"
 									value={ row.subTitle }
 									onChange={ ( v ) =>
@@ -667,7 +742,7 @@ export default function Edit( { attributes, setAttributes } ) {
 												/>
 											) }
 											<RichText
-												tagName="h4"
+												tagName={ imageTitleTag }
 												className="block-content-rows__image-title"
 												value={ img.title }
 												onChange={ ( v ) =>

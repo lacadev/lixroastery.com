@@ -17,6 +17,7 @@ import {
 	GOOGLE_FONT_OPTIONS,
 	googleFontCssUrl,
 } from '../../utils/google-fonts-vi';
+import { FontSizeControls, getFontSizeVars } from '../../utils/typography';
 
 // Section ngoài LUÔN container-fluid — độ rộng CỘT nội dung điều chỉnh riêng
 // qua maxWidth (%) + contentAlign (giống hệt block Container), KHÁC với
@@ -44,6 +45,16 @@ const QUOTE_FONT_SIZE_KEYS = {
 	tablet: 'quoteFontSizeTablet',
 	mobile: 'quoteFontSizeMobile',
 };
+
+// Chỉ áp cho kiểu "Nội dung thường" — trích dẫn có cỡ riêng (quoteFontSize*).
+const FONT_SIZE_FIELDS = [
+	{
+		name: 'ctext-body',
+		attr: 'contentFontSize',
+		label: __( 'Nội dung', 'laca' ),
+		max: 60,
+	},
+];
 
 // id riêng để tìm/update lại đúng thẻ <link> đã chèn, tránh chèn trùng mỗi
 // lần re-render.
@@ -118,6 +129,7 @@ export default function Edit( { attributes, setAttributes } ) {
 	const layoutClass = getBlockLayoutClass( containerMode );
 	const blockProps = useBlockProps( {
 		className: `container-fluid ${ layoutClass }`.trim(),
+		style: getFontSizeVars( attributes, FONT_SIZE_FIELDS ),
 	} );
 
 	if ( isPreview ) {
@@ -205,7 +217,7 @@ export default function Edit( { attributes, setAttributes } ) {
 					initialOpen={ true }
 				>
 					<RadioControl
-						label={ __( 'Kiểu chữ', 'laca' ) }
+						label={ __( 'Dạng nội dung', 'laca' ) }
 						selected={ variant }
 						options={ [
 							{
@@ -257,6 +269,19 @@ export default function Edit( { attributes, setAttributes } ) {
 						</>
 					) }
 				</PanelBody>
+
+				{ variant !== 'quote' && (
+					<PanelBody
+						title={ __( 'Kiểu chữ', 'laca' ) }
+						initialOpen={ false }
+					>
+						<FontSizeControls
+							attributes={ attributes }
+							setAttributes={ setAttributes }
+							fields={ FONT_SIZE_FIELDS }
+						/>
+					</PanelBody>
+				) }
 			</InspectorControls>
 
 			<section { ...blockProps } ref={ sectionRef }>

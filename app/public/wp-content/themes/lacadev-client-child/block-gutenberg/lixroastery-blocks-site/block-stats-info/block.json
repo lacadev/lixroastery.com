@@ -79,6 +79,50 @@
             "type": "string",
             "default": "left"
         },
+        "numberTag": {
+            "type": "string",
+            "default": "div"
+        },
+        "labelTag": {
+            "type": "string",
+            "default": "div"
+        },
+        "numberFontSize": {
+            "type": "number",
+            "default": 0
+        },
+        "numberFontSizeTablet": {
+            "type": "number",
+            "default": 0
+        },
+        "numberFontSizeMobile": {
+            "type": "number",
+            "default": 0
+        },
+        "labelFontSize": {
+            "type": "number",
+            "default": 0
+        },
+        "labelFontSizeTablet": {
+            "type": "number",
+            "default": 0
+        },
+        "labelFontSizeMobile": {
+            "type": "number",
+            "default": 0
+        },
+        "descriptionFontSize": {
+            "type": "number",
+            "default": 0
+        },
+        "descriptionFontSizeTablet": {
+            "type": "number",
+            "default": 0
+        },
+        "descriptionFontSizeMobile": {
+            "type": "number",
+            "default": 0
+        },
         "numberColor": {
             "type": "string",
             "default": "#1c2b1f"

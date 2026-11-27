@@ -1,13 +1,10 @@
 @use "@parent/styles/theme/abstracts/variables" as *;
 @use "@parent/styles/theme/abstracts/mixin" as *;
 @use "../../../resources/styles/theme/abstracts/variables" as *;
+@use "../../../resources/styles/theme/abstracts/typography" as *;
 
 .block-journal-grid {
     padding: 4rem 0;
-
-    @include maxWidth($sm) {
-        padding: 2.5rem 0;
-    }
 
     // maxWidth (%) do admin chọn áp dụng cho desktop/tablet — trên mobile
     // luôn ép về full width bất kể chọn bao nhiêu (xem render.php/edit.js).
@@ -35,6 +32,8 @@
         margin-bottom: rem(15);
     }
 
+    // margin/text-transform khai báo rõ để admin đổi thẻ (h2…/p/div) không đổi giao diện
+    // (h1–h6 global viết hoa, p global có margin-bottom).
     &__title {
         font-family: $subFont;
         font-weight: $regular;
@@ -42,7 +41,7 @@
         letter-spacing: 0.02em;
         margin: 0;
 
-        @include resFont(rem(20), rem(40));
+        @include customFontSize("journal-title", rem(20), rem(40));
     }
 
     &__view-all {
@@ -101,6 +100,7 @@
         }
     }
 
+    // Thẻ đổi được (h3 mặc định) — margin/text-transform giữ cố định như trên.
     &__card-title {
         font-family: $subFont;
         font-weight: $regular;
@@ -108,13 +108,13 @@
         margin: 0 0 0.8rem;
         line-height: 1.3;
 
-        @include resFont(rem(18), rem(20.8));
+        @include customFontSize("journal-card-title", rem(18), rem(20.8));
     }
 
     &__card-excerpt {
         margin: 0;
 
-        @include resFont(rem(14), rem(16));
+        @include customFontSize("journal-card-excerpt", rem(14), rem(16));
     }
 
     &__read-time {
@@ -125,5 +125,9 @@
 
     &__card:hover &__card-title {
         color: $primaryColor;
+    }
+
+    @include maxWidth($sm) {
+        padding: 2.5rem 0;
     }
 }
