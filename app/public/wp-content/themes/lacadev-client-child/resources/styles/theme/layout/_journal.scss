@@ -164,6 +164,7 @@
         max-width: 60%;
         margin: rem(60) auto;
         line-height: 1.7;
+        text-align: justify;
 
         @include resFont(rem(13), rem(15));
 
