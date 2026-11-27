@@ -1,7 +1,12 @@
 @use "../abstracts/variables" as *;
 @use "../abstracts/mixin" as *;
 
-.block-stats-info {
+// Stats ở footer (template-parts/block-stats-info.php, dữ liệu Theme Options).
+// Tách class riêng khỏi block Gutenberg .block-stats-info để 2 nơi không đè style nhau.
+.footer-stats {
+    padding-top: rem(60) !important;
+    padding-bottom: rem(100) !important;
+
     &__maxwidth {
         max-width: var(--mw-pc, 100%);
         margin: var(--align-margin-pc, 0 auto);
@@ -90,7 +95,6 @@
 
     &__desc {
         margin: 0;
-        max-width: 66%;
         font-weight: $regular;
         text-align: var(--stats-desc-align-pc, justify);
 
@@ -103,16 +107,6 @@
 
         @include maxWidth($sm) {
             text-align: var(--stats-desc-align-mobile, justify);
-        }
-    }
-
-    &--footer {
-        padding-top: rem(60) !important;
-        padding-bottom: rem(100) !important;
-
-        @include maxWidth($md) {
-            padding-top: rem(40) !important;
-            padding-bottom: rem(60) !important;
         }
     }
 
@@ -160,5 +154,10 @@
             opacity: 0.9;
             color: #f9f9f9;
         }
+    }
+
+    @include maxWidth($md) {
+        padding-top: rem(40) !important;
+        padding-bottom: rem(60) !important;
     }
 }

@@ -78,24 +78,20 @@ $intro_content  = getOption('footer_stats_intro_content');
 $intro_btn_text = getOption('footer_stats_intro_btn_text');
 $intro_btn_url  = getOption('footer_stats_intro_btn_url');
 
-// Enqueue block style nếu đã được đăng ký và chưa được nạp
-if (wp_style_is('block-block-stats-info', 'registered') && !wp_style_is('block-block-stats-info', 'enqueued')) {
-    wp_enqueue_style('block-block-stats-info');
-}
 ?>
-<section class="block-stats-info block-stats-info--footer" data-aos="fade-up">
+<section class="footer-stats" data-aos="fade-up">
     <div class="container-fluid">
         <?php if (!empty($intro_content) || (!empty($intro_btn_text) && !empty($intro_btn_url))) : ?>
-            <div class="block-stats-info__intro-wrap">
+            <div class="footer-stats__intro-wrap">
                 <?php if (!empty($intro_content)) : ?>
-                    <div class="block-stats-info__intro-content">
+                    <div class="footer-stats__intro-content">
                         <?php echo wp_kses_post(wpautop($intro_content)); ?>
                     </div>
                 <?php endif; ?>
 
                 <?php if (!empty($intro_btn_text) && !empty($intro_btn_url)) : ?>
-                    <div class="block-stats-info__intro-btn">
-                        <a href="<?php echo esc_url($intro_btn_url); ?>" class="block-stats-info__btn-link">
+                    <div class="footer-stats__intro-btn">
+                        <a href="<?php echo esc_url($intro_btn_url); ?>" class="footer-stats__btn-link">
                             <?php echo esc_html($intro_btn_text); ?>
                         </a>
                     </div>
@@ -103,8 +99,8 @@ if (wp_style_is('block-block-stats-info', 'registered') && !wp_style_is('block-b
             </div>
         <?php endif; ?>
 
-        <div class="block-stats-info__maxwidth" style="--mw-pc:<?php echo esc_attr((string) $max_width); ?>%;--mw-tablet:100%;--mw-mobile:100%;--align-margin-pc:<?php echo esc_attr($margin_map[$content_align]); ?>;--align-margin-tablet:0 auto;--align-margin-mobile:0 auto;">
-            <div class="block-stats-info__grid" style="
+        <div class="footer-stats__maxwidth" style="--mw-pc:<?php echo esc_attr((string) $max_width); ?>%;--mw-tablet:100%;--mw-mobile:100%;--align-margin-pc:<?php echo esc_attr($margin_map[$content_align]); ?>;--align-margin-tablet:0 auto;--align-margin-mobile:0 auto;">
+            <div class="footer-stats__grid" style="
                 --stats-columns: <?php echo esc_attr((string) $columns); ?>;
                 --stats-title-align-pc: <?php echo esc_attr($title_align); ?>;
                 --stats-title-align-tablet: <?php echo esc_attr($title_align); ?>;
@@ -123,23 +119,23 @@ if (wp_style_is('block-block-stats-info', 'registered') && !wp_style_is('block-b
                         continue;
                     }
                 ?>
-                    <div class="block-stats-info__item">
+                    <div class="footer-stats__item">
                         <?php if ($link) : ?>
-                            <a href="<?php echo $link; ?>" class="block-stats-info__link">
+                            <a href="<?php echo $link; ?>" class="footer-stats__link">
                         <?php endif; ?>
 
-                        <div class="block-stats-info__number">
+                        <div class="footer-stats__number">
                             <?php echo $number; ?>
                         </div>
 
                         <?php if ($label) : ?>
-                            <div class="block-stats-info__label">
+                            <div class="footer-stats__label">
                                 <?php echo $label; ?>
                             </div>
                         <?php endif; ?>
 
                         <?php if ($desc) : ?>
-                            <p class="block-stats-info__desc">
+                            <p class="footer-stats__desc">
                                 <?php echo $desc; ?>
                             </p>
                         <?php endif; ?>
