@@ -4,9 +4,16 @@
 body:not(.wp-admin) {
   font-family: $mainFont !important;
   line-height: 1.7 !important;
+  // Không dùng @include breakText của parent: mixin đó bật "hyphens: auto"
+  // nên trình duyệt tự ngắt giữa từ kèm gạch nối (vd "coun-" / "try", nhất
+  // là bản EN). Chỉ giữ overflow-wrap để chuỗi quá dài (URL, mã) vẫn xuống
+  // dòng được thay vì tràn khung; từ bình thường luôn xuống dòng nguyên từ
+  // ("none" thay vì "manual" để bỏ qua cả gạch mềm &shy; dán từ Word/AI).
+  overflow-wrap: break-word;
+  word-break: normal;
+  hyphens: none;
 
   @include resFont(rem(14), rem(16));
-  @include breakText;
 }
 
 body:not(.home) main#main_content {
