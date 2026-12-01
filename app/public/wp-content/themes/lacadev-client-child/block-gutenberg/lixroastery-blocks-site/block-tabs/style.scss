@@ -164,6 +164,22 @@
     line-height: 1;
 }
 
+// Heading đặt thẳng trong tab bị margin-bottom 0 (dính vào đoạn văn bên
+// dưới) vì rule khoảng cách "> *" của Khung nội dung chỉ áp cho con trực
+// tiếp, không xuống tới trong .tab-panel. Dùng lại đúng biến --spacing-* của
+// Khung nội dung bọc ngoài (nếu có), không có thì 20/16/14px như mặc định.
+.tab-panel > :is(h1, h2, h3, h4, h5, h6) {
+    margin-bottom: var(--spacing-pc, 20px);
+
+    @include maxWidth($md) {
+        margin-bottom: var(--spacing-tablet, 16px);
+    }
+
+    @include maxWidth($sm) {
+        margin-bottom: var(--spacing-mobile, 14px);
+    }
+}
+
 // KHÔNG đặt "display: none" mặc định cho .tab-panel ở đây — file này được
 // đăng ký làm "style" (load cả trong iframe editor), nên rule ẩn/hiện theo
 // tab sẽ khiến toàn bộ Tab Panel biến mất khi soạn (JS toggle .is-active chỉ

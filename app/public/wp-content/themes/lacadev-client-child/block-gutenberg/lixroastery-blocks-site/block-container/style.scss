@@ -2,21 +2,13 @@
 @use "@parent/styles/theme/abstracts/mixin" as *;
 
 .block-container {
-    // Khối này render ra <div>, không phải <section> — nên KHÔNG tự có
-    // khoảng đệm dọc như mọi block riêng khác của theme (xem rule chung
-    // "section { padding: ... }" ở resources/styles/theme/layout/_common-
-    // blocks.scss). Đặt lại ĐÚNG cùng 1 bộ giá trị ở đây để block mặc định
-    // lồng bên trong (paragraph/heading/list...) có cùng nhịp khoảng cách
-    // trên/dưới với các block riêng.
-    padding: rem(60) 0 !important;
-
-    @include maxWidth($xl) {
-        padding: rem(40) 0 !important;
-    }
-
-    @include maxWidth($md) {
-        padding: rem(30) 0 !important;
-    }
+    // render.php đã bọc khối này trong <section class="container-fluid">,
+    // nên khoảng đệm dọc đã có sẵn từ rule chung "section { padding: ... }"
+    // (resources/styles/theme/layout/_common-blocks.scss) — cùng nhịp với
+    // các block riêng. Div bên trong KHÔNG thêm padding nữa: trước đây đặt
+    // lại 60/40/30px ở đây nên khoảng cách bị nhân đôi (2 khung liền nhau
+    // cách nhau 160px trên PC). Editor dùng padding riêng ở &--editor.
+    padding: 0 !important;
 
     // maxWidth (%) riêng PC/Tablet/Mobile — biến CSS set theo device ở
     // render.php/edit.js (--mw-pc/--mw-tablet/--mw-mobile). Mobile mặc định
