@@ -309,6 +309,8 @@ export default function Edit( { attributes, setAttributes } ) {
 		containerMode = 'inherit',
 		heroImageId,
 		heroImageUrl,
+		heroImageMobileId = 0,
+		heroImageMobileUrl = '',
 		mediaType = 'image',
 		slides = [],
 		slideInterval,
@@ -331,6 +333,8 @@ export default function Edit( { attributes, setAttributes } ) {
 		overlayDirection,
 		heightMode,
 		minHeight,
+		minHeightTablet = 0,
+		minHeightMobile = 0,
 		fullBleed,
 		parallax,
 		parallaxStrength,
@@ -370,7 +374,14 @@ export default function Edit( { attributes, setAttributes } ) {
 
 	let sectionStyle;
 	if ( heightMode === 'custom' ) {
-		sectionStyle = { minHeight: `${ minHeight }px` };
+		// Giống render.php: Tablet/Mobile = 0 thì dùng chiều cao màn lớn hơn.
+		const heightTablet = minHeightTablet || minHeight;
+		const heightMobile = minHeightMobile || heightTablet;
+		sectionStyle = {
+			'--hero-h-pc': `${ minHeight }px`,
+			'--hero-h-tablet': `${ heightTablet }px`,
+			'--hero-h-mobile': `${ heightMobile }px`,
+		};
 	} else if ( ! bgImageUrl && ! isVideo ) {
 		sectionStyle = { minHeight: '400px' };
 	}
@@ -459,14 +470,27 @@ export default function Edit( { attributes, setAttributes } ) {
 						onChange={ ( v ) => setAttributes( { heightMode: v } ) }
 					/>
 					{ heightMode === 'custom' && (
-						<RangeControl
+						<ResponsiveRangeControl
 							label={ __( 'Chiều cao tối thiểu (px)', 'laca' ) }
-							value={ minHeight }
-							min={ 360 }
+							help={ __(
+								'Tablet/Mobile để 0 = dùng chiều cao của màn hình lớn hơn. Mobile thấp hơn thì ảnh ngang bị cắt ít hơn.',
+								'laca'
+							) }
+							min={ 0 }
 							max={ 1200 }
 							step={ 10 }
-							onChange={ ( v ) =>
-								setAttributes( { minHeight: v } )
+							valuesByDevice={ {
+								pc: minHeight,
+								tablet: minHeightTablet,
+								mobile: minHeightMobile,
+							} }
+							onChange={ ( device, v ) =>
+								setAttributes( {
+									[ 'minHeight' + TIERS[ device ] ]:
+										device === 'pc'
+											? Math.max( 320, Number( v ) || 0 )
+											: Number( v ) || 0,
+								} )
 							}
 						/>
 					) }
@@ -550,16 +574,46 @@ export default function Edit( { attributes, setAttributes } ) {
 					/>
 
 					{ mediaType === 'image' && (
-						<ImagePicker
-							imageUrl={ heroImageUrl }
-							imageId={ heroImageId }
-							onSelect={ ( media ) =>
-								setAttributes( {
-									heroImageId: media.id,
-									heroImageUrl: media.url,
-								} )
-							}
-						/>
+						<>
+							<ImagePicker
+								imageUrl={ heroImageUrl }
+								imageId={ heroImageId }
+								onSelect={ ( media ) =>
+									setAttributes( {
+										heroImageId: media.id,
+										heroImageUrl: media.url,
+									} )
+								}
+							/>
+							<ImagePicker
+								label={ __(
+									'Ảnh cho mobile (tuỳ chọn) — nên dùng ảnh dọc, vd 1080×1920. Dùng cho màn ≤768px.',
+									'laca'
+								) }
+								imageUrl={ heroImageMobileUrl }
+								imageId={ heroImageMobileId }
+								onSelect={ ( media ) =>
+									setAttributes( {
+										heroImageMobileId: media.id,
+										heroImageMobileUrl: media.url,
+									} )
+								}
+							/>
+							{ heroImageMobileUrl && (
+								<Button
+									variant="link"
+									isDestructive
+									onClick={ () =>
+										setAttributes( {
+											heroImageMobileId: 0,
+											heroImageMobileUrl: '',
+										} )
+									}
+								>
+									{ __( 'Bỏ ảnh mobile', 'laca' ) }
+								</Button>
+							) }
+						</>
 					) }
 
 					{ mediaType === 'slider' && (
@@ -929,13 +983,26 @@ export default function Edit( { attributes, setAttributes } ) {
 				) }
 				{ ( ! isVideo ||
 					( videoSource === 'youtube' && ! youtubeId ) ) &&
-					Boolean( bgImageUrl ) && (
+					Boolean( bgImageUrl ) &&
+					( activeMedia === 'image' && heroImageMobileUrl ? (
+						<picture className="block-top-hero__picture">
+							<source
+								media="(max-width: 768px)"
+								srcSet={ heroImageMobileUrl }
+							/>
+							<img
+								src={ bgImageUrl }
+								alt=""
+								className="block-top-hero__bg"
+							/>
+						</picture>
+					) : (
 						<img
 							src={ bgImageUrl }
 							alt=""
 							className="block-top-hero__bg"
 						/>
-					) }
+					) ) }
 
 				<div
 					className="block-top-hero__overlay"

@@ -212,19 +212,35 @@ add_action('wp_head', function () {
         }
         // Sinh đúng thẻ <img> như render.php rồi lấy srcset/sizes — filter ảnh của
         // parent có ghi đè sizes, lệch 1 chút là trình duyệt tải ảnh 2 lần.
-        $img = wp_get_attachment_image($image_id, 'full', false, ['sizes' => '100vw', 'loading' => 'eager', 'fetchpriority' => 'high']);
+        $img = wp_get_attachment_image($image_id, 'full', false, ['sizes' => laca_top_hero_image_sizes($image_id, $block['attrs']), 'loading' => 'eager', 'fetchpriority' => 'high']);
         preg_match('/\ssrc="([^"]+)"/', $img, $src);
         preg_match('/\ssrcset="([^"]+)"/', $img, $srcset);
         preg_match('/\ssizes="([^"]+)"/', $img, $sizes);
         if (empty($src[1])) {
             return;
         }
+        // Có ảnh riêng mobile (chỉ nền "ảnh", khớp render.php) → 2 preload theo
+        // media, để điện thoại không tải thêm ảnh desktop chỉ vì preload.
+        $mobile_id = ($block['attrs']['mediaType'] ?? 'image') === 'image'
+            ? (int) ($block['attrs']['heroImageMobileId'] ?? 0)
+            : 0;
+        $mobile_src = $mobile_id ? (string) wp_get_attachment_image_url($mobile_id, 'full') : '';
         printf(
-            '<link rel="preload" as="image" href="%s"%s%s fetchpriority="high">' . "\n",
+            '<link rel="preload" as="image" href="%s"%s%s%s fetchpriority="high">' . "\n",
             esc_url($src[1]),
             !empty($srcset[1]) ? ' imagesrcset="' . esc_attr($srcset[1]) . '"' : '',
-            !empty($sizes[1]) ? ' imagesizes="' . esc_attr($sizes[1]) . '"' : ''
+            !empty($sizes[1]) ? ' imagesizes="' . esc_attr($sizes[1]) . '"' : '',
+            $mobile_src ? ' media="(min-width: 769px)"' : ''
         );
+        if ($mobile_src) {
+            $mobile_srcset = (string) wp_get_attachment_image_srcset($mobile_id, 'full');
+            printf(
+                '<link rel="preload" as="image" href="%s"%s imagesizes="%s" media="(max-width: 768px)" fetchpriority="high">' . "\n",
+                esc_url($mobile_src),
+                $mobile_srcset ? ' imagesrcset="' . esc_attr($mobile_srcset) . '"' : '',
+                esc_attr(laca_top_hero_image_sizes($mobile_id, $block['attrs'], true))
+            );
+        }
         return;
     }
 }, 2);

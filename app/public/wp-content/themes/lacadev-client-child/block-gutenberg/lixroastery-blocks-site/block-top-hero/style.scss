@@ -35,11 +35,34 @@ body:not(.home) main#main_content > .block-top-hero:first-child {
         }
     }
 
+    // Chiều cao "custom" theo màn hình — render.php/edit.js luôn set đủ 3 biến
+    // (Tablet/Mobile chưa chỉnh = giá trị màn lớn hơn).
+    &--custom {
+        min-height: var(--hero-h-pc, rem(560));
+
+        @include maxWidth($md) {
+            min-height: var(--hero-h-tablet, var(--hero-h-pc, rem(560)));
+        }
+
+        @include maxWidth($sm) {
+            min-height: var(--hero-h-mobile, var(--hero-h-tablet, var(--hero-h-pc, rem(560))));
+        }
+    }
+
     &--custom &__bg {
         position: absolute;
         inset: 0;
         height: 100%;
+        // Khung đã có chiều cao riêng theo màn hình; min-height 500px của &__bg
+        // (dành cho chế độ "full") sẽ làm ảnh tràn khỏi khung khi mobile thấp hơn.
+        min-height: 0;
         object-fit: cover;
+    }
+
+    // Ảnh riêng mobile bọc <picture> — display:contents để <img> bên trong vẫn
+    // định vị theo section như khi không có <picture>.
+    &__picture {
+        display: contents;
     }
 
     &--full &__bg {

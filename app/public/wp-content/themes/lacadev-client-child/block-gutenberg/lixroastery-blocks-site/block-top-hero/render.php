@@ -9,7 +9,7 @@ $hero_image_url = esc_url($attributes['heroImageUrl'] ?? '');
 $headline        = wp_kses_post($attributes['headline'] ?? '');
 $description     = wp_kses_post($attributes['description'] ?? '');
 $height_mode      = ($attributes['heightMode'] ?? 'custom') === 'full' ? 'full' : 'custom';
-$min_height       = max(320, min(1200, intval($attributes['minHeight'] ?? 560)));
+$hero_heights     = laca_top_hero_heights($attributes);
 $full_bleed       = !empty($attributes['fullBleed']);
 
 $pick = static function (string $key, array $allowed, string $default) use ($attributes): string {
@@ -165,8 +165,10 @@ if (!$full_bleed) {
 // trong luồng (height:auto), section tự co theo đúng kích thước ảnh gốc.
 // Trường hợp "full" mà chưa có ảnh thì fallback 1 chiều cao tối thiểu để
 // không bị sập xuống 0px.
+// Chiều cao "custom" theo từng màn hình qua biến CSS (style.scss đọc theo
+// breakpoint) — inline min-height cố định không đổi được trên mobile.
 $section_style = $height_mode === 'custom'
-    ? 'min-height:' . $min_height . 'px;'
+    ? '--hero-h-pc:' . $hero_heights['pc'] . 'px;--hero-h-tablet:' . $hero_heights['tablet'] . 'px;--hero-h-mobile:' . $hero_heights['mobile'] . 'px;'
     : (!$has_media ? 'min-height:400px;' : '');
 if ($parallax_strength) {
     $section_style .= '--parallax-scale:' . (1 + $parallax_strength / 100) . ';';
@@ -184,7 +186,20 @@ $is_first_hero = ($lix_hero_instance === 1);
 $hero_loading = $is_first_hero ? 'eager' : 'lazy';
 $hero_priority = $is_first_hero ? 'high' : 'auto';
 
-$render_bg_image = static function (int $id, string $url, string $class, string $loading, string $priority): void {
+// $mobile_id/$mobile_url: ảnh riêng cho màn ≤768px (thường là ảnh dọc) — bọc
+// <picture> để điện thoại chỉ tải ảnh mobile, màn lớn vẫn dùng ảnh gốc.
+$render_bg_image = static function (int $id, string $url, string $class, string $loading, string $priority, int $mobile_id = 0, string $mobile_url = '') use ($attributes): void {
+    $mobile_srcset = $mobile_id ? (string) wp_get_attachment_image_srcset($mobile_id, 'full') : '';
+    if (!$mobile_srcset && $mobile_id) {
+        $mobile_srcset = (string) wp_get_attachment_image_url($mobile_id, 'full');
+    }
+    if (!$mobile_srcset && $mobile_url) {
+        $mobile_srcset = $mobile_url;
+    }
+    if ($mobile_srcset) {
+        echo '<picture class="block-top-hero__picture"><source media="(max-width: 768px)" srcset="' . esc_attr($mobile_srcset) . '"'
+            . ($mobile_id ? ' sizes="' . esc_attr(laca_top_hero_image_sizes($mobile_id, $attributes, true)) . '"' : '') . ' />';
+    }
     if ($id) {
         echo wp_get_attachment_image($id, 'full', false, [
             'class'         => $class,
@@ -192,12 +207,15 @@ $render_bg_image = static function (int $id, string $url, string $class, string 
             'loading'       => $loading,
             'fetchpriority' => $priority,
             'decoding'      => 'async',
-            'sizes'         => '100vw',
+            'sizes'         => laca_top_hero_image_sizes($id, $attributes),
         ]);
     } elseif ($url) {
         ?>
         <img src="<?php echo esc_url($url); ?>" alt="" class="<?php echo esc_attr($class); ?>" loading="<?php echo esc_attr($loading); ?>" fetchpriority="<?php echo esc_attr($priority); ?>" decoding="async" />
         <?php
+    }
+    if ($mobile_srcset) {
+        echo '</picture>';
     }
 };
 
@@ -235,7 +253,7 @@ if ($slides) {
             <source src="<?php echo esc_url($video_url); ?>" type="<?php echo esc_attr(wp_check_filetype($video_url)['type'] ?: 'video/mp4'); ?>" />
         </video>
     <?php else : ?>
-        <?php $render_bg_image(intval($attributes['heroImageId'] ?? 0), $hero_image_url, 'block-top-hero__bg', $hero_loading, $hero_priority); ?>
+        <?php $render_bg_image(intval($attributes['heroImageId'] ?? 0), $hero_image_url, 'block-top-hero__bg', $hero_loading, $hero_priority, intval($attributes['heroImageMobileId'] ?? 0), esc_url_raw($attributes['heroImageMobileUrl'] ?? '')); ?>
     <?php endif; ?>
     <div class="block-top-hero__overlay" style="<?php echo esc_attr($overlay_style); ?>"></div>
     <?php if ($darken_max) : ?>

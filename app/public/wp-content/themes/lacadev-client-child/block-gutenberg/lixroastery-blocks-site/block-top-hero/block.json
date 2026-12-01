@@ -29,6 +29,14 @@
             "type": "string",
             "default": ""
         },
+        "heroImageMobileId": {
+            "type": "number",
+            "default": 0
+        },
+        "heroImageMobileUrl": {
+            "type": "string",
+            "default": ""
+        },
         "mediaType": {
             "type": "string",
             "default": "image"
@@ -126,6 +134,14 @@
         "minHeight": {
             "type": "number",
             "default": 560
+        },
+        "minHeightTablet": {
+            "type": "number",
+            "default": 0
+        },
+        "minHeightMobile": {
+            "type": "number",
+            "default": 0
         },
         "fullBleed": {
             "type": "boolean",
