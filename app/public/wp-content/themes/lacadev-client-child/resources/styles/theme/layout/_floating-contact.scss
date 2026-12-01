@@ -5,13 +5,26 @@
 // (theme/footer.php #show_icon_contact/#show_hidden), giữ nguyên các mốc
 // bottom/kích thước (quy đổi từ rem gốc 10px của xliii sang rem 16px chuẩn
 // của site này — cùng 1 giá trị px thực tế).
-.floating-contact-group.is-hidden {
-    display: none;
+// Nhóm nút con là 1 cột flex xếp sát ngay trên nút toggle (DOM: lên đầu
+// trang → gọi điện → Zalo, nên nút cuối nằm dưới cùng). Nút nào không có
+// link (footer.php không in ra) thì không chiếm chỗ — các nút còn lại tự
+// dồn xuống sát toggle, thay vì mỗi nút 1 mốc bottom cố định để lại khoảng
+// trống. Toggle ở bottom 30 + cao 50 + khoảng cách 10 → nhóm bắt đầu từ 90.
+.floating-contact-group {
+    position: fixed;
+    right: rem(30);
+    bottom: rem(90);
+    display: flex;
+    flex-direction: column;
+    gap: rem(10);
+    z-index: 999;
+
+    &.is-hidden {
+        display: none;
+    }
 }
 
 .floating-contact-btn {
-    position: fixed;
-    right: rem(30);
     width: rem(50);
     height: rem(50);
     display: flex;
@@ -21,7 +34,6 @@
     border-radius: 50%;
     box-shadow: 0 5px 15px rgba(0, 0, 0, 0.35);
     color: $darkColor;
-    z-index: 999;
     transition:
         background-color 0.3s ease,
         color 0.3s ease,
@@ -34,8 +46,9 @@
     }
 }
 
+// Nút lên đầu trang ẩn (opacity) khi chưa cuộn nhưng vẫn giữ chỗ — nó nằm
+// trên cùng nên không đẩy các nút liên hệ bên dưới.
 #floating-back-to-top {
-    bottom: rem(210);
     opacity: 0;
     visibility: hidden;
 
@@ -45,14 +58,9 @@
     }
 }
 
-#floating-phone {
-    bottom: rem(150);
-}
-
 // Nút Zalo là CTA chính trong nhóm — tô màu chủ đạo $primaryColor thay vì
 // nền trắng như 2 nút còn lại, giống thiết kế.
 #floating-zalo {
-    bottom: rem(90);
     background: $primaryColor;
     color: #fff;
 
@@ -125,15 +133,7 @@ body:has(.laca-cbot-toggle) {
         bottom: rem(93);
     }
 
-    #floating-zalo {
+    .floating-contact-group {
         bottom: rem(153);
-    }
-
-    #floating-phone {
-        bottom: rem(213);
-    }
-
-    #floating-back-to-top {
-        bottom: rem(273);
     }
 }
