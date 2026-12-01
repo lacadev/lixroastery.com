@@ -116,7 +116,7 @@ add_action('wp_enqueue_scripts', function () {
 // block — phải enqueue tay handle đã được lacadev_child_register_synced_blocks()
 // đăng ký sẵn (init priority 15, chạy trước wp_enqueue_scripts).
 add_action('wp_enqueue_scripts', function () {
-    if (is_post_type_archive(['journal', 'partnership']) || is_tax(['journal-cat', 'partnership-cat'])) {
+    if (is_post_type_archive(['journal', 'partnership']) || is_tax(['journal-cat', 'journal-tags', 'partnership-cat'])) {
         wp_enqueue_style('block-block-cpt-grid');
     }
 });
