@@ -424,6 +424,11 @@ body.menu-open {
         justify-content: center;
         gap: 5px;
         width: 24px;
+        // Vùng chạm ~44px (chuẩn mobile) mà không đổi vị trí 3 gạch: padding nở
+        // ra, margin âm kéo lại đúng chỗ cũ.
+        box-sizing: content-box;
+        padding: rem(15) rem(10);
+        margin: rem(-15) rem(-10);
         cursor: pointer;
 
         span {
