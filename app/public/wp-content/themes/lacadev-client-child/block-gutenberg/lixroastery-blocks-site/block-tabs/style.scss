@@ -47,7 +47,7 @@
         opacity: 0.3;
         transition: opacity 0.2s ease;
 
-        @include customFontSize("tabs-nav", rem(20), rem(24));
+        @include customFontSize("tabs-nav", rem(16), rem(20));
 
         &.is-active {
             opacity: 1;
@@ -157,7 +157,9 @@
 
 // Heading tiêu đề tab (vd "THE ORIGIN") đang bị rơi về style h2 mặc định của
 // theme (Afacad Bold 24px) — đè lại đúng theo thiết kế: Oswald Regular 40px.
-.tab-panel h2 {
+// Chỉ heading đặt THẲNG trong tab (">") — không đè tiêu đề của block lồng
+// bên trong (vd .block-toggle__title trong trang FAQ bị ép lên 40px).
+.tab-panel > h2 {
     font-family: $subFont;
     font-weight: $regular;
     font-size: rem(40);

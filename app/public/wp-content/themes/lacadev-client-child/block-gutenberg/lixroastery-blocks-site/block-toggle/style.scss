@@ -56,7 +56,7 @@
         max-width: rem(560);
         margin: 0 auto rem(32);
 
-        @include customFontSize("toggle-desc", rem(16), rem(20));
+        @include customFontSize("toggle-desc", rem(14), rem(16));
     }
 
     &__list {
@@ -97,7 +97,7 @@
         // tắt ở dưới — phải tắt riêng thuộc tính này mới hết hẳn.
         -webkit-tap-highlight-color: transparent;
 
-        @include customFontSize("toggle-question", rem(18), rem(25));
+        @include customFontSize("toggle-question", rem(16), rem(20));
 
         // Safari/Chrome tô nền xanh mặc định cho <button> khi được
         // click/focus (native control appearance) — bỏ outline mặc định,
@@ -161,6 +161,6 @@
         color: $darkColor;
         margin: 0 0 rem(24);
 
-        @include customFontSize("toggle-answer", rem(16), rem(20));
+        @include customFontSize("toggle-answer", rem(14), rem(16));
     }
 }
