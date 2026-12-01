@@ -156,7 +156,7 @@
         margin: 0 auto;
         text-align: center;
 
-        @include customFontSize("icg-desc", rem(13), rem(15));
+        @include customFontSize("icg-desc", rem(14), rem(16));
 
         &--left {
             text-align: left;

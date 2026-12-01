@@ -22,6 +22,9 @@ require_once CHILD_APP_DIR . 'helpers/layout-mode.php';
 // ── Kiểu chữ block: cỡ chữ PC/Tablet/Mobile + thẻ tiêu đề ──────────────────
 require_once CHILD_APP_DIR . 'helpers/block-typography.php';
 
+// ── Độ rộng nội dung PC: % theo khung chuẩn 1920px, không co theo màn nhỏ ──
+require_once CHILD_APP_DIR . 'helpers/block-max-width.php';
+
 // ── Trang bắt đầu bằng block Top Hero (header overlay trong suốt + bỏ
 // breadcrumb) — dùng chung giữa theme/header.php và theme/page.php ─────────
 require_once CHILD_APP_DIR . 'helpers/top-hero-helpers.php';

@@ -38,7 +38,7 @@
         font-family: $mainFont;
         color: rgba(0, 0, 0, 0.7);
         text-align: center;
-        max-width: 60%;
+        max-width: min(100%, #{rem(1032)});
         margin: 0 auto rem(60);
         line-height: 1.7;
 
@@ -52,7 +52,7 @@
 
     // Đoạn giới thiệu dưới tiêu đề (Page gắn làm nội dung Archive).
     .dynamic-cpt-archive-intro {
-        max-width: 60%;
+        max-width: min(100%, #{rem(1032)});
         margin: 0 auto rem(60);
 
         > * {
@@ -161,7 +161,7 @@
     &__desc {
         font-family: $mainFont;
         color: rgba(0, 0, 0, 0.7);
-        max-width: 60%;
+        max-width: min(100%, #{rem(1032)});
         margin: rem(60) auto;
         line-height: 1.7;
         text-align: justify;

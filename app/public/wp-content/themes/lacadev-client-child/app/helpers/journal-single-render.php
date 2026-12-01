@@ -101,7 +101,8 @@ if (!function_exists('laca_journal_column_style')) {
         $tablet = isset($attrs['maxWidthTablet']) ? absint($attrs['maxWidthTablet']) : 100;
         $mobile = isset($attrs['maxWidthMobile']) ? absint($attrs['maxWidthMobile']) : 100;
 
-        return sprintf('--mw-pc:%d%%;--mw-tablet:%d%%;--mw-mobile:%d%%;', $pc, $tablet, $mobile);
+        // PC quy về px theo khung chuẩn (laca_mw_pc_value) — khớp block đầu bài.
+        return sprintf('--mw-pc:%s;--mw-tablet:%d%%;--mw-mobile:%d%%;', laca_mw_pc_value((float) $pc), $tablet, $mobile);
     }
 }
 

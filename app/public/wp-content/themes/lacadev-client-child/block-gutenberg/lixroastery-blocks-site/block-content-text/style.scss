@@ -51,7 +51,7 @@
             font-family: $mainFont;
             font-weight: $regular;
 
-            @include customFontSize("ctext-body", rem(15), rem(17));
+            @include customFontSize("ctext-body", rem(14), rem(16));
         }
 
         // Trích dẫn lớn — mặc định dùng $subFont (SFUfutura), admin có thể

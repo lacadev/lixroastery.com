@@ -111,7 +111,7 @@
     }
 
     &__intro-wrap {
-        max-width: 65%;
+        max-width: min(100%, #{rem(1118)});
         margin: 0 auto rem(40);
 
         @include maxWidth($md) {

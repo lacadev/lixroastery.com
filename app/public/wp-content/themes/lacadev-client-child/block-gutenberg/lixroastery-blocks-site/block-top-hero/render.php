@@ -125,6 +125,8 @@ if (!empty($attributes['scrollDarken'])) {
 $media_class_suffix = ($media_type === 'video' && $video_source === 'youtube' && $youtube_id) ? 'youtube' : $media_type;
 $classes[] = 'block-top-hero--media-' . $media_class_suffix;
 
+$ref = (float) (isset($block) ? ($block->parsed_block['lacaMwRef'] ?? 1720) : 1720);
+
 foreach ($tiers as $tier => $suffix) {
     $classes[] = 'block-top-hero--v-' . $tier . '-' . $pick('contentVertical' . $suffix, ['top', 'center', 'bottom'], $vertical_defaults[$tier]);
     $classes[] = 'block-top-hero--h-' . $tier . '-' . $pick('contentHorizontal' . $suffix, ['left', 'center', 'right'], 'center');
@@ -133,10 +135,15 @@ foreach ($tiers as $tier => $suffix) {
     $content_vars .= '--ox-' . $tier . ':' . $percent('offsetX' . $suffix, 5, 0, 45) . '%;';
     $content_vars .= '--ta-' . $tier . ':' . $pick('textAlign' . $suffix, ['left', 'center', 'right', 'justify'], 'center') . ';';
 
-    // Không có default trong block.json — bỏ trống thì CSS giữ độ rộng cũ
-    // theo breakpoint (60% / 80% laptop / 90% tablet-mobile).
+    // Không có default trong block.json — bỏ trống thì CSS giữ độ rộng mặc
+    // định (PC quy theo khung chuẩn 1920px = 1032px, tablet/mobile giữ 90%).
     if (isset($attributes['textWidth' . $suffix])) {
-        $content_vars .= '--tw-' . $tier . ':' . $percent('textWidth' . $suffix, 60, 20, 100) . '%;';
+        $tw_percent = $percent('textWidth' . $suffix, 60, 20, 100);
+        if ($tier === 'pc') {
+            $content_vars .= '--tw-pc:' . laca_mw_pc_value((float) $tw_percent, $ref) . ';';
+        } else {
+            $content_vars .= '--tw-' . $tier . ':' . $tw_percent . '%;';
+        }
     }
 }
 

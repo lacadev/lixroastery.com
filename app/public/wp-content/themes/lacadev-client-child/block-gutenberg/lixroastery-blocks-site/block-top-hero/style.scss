@@ -265,17 +265,13 @@ body:not(.home) main#main_content > .block-top-hero:first-child {
         border-left: rem(11) solid currentcolor;
     }
 
-    // Độ rộng mặc định giữ đúng như trước khi có control (60% / 80% laptop /
-    // 90% tablet-mobile) — --tw-* chỉ được set khi admin tự chỉnh.
+    // Độ rộng mặc định trên PC quy theo khung chuẩn 1920px (60% × 1720 = 1032px),
+    // chỉ co khi màn hình hẹp hơn; tablet/mobile giữ 90% — --tw-* chỉ được set khi admin tự chỉnh.
     &__content {
         position: absolute;
         width: 100%;
-        max-width: var(--tw-pc, 60%);
+        max-width: var(--tw-pc, min(100%, #{rem(1032)}));
         text-align: var(--ta-pc, center);
-
-        @include maxWidth($xl) {
-            max-width: var(--tw-pc, 80%);
-        }
 
         @include maxWidth($md) {
             max-width: var(--tw-tablet, 90%);

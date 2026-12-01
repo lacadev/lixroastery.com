@@ -99,7 +99,7 @@ $intro_btn_url  = getOption('footer_stats_intro_btn_url');
             </div>
         <?php endif; ?>
 
-        <div class="footer-stats__maxwidth" style="--mw-pc:<?php echo esc_attr((string) $max_width); ?>%;--mw-tablet:100%;--mw-mobile:100%;--align-margin-pc:<?php echo esc_attr($margin_map[$content_align]); ?>;--align-margin-tablet:0 auto;--align-margin-mobile:0 auto;">
+        <div class="footer-stats__maxwidth" style="--mw-pc:<?php echo esc_attr(laca_mw_pc_value((float) $max_width)); ?>;--mw-tablet:100%;--mw-mobile:100%;--align-margin-pc:<?php echo esc_attr($margin_map[$content_align]); ?>;--align-margin-tablet:0 auto;--align-margin-mobile:0 auto;">
             <div class="footer-stats__grid" style="
                 --stats-columns: <?php echo esc_attr((string) $columns); ?>;
                 --stats-title-align-pc: <?php echo esc_attr($title_align); ?>;
