@@ -76,6 +76,12 @@
   }
 }
 
+// Bài mở đầu bằng block core (vd Glossary) — PHP bọc nội dung vào cột này
+// (laca_journal_render_content) để thu gọn bằng chân bài như các bài Journal.
+.journal-plain__col {
+  @extend %journal-column;
+}
+
 .journal-footer {
   margin-top: rem(30);
   margin-bottom: rem(50);

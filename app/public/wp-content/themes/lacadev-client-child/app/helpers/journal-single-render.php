@@ -68,6 +68,20 @@ if (!function_exists('laca_journal_first_block_index')) {
     }
 }
 
+if (!function_exists('laca_journal_starts_with_core_block')) {
+    /**
+     * Bài không mở đầu bằng block riêng của theme (lacadev/*) — nội dung là
+     * block core/HTML cổ điển nên tự chạy hết khung nếu không bọc cột.
+     */
+    function laca_journal_starts_with_core_block(int $post_id): bool
+    {
+        $blocks = laca_journal_parsed_blocks($post_id);
+        $index = laca_journal_first_block_index($blocks);
+
+        return $index === null || strpos((string) $blocks[$index]['blockName'], 'lacadev/') !== 0;
+    }
+}
+
 if (!function_exists('laca_journal_column_style')) {
     /**
      * Mục lục + phần cuối bài dùng đúng độ rộng cột của block đầu tiên trong
@@ -79,15 +93,11 @@ if (!function_exists('laca_journal_column_style')) {
         $blocks = laca_journal_parsed_blocks($post_id);
         $index = laca_journal_first_block_index($blocks);
         $attrs = [];
-        $is_custom_block = $index !== null && strpos((string) $blocks[$index]['blockName'], 'lacadev/') === 0;
-        if ($is_custom_block) {
+        if ($index !== null && strpos((string) $blocks[$index]['blockName'], 'lacadev/') === 0) {
             $attrs = $blocks[$index]['attrs'];
         }
 
-        // Bài mở đầu bằng block core (paragraph/heading — vd phần lớn Glossary)
-        // thì nội dung chạy hết khung, nên chân bài/mục lục cũng 100% cho
-        // thẳng hàng; chỉ block riêng của theme mới mặc định cột 50%.
-        $pc = isset($attrs['maxWidth']) ? absint($attrs['maxWidth']) : ($is_custom_block ? 50 : 100);
+        $pc = isset($attrs['maxWidth']) ? absint($attrs['maxWidth']) : 50;
         $tablet = isset($attrs['maxWidthTablet']) ? absint($attrs['maxWidthTablet']) : 100;
         $mobile = isset($attrs['maxWidthMobile']) ? absint($attrs['maxWidthMobile']) : 100;
 
@@ -217,10 +227,24 @@ if (!function_exists('laca_journal_render_content')) {
             return;
         }
 
+        // Bài mở đầu bằng block core (paragraph/heading — vd phần lớn Glossary)
+        // không có block riêng tự giới hạn độ rộng → bọc cả nội dung vào cùng
+        // cột với chân bài (mặc định 50% PC) để thu gọn như các bài Journal.
+        // Div ngoài nhận lề container qua rule ".entry-content > :not(section)".
+        $plain_layout = laca_journal_starts_with_core_block($post_id);
+        $column_style = laca_journal_column_style($post_id);
+
         if ($show_toc && strpos($html, LACA_JOURNAL_TOC_SLOT) !== false) {
             [$before, $after] = explode(LACA_JOURNAL_TOC_SLOT, $html, 2);
             [$after, $items] = laca_journal_anchor_headings($after);
-            $html = $before . laca_journal_render_toc($items, laca_journal_column_style($post_id)) . $after;
+            // Mục lục đã nằm trong cột khi bọc → để 100% của cột.
+            $toc_style = $plain_layout ? '--mw-pc:100%;--mw-tablet:100%;--mw-mobile:100%;' : $column_style;
+            $html = $before . laca_journal_render_toc($items, $toc_style) . $after;
+        }
+
+        if ($plain_layout) {
+            $html = '<div class="journal-plain"><div class="journal-plain__col" style="'
+                . esc_attr($column_style) . '">' . $html . '</div></div>';
         }
 
         // Output chuẩn của the_content; mục lục tự escape từng giá trị.
