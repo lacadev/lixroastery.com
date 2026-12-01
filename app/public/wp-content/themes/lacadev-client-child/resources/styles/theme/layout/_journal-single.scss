@@ -131,22 +131,19 @@
     }
   }
 
-  // PC: "Thực hiện bởi: …" luôn nằm trên 1 dòng — đủ chỗ thì cạnh sao, không
-  // đủ (cột 50% ở màn ≤1440px chỉ ~620px) thì cả dòng xuống dưới sao, canh
-  // phải, thay vì bị ép xuống 2–5 dòng như trước. Tablet/mobile mới cho xuống
-  // dòng khi cần.
+  // "Thực hiện bởi: …" CÙNG HÀNG với sao, chiếm hết phần còn lại — màn rộng
+  // (1920) đủ 1 dòng; màn chuẩn 1440 cột chỉ ~620px (sao 316 + tác giả 431
+  // không vừa) nên chữ xuống dòng ngay bên phải, chia đều 2 dòng. Chỉ khi
+  // phần còn lại < 240px (cột hẹp ≤1280) mới cả khối xuống dưới sao thay vì
+  // bị ép 3–5 dòng. Mobile luôn xuống dưới, canh trái.
   &__author {
-    flex: 0 1 auto;
+    flex: 1 1 rem(240);
     min-width: 0;
     margin-left: auto;
     font-size: rem(15);
     line-height: 1.9;
     text-align: right;
-    white-space: nowrap;
-
-    @include maxWidth($md) {
-      white-space: normal;
-    }
+    text-wrap: balance;
 
     @include maxWidth($sm) {
       flex-basis: 100%;
