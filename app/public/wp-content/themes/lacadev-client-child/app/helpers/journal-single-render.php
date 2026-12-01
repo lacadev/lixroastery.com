@@ -79,11 +79,15 @@ if (!function_exists('laca_journal_column_style')) {
         $blocks = laca_journal_parsed_blocks($post_id);
         $index = laca_journal_first_block_index($blocks);
         $attrs = [];
-        if ($index !== null && strpos((string) $blocks[$index]['blockName'], 'lacadev/') === 0) {
+        $is_custom_block = $index !== null && strpos((string) $blocks[$index]['blockName'], 'lacadev/') === 0;
+        if ($is_custom_block) {
             $attrs = $blocks[$index]['attrs'];
         }
 
-        $pc = isset($attrs['maxWidth']) ? absint($attrs['maxWidth']) : 50;
+        // Bài mở đầu bằng block core (paragraph/heading — vd phần lớn Glossary)
+        // thì nội dung chạy hết khung, nên chân bài/mục lục cũng 100% cho
+        // thẳng hàng; chỉ block riêng của theme mới mặc định cột 50%.
+        $pc = isset($attrs['maxWidth']) ? absint($attrs['maxWidth']) : ($is_custom_block ? 50 : 100);
         $tablet = isset($attrs['maxWidthTablet']) ? absint($attrs['maxWidthTablet']) : 100;
         $mobile = isset($attrs['maxWidthMobile']) ? absint($attrs['maxWidthMobile']) : 100;
 

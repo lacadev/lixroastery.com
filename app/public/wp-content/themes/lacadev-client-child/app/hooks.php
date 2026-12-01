@@ -316,7 +316,9 @@ add_action('wp_enqueue_scripts', function () {
     }
 
     // kk-star-ratings: chỉ giữ trên bài Journal / bài viết có tính năng rating
-    if (!is_singular(['post', 'journal', 'partnership'])) {
+    // (glossary cũng in khối bình chọn qua laca_journal_render_footer — thiếu
+    // CSS thì sao không hiện và khối cao ~275px, đẩy chân bài lệch hẳn).
+    if (!is_singular(['post', 'journal', 'partnership', 'glossary'])) {
         wp_dequeue_style('kk-star-ratings');
         wp_dequeue_script('kk-star-ratings');
     }
