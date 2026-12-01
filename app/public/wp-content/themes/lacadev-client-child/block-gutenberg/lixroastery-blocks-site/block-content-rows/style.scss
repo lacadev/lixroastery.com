@@ -72,7 +72,7 @@
             }
         }
 
-        @include customFontSize("rows-text", rem(16), rem(20));
+        @include customFontSize("rows-text", rem(14), rem(16));
     }
 
     &__aside {

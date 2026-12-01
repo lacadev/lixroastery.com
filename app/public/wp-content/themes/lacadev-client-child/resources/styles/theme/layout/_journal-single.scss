@@ -125,14 +125,22 @@
     }
   }
 
+  // PC: "Thực hiện bởi: …" luôn nằm trên 1 dòng — đủ chỗ thì cạnh sao, không
+  // đủ (cột 50% ở màn ≤1440px chỉ ~620px) thì cả dòng xuống dưới sao, canh
+  // phải, thay vì bị ép xuống 2–5 dòng như trước. Tablet/mobile mới cho xuống
+  // dòng khi cần.
   &__author {
-    flex: 1 1 0;
+    flex: 0 1 auto;
     min-width: 0;
-    max-width: rem(380);
     margin-left: auto;
     font-size: rem(15);
     line-height: 1.9;
     text-align: right;
+    white-space: nowrap;
+
+    @include maxWidth($md) {
+      white-space: normal;
+    }
 
     @include maxWidth($sm) {
       flex-basis: 100%;
