@@ -113,27 +113,46 @@
 }
 
 // Nút chat AI của parent (frontend-chatbot.js tự chèn <style> + nút
-// .laca-cbot-toggle 56px ở right/bottom 20px) trùng đúng chỗ nút liên hệ.
-// Xếp chồng: chat nằm dưới cùng, thẳng tâm với cột nút liên hệ (right 30 +
-// 25 = tâm cách mép 55px → right 27 cho nút 56px); cả nhóm liên hệ nhích
-// lên trên, giữ khoảng cách 10px giữa các nút như cũ. "body " để thắng
-// <style> của parent (chèn sau child.css, cùng specificity). Chỉ áp khi nút
-// chat thật sự có trên trang (:has) — tắt chatbot thì nút liên hệ về chỗ cũ.
+// .laca-cbot-toggle 56px, nền màu cấu hình, ở right/bottom 20px) — trùng chỗ
+// và lệch kiểu với nút liên hệ. Đồng bộ hoàn toàn với .floating-contact-toggle:
+// cùng 50px, cùng cột right 30, nền trắng + icon $darkColor, cùng bóng đổ,
+// hover nền rgba(0,0,0,.4) chữ trắng, đang mở khung chat thì nền đen (như
+// toggle liên hệ .is-active). Chat nằm dưới cùng (bottom 30), cả nhóm liên hệ
+// nhích lên trên, cách 10px. "body " để thắng <style> của parent (chèn sau
+// child.css, cùng specificity). Chỉ dời nhóm liên hệ khi trang thật sự có nút
+// chat (:has) — tắt chatbot thì nút liên hệ về chỗ cũ.
 body .laca-cbot-toggle {
-    right: rem(27);
-    bottom: rem(27);
+    right: rem(30);
+    bottom: rem(30);
+    width: rem(50);
+    height: rem(50);
+    line-height: rem(50);
+    background: #fff;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.35);
+    color: $darkColor;
+    transition: background-color 0.3s ease, color 0.3s ease;
+
+    &:hover {
+        background: rgba(0, 0, 0, 0.4);
+        color: #fff;
+    }
+}
+
+body:has(.laca-cbot-panel.is-open) .laca-cbot-toggle {
+    background: #000;
+    color: #fff;
 }
 
 body .laca-cbot-panel {
-    bottom: rem(95);
+    bottom: rem(90);
 }
 
 body:has(.laca-cbot-toggle) {
     .floating-contact-toggle {
-        bottom: rem(93);
+        bottom: rem(90);
     }
 
     .floating-contact-group {
-        bottom: rem(153);
+        bottom: rem(150);
     }
 }
