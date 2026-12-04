@@ -64,7 +64,8 @@ class LixOrderLocale
     }
 
     /**
-     * Gắn `prime()` ở priority 1 cho tất cả action `*_notification` của WooCommerce.
+     * Chỉ gắn `prime()` ở priority 1 cho các action gắn với đơn hàng (tránh bắt
+     * nhầm customer_id của `woocommerce_created_customer`, `woocommerce_reset_password`…).
      *
      * @param string[] $actions
      * @return string[]
@@ -72,7 +73,15 @@ class LixOrderLocale
     public function hookEmailActions(array $actions): array
     {
         foreach ($actions as $action) {
-            if (is_string($action) && $action !== '') {
+            if (!is_string($action) || $action === '') {
+                continue;
+            }
+
+            if (
+                strpos($action, 'woocommerce_order_status_') === 0
+                || strpos($action, 'woocommerce_new_customer_note') === 0
+                || strpos($action, '_order_') !== false
+            ) {
                 add_action($action . '_notification', [self::class, 'prime'], 1, 1);
             }
         }
@@ -160,6 +169,7 @@ class LixOrderLocale
 
     /**
      * Khôi phục locale đúng cho chính instance email đã xử lý ở setupEmailLocale().
+     * Mọi email khách khi kết thúc đều reset `$primedOrderId = null` để tránh dính sang email sau.
      *
      * @param bool          $allow
      * @param WC_Email|null $email
@@ -172,6 +182,10 @@ class LixOrderLocale
 
         $object_id = spl_object_id($email);
         if (!array_key_exists($object_id, $this->switchedFor)) {
+            if ($email->is_customer_email()) {
+                self::$primedOrderId = null;
+            }
+
             return (bool) $allow;
         }
 

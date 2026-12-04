@@ -23,6 +23,7 @@ class LixShopSettings
     {
         add_filter('woocommerce_get_sections_advanced', [$this, 'addSection']);
         add_filter('woocommerce_get_settings_advanced', [$this, 'addSettings'], 10, 2);
+        add_filter('woocommerce_admin_settings_sanitize_option_lix_shop_sepay_api_key', [$this, 'sanitizeSepayApiKey'], 10, 3);
     }
 
     /**
@@ -38,6 +39,58 @@ class LixShopSettings
         $value = get_option($option_name, false);
 
         return $value === false ? $default : $value;
+    }
+
+    /**
+     * Kiểm tra đã bật tự xác nhận chuyển khoản qua SePay chưa.
+     */
+    public static function isSepayEnabled(): bool
+    {
+        return self::get('lix_shop_sepay_enabled', 'no') === 'yes';
+    }
+
+    /**
+     * Lấy SePay API Key (ưu tiên hằng số `LIX_SEPAY_API_KEY` trong wp-config.php).
+     */
+    public static function sepayApiKey(): string
+    {
+        if (self::hasSepayKeyConstant()) {
+            return trim((string) constant('LIX_SEPAY_API_KEY'));
+        }
+
+        return trim((string) self::get('lix_shop_sepay_api_key', ''));
+    }
+
+    /**
+     * Kiểm tra hằng số `LIX_SEPAY_API_KEY` có được khai báo hợp lệ trong wp-config.php không.
+     */
+    public static function hasSepayKeyConstant(): bool
+    {
+        return defined('LIX_SEPAY_API_KEY')
+            && is_string(constant('LIX_SEPAY_API_KEY'))
+            && trim((string) constant('LIX_SEPAY_API_KEY')) !== '';
+    }
+
+    /**
+     * Giữ nguyên API key cũ khi admin lưu trang cài đặt mà không nhập lại ô password.
+     *
+     * @param mixed                $value
+     * @param array<string, mixed> $option
+     * @param mixed                $raw_value
+     * @return string
+     */
+    public function sanitizeSepayApiKey($value, $option, $raw_value): string
+    {
+        if (self::hasSepayKeyConstant()) {
+            return (string) get_option('lix_shop_sepay_api_key', '');
+        }
+
+        $trimmed = trim((string) $raw_value);
+        if ($trimmed === '') {
+            return (string) get_option('lix_shop_sepay_api_key', '');
+        }
+
+        return sanitize_text_field($trimmed);
     }
 
     /**
@@ -173,6 +226,89 @@ class LixShopSettings
             [
                 'type' => 'sectionend',
                 'id'   => 'lix_shop_section_end',
+            ],
+            $this->sepaySectionTitle(),
+            [
+                'title'   => __('Tự xác nhận chuyển khoản qua SePay', 'laca'),
+                'desc'    => __('Bật nhận webhook từ SePay để tự động chuyển đơn chuyển khoản sang Đang xử lý khi nhận đủ tiền.', 'laca'),
+                'id'      => 'lix_shop_sepay_enabled',
+                'type'    => 'checkbox',
+                'default' => 'no',
+            ],
+            $this->sepayApiKeyField(),
+            [
+                'type' => 'sectionend',
+                'id'   => 'lix_shop_sepay_section_end',
+            ],
+        ];
+    }
+
+    /**
+     * Tiêu đề nhóm SePay kèm URL webhook để dán vào cấu hình SePay.
+     *
+     * @return array<string, mixed>
+     */
+    private function sepaySectionTitle(): array
+    {
+        $webhook_url = esc_html(rest_url('lix/v1/webhook/sepay'));
+        $desc = sprintf(
+            /* translators: %s: URL webhook SePay */
+            __('URL webhook để dán vào SePay: %s — chọn kiểu chứng thực "API Key" và nhập cùng khoá ở bên dưới.', 'laca'),
+            '<code>' . $webhook_url . '</code>'
+        );
+
+        return [
+            'title' => __('SePay – Tự xác nhận chuyển khoản', 'laca'),
+            'type'  => 'title',
+            'desc'  => $desc,
+            'id'    => 'lix_shop_sepay_section_title',
+        ];
+    }
+
+    /**
+     * Trường nhập SePay API Key (không in secret ra HTML; chỉ hiện •••• + 4 ký tự cuối).
+     *
+     * @return array<string, mixed>
+     */
+    private function sepayApiKeyField(): array
+    {
+        if (self::hasSepayKeyConstant()) {
+            return [
+                'title'             => __('SePay API Key', 'laca'),
+                'desc'              => __('Đang dùng hằng số LIX_SEPAY_API_KEY trong wp-config.php (ưu tiên hơn ô này).', 'laca'),
+                'id'                => 'lix_shop_sepay_api_key',
+                'type'              => 'password',
+                'value'             => '',
+                'default'           => '',
+                'css'               => 'min-width: 320px;',
+                'custom_attributes' => [
+                    'disabled'     => 'disabled',
+                    'autocomplete' => 'off',
+                ],
+            ];
+        }
+
+        $saved = trim((string) get_option('lix_shop_sepay_api_key', ''));
+        $masked = $saved !== '' ? '••••' . substr($saved, -4) : '';
+        $desc = $masked !== ''
+            ? sprintf(
+                /* translators: %s: 4 ký tự cuối đã che của API key */
+                __('Đã lưu khoá (%s). Để trống nếu không muốn thay đổi; có thể khai báo hằng số LIX_SEPAY_API_KEY trong wp-config.php để ghi đè.', 'laca'),
+                $masked
+            )
+            : __('Nhập API Key đã thiết lập trong cấu hình webhook SePay (hoặc khai báo hằng số LIX_SEPAY_API_KEY trong wp-config.php).', 'laca');
+
+        return [
+            'title'             => __('SePay API Key', 'laca'),
+            'desc'              => $desc,
+            'id'                => 'lix_shop_sepay_api_key',
+            'type'              => 'password',
+            'value'             => '',
+            'default'           => '',
+            'placeholder'       => $masked,
+            'css'               => 'min-width: 320px;',
+            'custom_attributes' => [
+                'autocomplete' => 'new-password',
             ],
         ];
     }

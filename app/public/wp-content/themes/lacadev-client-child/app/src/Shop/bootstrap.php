@@ -26,6 +26,7 @@ require_once $lix_shop_dir . 'Order/LixOrderStatuses.php';
 require_once $lix_shop_dir . 'Checkout/LixPaypalFee.php';
 require_once $lix_shop_dir . 'Checkout/LixPaypalUsd.php';
 require_once $lix_shop_dir . 'Payment/LixBankTransfer.php';
+require_once $lix_shop_dir . 'Payment/LixSepayWebhook.php';
 require_once $lix_shop_dir . 'Order/LixUnpaidCanceller.php';
 
 new LixShopSettings();
@@ -34,4 +35,5 @@ new LixOrderStatuses();
 new LixPaypalFee();
 new LixPaypalUsd();
 new LixBankTransfer();
+new LixSepayWebhook();
 new LixUnpaidCanceller();

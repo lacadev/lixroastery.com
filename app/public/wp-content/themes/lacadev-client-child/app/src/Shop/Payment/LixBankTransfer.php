@@ -70,6 +70,71 @@ class LixBankTransfer
         add_action('woocommerce_thankyou_bacs', [$this, 'renderThankyou'], 5, 1);
         add_action('woocommerce_email_before_order_table', [$this, 'renderEmail'], 10, 4);
         add_action('woocommerce_view_order', [$this, 'renderViewOrder'], 5, 1);
+        add_action('rest_api_init', [$this, 'registerOrderStatusRoute']);
+        add_filter('laca_rest_public_routes', [$this, 'allowPublicOrderStatusRoute']);
+    }
+
+    /**
+     * Cho phép khách vãng lai (guest checkout) kiểm tra trạng thái đơn bằng order_key
+     * khi parent theme bật chặn REST API với người chưa đăng nhập.
+     *
+     * @param string[] $routes
+     * @return string[]
+     */
+    public function allowPublicOrderStatusRoute(array $routes): array
+    {
+        $routes[] = '/lix/v1/order-status';
+
+        return $routes;
+    }
+
+    /**
+     * REST endpoint nhẹ cho trang cảm ơn kiểm tra trạng thái thanh toán đơn hàng.
+     * `GET /wp-json/lix/v1/order-status?order=<id>&key=<order_key>`
+     */
+    public function registerOrderStatusRoute(): void
+    {
+        register_rest_route(
+            'lix/v1',
+            '/order-status',
+            [
+                'methods'             => WP_REST_Server::READABLE,
+                'callback'            => [$this, 'handleOrderStatusRequest'],
+                'permission_callback' => '__return_true',
+            ]
+        );
+    }
+
+    /**
+     * Xác thực `order_key` bằng `hash_equals` và chỉ trả `{paid, status}` (không lộ dữ liệu cá nhân).
+     */
+    public function handleOrderStatusRequest(WP_REST_Request $request): WP_REST_Response
+    {
+        nocache_headers();
+
+        $order_id = absint($request->get_param('order'));
+        $key = sanitize_text_field((string) $request->get_param('key'));
+        $order = $order_id > 0 ? wc_get_order($order_id) : false;
+
+        if (!$order instanceof WC_Order || $key === '' || !hash_equals((string) $order->get_order_key(), $key)) {
+            $not_found = new WP_REST_Response(
+                ['message' => __('Không tìm thấy đơn hàng.', 'laca')],
+                404
+            );
+            $not_found->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+            return $not_found;
+        }
+
+        $response = new WP_REST_Response(
+            [
+                'paid'   => $order->is_paid(),
+                'status' => $order->get_status(),
+            ],
+            200
+        );
+        $response->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+
+        return $response;
     }
 
     /**
@@ -218,14 +283,29 @@ class LixBankTransfer
         $cfg = self::bankConfig();
         $copy_label = __('Sao chép', 'laca');
         $copied_label = __('Đã sao chép', 'laca');
+        $status_url = add_query_arg(
+            [
+                'order' => $order->get_id(),
+                'key'   => $order->get_order_key(),
+            ],
+            rest_url('lix/v1/order-status')
+        );
+        $paid_text = __('Đã nhận thanh toán. Cảm ơn bạn! Đơn hàng đang được xử lý.', 'laca');
         ?>
-        <section class="lix-bank-transfer" aria-label="<?php esc_attr_e('Thông tin chuyển khoản ngân hàng', 'laca'); ?>">
+        <section
+            class="lix-bank-transfer"
+            aria-label="<?php esc_attr_e('Thông tin chuyển khoản ngân hàng', 'laca'); ?>"
+            data-status-url="<?php echo esc_url($status_url); ?>"
+            data-paid-text="<?php echo esc_attr($paid_text); ?>"
+        >
             <div class="lix-bank-transfer__header">
                 <h2 class="lix-bank-transfer__title"><?php esc_html_e('Thông tin chuyển khoản ngân hàng', 'laca'); ?></h2>
                 <p class="lix-bank-transfer__desc">
                     <?php esc_html_e('Vui lòng ghi chính xác nội dung chuyển khoản bên dưới để hệ thống tự động xác nhận đơn hàng.', 'laca'); ?>
                 </p>
             </div>
+
+            <p class="lix-bank-transfer__status" role="status" aria-live="polite" hidden></p>
 
             <?php if ($qr_url !== '') : ?>
                 <div class="lix-bank-transfer__body">

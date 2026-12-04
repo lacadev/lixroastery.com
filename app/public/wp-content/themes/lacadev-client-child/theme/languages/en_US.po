@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: La Cà Dev - Client Child 1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/theme/lacadev-client-child\n"
-"POT-Creation-Date: 2026-12-04T01:47:45+00:00\n"
+"POT-Creation-Date: 2026-12-04T02:13:21+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -38,6 +38,10 @@ msgstr ""
 #: app/helpers/ajax-pagination-markup.php:38
 msgid "Phân trang"
 msgstr "Page navigation"
+
+#: app/helpers/checkout-layout.php:27 app/helpers/mini-cart-render.php:85
+msgid "Thanh toán"
+msgstr "Checkout"
 
 #: app/helpers/cpt-grid-render.php:80
 msgid "Chưa có bài viết nào."
@@ -127,11 +131,6 @@ msgstr "Increase quantity"
 msgid "Tổng cộng"
 msgstr "Total"
 
-#: app/helpers/mini-cart-render.php:85
-#: theme/woocommerce/checkout/payment.php:24
-msgid "Thanh toán"
-msgstr "Checkout"
-
 #: app/helpers/mini-cart-render.php:88
 msgid "Đã bao gồm thuế. Phí vận chuyển và mã giảm giá tính ở bước thanh toán."
 msgstr "Taxes included. Shipping and discount codes are calculated at checkout."
@@ -141,7 +140,7 @@ msgstr "Taxes included. Shipping and discount codes are calculated at checkout."
 msgid "Xem tất cả"
 msgstr "View all"
 
-#: app/hooks.php:87
+#: app/hooks.php:98
 msgid "bình chọn"
 msgid_plural "bình chọn"
 msgstr[0] "vote"
@@ -586,177 +585,341 @@ msgstr "Automatically cancelled: bank transfer payment overdue."
 msgid "Đã gửi email nhắc thanh toán chuyển khoản trước hạn tự huỷ."
 msgstr "Sent bank transfer payment reminder email before automatic cancellation."
 
-#: app/src/Shop/Payment/LixBankTransfer.php:219
+#: app/src/Shop/Payment/LixBankTransfer.php:106
+msgid "Không tìm thấy đơn hàng."
+msgstr "Order not found."
+
+#: app/src/Shop/Payment/LixBankTransfer.php:269
 msgid "Sao chép"
 msgstr "Copy"
 
-#: app/src/Shop/Payment/LixBankTransfer.php:220
+#: app/src/Shop/Payment/LixBankTransfer.php:270
 msgid "Đã sao chép"
 msgstr "Copied"
 
-#: app/src/Shop/Payment/LixBankTransfer.php:222
-#: app/src/Shop/Payment/LixBankTransfer.php:224
-#: app/src/Shop/Payment/LixBankTransfer.php:322
-#: app/src/Shop/Payment/LixBankTransfer.php:381
+#: app/src/Shop/Payment/LixBankTransfer.php:278
+msgid "Đã nhận thanh toán. Cảm ơn bạn! Đơn hàng đang được xử lý."
+msgstr "Payment received. Thank you! Your order is now being processed."
+
+#: app/src/Shop/Payment/LixBankTransfer.php:282
+#: app/src/Shop/Payment/LixBankTransfer.php:287
+#: app/src/Shop/Payment/LixBankTransfer.php:387
+#: app/src/Shop/Payment/LixBankTransfer.php:446
 msgid "Thông tin chuyển khoản ngân hàng"
 msgstr "Bank transfer details"
 
-#: app/src/Shop/Payment/LixBankTransfer.php:226
-#: app/src/Shop/Payment/LixBankTransfer.php:325
-#: app/src/Shop/Payment/LixBankTransfer.php:382
+#: app/src/Shop/Payment/LixBankTransfer.php:289
+#: app/src/Shop/Payment/LixBankTransfer.php:390
+#: app/src/Shop/Payment/LixBankTransfer.php:447
 msgid "Vui lòng ghi chính xác nội dung chuyển khoản bên dưới để hệ thống tự động xác nhận đơn hàng."
 msgstr "Please include the exact transfer reference below so our system can automatically confirm your order."
 
-#: app/src/Shop/Payment/LixBankTransfer.php:239
-#: app/src/Shop/Payment/LixBankTransfer.php:332
+#: app/src/Shop/Payment/LixBankTransfer.php:304
+#: app/src/Shop/Payment/LixBankTransfer.php:397
 msgid "Mã QR chuyển khoản"
 msgstr "Bank transfer QR code"
 
-#: app/src/Shop/Payment/LixBankTransfer.php:245
-#: app/src/Shop/Payment/LixBankTransfer.php:338
-#: app/src/Shop/Payment/LixBankTransfer.php:385
+#: app/src/Shop/Payment/LixBankTransfer.php:310
+#: app/src/Shop/Payment/LixBankTransfer.php:403
+#: app/src/Shop/Payment/LixBankTransfer.php:450
 msgid "Ngân hàng"
 msgstr "Bank"
 
-#: app/src/Shop/Payment/LixBankTransfer.php:249
-#: app/src/Shop/Payment/LixBankTransfer.php:342
-#: app/src/Shop/Payment/LixBankTransfer.php:386
+#: app/src/Shop/Payment/LixBankTransfer.php:314
+#: app/src/Shop/Payment/LixBankTransfer.php:407
+#: app/src/Shop/Payment/LixBankTransfer.php:451
 msgid "Số tài khoản"
 msgstr "Account number"
 
-#: app/src/Shop/Payment/LixBankTransfer.php:258
+#: app/src/Shop/Payment/LixBankTransfer.php:323
 msgid "Sao chép số tài khoản"
 msgstr "Copy account number"
 
-#: app/src/Shop/Payment/LixBankTransfer.php:265
-#: app/src/Shop/Payment/LixBankTransfer.php:346
-#: app/src/Shop/Payment/LixBankTransfer.php:387
+#: app/src/Shop/Payment/LixBankTransfer.php:330
+#: app/src/Shop/Payment/LixBankTransfer.php:411
+#: app/src/Shop/Payment/LixBankTransfer.php:452
 msgid "Chủ tài khoản"
 msgstr "Account holder"
 
-#: app/src/Shop/Payment/LixBankTransfer.php:269
-#: app/src/Shop/Payment/LixBankTransfer.php:350
-#: app/src/Shop/Payment/LixBankTransfer.php:388
+#: app/src/Shop/Payment/LixBankTransfer.php:334
+#: app/src/Shop/Payment/LixBankTransfer.php:415
+#: app/src/Shop/Payment/LixBankTransfer.php:453
 msgid "Số tiền"
 msgstr "Amount"
 
-#: app/src/Shop/Payment/LixBankTransfer.php:273
-#: app/src/Shop/Payment/LixBankTransfer.php:293
-#: app/src/Shop/Payment/LixBankTransfer.php:354
-#: app/src/Shop/Payment/LixBankTransfer.php:360
-#: app/src/Shop/Payment/LixBankTransfer.php:391
+#: app/src/Shop/Payment/LixBankTransfer.php:338
+#: app/src/Shop/Payment/LixBankTransfer.php:358
+#: app/src/Shop/Payment/LixBankTransfer.php:419
+#: app/src/Shop/Payment/LixBankTransfer.php:425
+#: app/src/Shop/Payment/LixBankTransfer.php:456
 msgid "Nội dung chuyển khoản"
 msgstr "Transfer reference"
 
-#: app/src/Shop/Payment/LixBankTransfer.php:282
-#: app/src/Shop/Payment/LixBankTransfer.php:301
+#: app/src/Shop/Payment/LixBankTransfer.php:347
+#: app/src/Shop/Payment/LixBankTransfer.php:366
 msgid "Sao chép nội dung chuyển khoản"
 msgstr "Copy transfer reference"
 
-#: app/src/Shop/Support/LixShopSettings.php:51
-#: app/src/Shop/Support/LixShopSettings.php:71
+#: app/src/Shop/Payment/LixSepayWebhook.php:110
+msgid "Chưa cấu hình SePay API Key."
+msgstr "SePay API Key is not configured."
+
+#: app/src/Shop/Payment/LixSepayWebhook.php:120
+#: app/src/Shop/Payment/LixSepayWebhook.php:130
+msgid "Xác thực webhook SePay không hợp lệ."
+msgstr "Invalid SePay webhook authentication."
+
+#: app/src/Shop/Payment/LixSepayWebhook.php:148
+msgid "Dữ liệu webhook không hợp lệ."
+msgstr "Invalid webhook payload."
+
+#: app/src/Shop/Payment/LixSepayWebhook.php:162
+msgid "Thiếu mã giao dịch SePay."
+msgstr "Missing SePay transaction ID."
+
+#. translators: 1: số tiền nhận, 2: tên ngân hàng, 3: mã giao dịch
+#: app/src/Shop/Payment/LixSepayWebhook.php:347
+#, php-format
+msgid "Đã nhận chuyển khoản %1$s qua SePay (%2$s, mã GD %3$s)."
+msgstr "Received bank transfer of %1$s via SePay (%2$s, txn %3$s)."
+
+#. translators: %s: số tiền khách chuyển dư
+#: app/src/Shop/Payment/LixSepayWebhook.php:366
+#, php-format
+msgid "Khách chuyển dư %s."
+msgstr "Customer overpaid by %s."
+
+#. translators: %s: số đơn hàng
+#: app/src/Shop/Payment/LixSepayWebhook.php:374
+#, php-format
+msgid "Đơn #%s: khách chuyển dư qua SePay"
+msgstr "Order #%s: customer overpaid via SePay"
+
+#. translators: 1: số đơn, 2: tổng đã nhận, 3: tổng đơn, 4: số tiền dư, 5: ngân hàng, 6: mã giao dịch
+#: app/src/Shop/Payment/LixSepayWebhook.php:381
+#, php-format
+msgid "Đơn #%1$s đã nhận tổng %2$s / %3$s (khách chuyển dư %4$s) qua %5$s, mã GD %6$s."
+msgstr "Order #%1$s received %2$s / %3$s in total (overpaid by %4$s) via %5$s, txn %6$s."
+
+#. translators: 1: số tiền đã nhận, 2: tổng đơn, 3: số tiền còn thiếu
+#: app/src/Shop/Payment/LixSepayWebhook.php:402
+#, php-format
+msgid "Đã nhận %1$s / %2$s — còn thiếu %3$s."
+msgstr "Received %1$s / %2$s — remaining balance %3$s."
+
+#. translators: %s: số đơn hàng
+#: app/src/Shop/Payment/LixSepayWebhook.php:421
+#, php-format
+msgid "Đơn #%s: thanh toán thiếu qua SePay"
+msgstr "Order #%s: partial payment received via SePay"
+
+#. translators: 1: số đơn, 2: tổng đã nhận, 3: tổng đơn, 4: còn thiếu, 5: ngân hàng, 6: mã GD
+#: app/src/Shop/Payment/LixSepayWebhook.php:428
+#, php-format
+msgid "Đơn #%1$s mới nhận %2$s / %3$s (còn thiếu %4$s) qua %5$s, mã GD %6$s. Đơn đang giữ trạng thái Tạm giữ."
+msgstr "Order #%1$s received %2$s / %3$s (short by %4$s) via %5$s, txn %6$s. Order remains On hold."
+
+#: app/src/Shop/Payment/LixSepayWebhook.php:445
+msgid "Đơn đã huỷ nhưng vừa nhận tiền — kiểm tra tồn kho rồi chuyển đơn sang Đang xử lý hoặc hoàn tiền cho khách."
+msgstr "Cancelled order just received payment — check stock, then either move the order to Processing or refund the customer."
+
+#. translators: %s: số đơn hàng
+#: app/src/Shop/Payment/LixSepayWebhook.php:460
+#, php-format
+msgid "Đơn #%s đã huỷ nhưng vừa nhận chuyển khoản"
+msgstr "Cancelled order #%s received a bank transfer"
+
+#. translators: 1: số đơn, 2: số tiền, 3: ngân hàng, 4: mã GD
+#: app/src/Shop/Payment/LixSepayWebhook.php:467
+#, php-format
+msgid "Đơn #%1$s đã huỷ nhưng vừa nhận %2$s qua %3$s (mã GD %4$s) — kiểm tra tồn kho rồi chuyển đơn sang Đang xử lý hoặc hoàn tiền cho khách."
+msgstr "Cancelled order #%1$s just received %2$s via %3$s (txn %4$s) — check stock, then either move the order to Processing or refund the customer."
+
+#: app/src/Shop/Payment/LixSepayWebhook.php:481
+msgid "Nhận thêm tiền cho đơn đã thanh toán (có thể chuyển trùng)."
+msgstr "Received additional transfer for an already-paid order (possible duplicate transfer)."
+
+#. translators: %s: số đơn hàng
+#: app/src/Shop/Payment/LixSepayWebhook.php:496
+#, php-format
+msgid "Đơn #%s đã thanh toán nhưng nhận thêm chuyển khoản"
+msgstr "Already-paid order #%s received an extra bank transfer"
+
+#. translators: 1: số đơn, 2: số tiền, 3: ngân hàng, 4: mã GD
+#: app/src/Shop/Payment/LixSepayWebhook.php:503
+#, php-format
+msgid "Đơn #%1$s đã thanh toán nhưng vừa nhận thêm %2$s qua %3$s (mã GD %4$s) — có thể khách chuyển trùng."
+msgstr "Already-paid order #%1$s received an extra %2$s via %3$s (txn %4$s) — possible duplicate transfer."
+
+#: app/src/Shop/Payment/LixSepayWebhook.php:531
+msgid "Giao dịch chưa khớp đơn hàng (SePay)"
+msgstr "Unmatched bank transfer (SePay)"
+
+#. translators: 1: số tiền, 2: nội dung CK, 3: mã tham chiếu, 4: ngân hàng, 5: ngày GD
+#: app/src/Shop/Payment/LixSepayWebhook.php:536
+#, php-format
+msgid ""
+"Nhận được giao dịch SePay chưa khớp đơn hàng nào:\n"
+"- Số tiền: %1$s\n"
+"- Nội dung: %2$s\n"
+"- Mã tham chiếu: %3$s\n"
+"- Ngân hàng: %4$s\n"
+"- Thời gian: %5$s"
+msgstr ""
+"Received a SePay transfer that did not match any order:\n"
+"- Amount: %1$s\n"
+"- Content: %2$s\n"
+"- Reference: %3$s\n"
+"- Bank: %4$s\n"
+"- Time: %5$s"
+
+#. translators: %s: liên kết quản trị đơn hàng
+#: app/src/Shop/Payment/LixSepayWebhook.php:592
+#, php-format
+msgid "Xem đơn hàng: %s"
+msgstr "View order: %s"
+
+#: app/src/Shop/Support/LixShopSettings.php:104
+#: app/src/Shop/Support/LixShopSettings.php:124
 msgid "Lix – Tự động hoá đơn hàng"
 msgstr "Lix – Order Automation"
 
-#: app/src/Shop/Support/LixShopSettings.php:73
+#: app/src/Shop/Support/LixShopSettings.php:126
 msgid "Cấu hình phí PayPal, mã chuyển khoản VietQR và thời hạn tự huỷ đơn chuyển khoản chưa thanh toán."
 msgstr "Configure PayPal fee, VietQR bank transfer code, and unpaid bank transfer auto-cancellation timeout."
 
-#: app/src/Shop/Support/LixShopSettings.php:77
+#: app/src/Shop/Support/LixShopSettings.php:130
 msgid "Phí giao dịch PayPal (%)"
 msgstr "PayPal transaction fee (%)"
 
-#: app/src/Shop/Support/LixShopSettings.php:78
+#: app/src/Shop/Support/LixShopSettings.php:131
 msgid "Phần trăm phụ phí cộng thêm khi khách chọn thanh toán qua PayPal (nhập 0 để tắt)."
 msgstr "Percentage surcharge added when customers pay via PayPal (enter 0 to disable)."
 
-#: app/src/Shop/Support/LixShopSettings.php:90
+#: app/src/Shop/Support/LixShopSettings.php:143
 msgid "Danh sách ID cổng PayPal"
 msgstr "PayPal gateway IDs"
 
-#: app/src/Shop/Support/LixShopSettings.php:91
+#: app/src/Shop/Support/LixShopSettings.php:144
 msgid "Các payment gateway ID chịu phí PayPal, phân tách bằng dấu phẩy."
 msgstr "Comma-separated payment gateway IDs subject to the PayPal fee."
 
-#: app/src/Shop/Support/LixShopSettings.php:98
+#: app/src/Shop/Support/LixShopSettings.php:151
 msgid "Thu PayPal bằng USD"
 msgstr "Charge PayPal in USD"
 
-#: app/src/Shop/Support/LixShopSettings.php:99
+#: app/src/Shop/Support/LixShopSettings.php:152
 msgid "Quy đổi tổng đơn VND sang USD khi khách thanh toán qua PayPal (PayPal không nhận VND). Chỉ bật sau khi đã thử trên PayPal Sandbox. Hoàn tiền PayPal phải làm tay."
 msgstr "Convert the VND order total to USD when the customer pays with PayPal (PayPal does not accept VND). Enable only after testing in PayPal Sandbox. PayPal refunds must be done manually."
 
-#: app/src/Shop/Support/LixShopSettings.php:105
+#: app/src/Shop/Support/LixShopSettings.php:158
 msgid "Tỷ giá VND/USD"
 msgstr "VND/USD exchange rate"
 
-#: app/src/Shop/Support/LixShopSettings.php:106
+#: app/src/Shop/Support/LixShopSettings.php:159
 msgid "Số VND cho 1 USD dùng để quy đổi khi thu PayPal (nên cộng thêm biên an toàn so với tỷ giá ngân hàng)."
 msgstr "Amount of VND per 1 USD used for PayPal conversion (add a safety margin over the bank rate)."
 
-#: app/src/Shop/Support/LixShopSettings.php:117
+#: app/src/Shop/Support/LixShopSettings.php:170
 msgid "Thời hạn tự huỷ đơn chuyển khoản (giờ)"
 msgstr "Unpaid bank transfer timeout (hours)"
 
-#: app/src/Shop/Support/LixShopSettings.php:118
+#: app/src/Shop/Support/LixShopSettings.php:171
 msgid "Tự huỷ đơn chuyển khoản ngân hàng ở trạng thái Tạm giữ sau số giờ này (nhập 0 để tắt). Hệ thống gửi 1 email nhắc ở mốc nửa thời hạn."
 msgstr "Automatically cancel on-hold bank transfer orders after this many hours (enter 0 to disable). Sends one reminder email halfway through."
 
-#: app/src/Shop/Support/LixShopSettings.php:129
+#: app/src/Shop/Support/LixShopSettings.php:182
 msgid "Tiền tố mã nội dung chuyển khoản"
 msgstr "Transfer reference prefix"
 
-#: app/src/Shop/Support/LixShopSettings.php:130
+#: app/src/Shop/Support/LixShopSettings.php:183
 msgid "Chỉ dùng chữ in hoa và số (A–Z, 0–9), không dấu. Ví dụ: LIX → LIX10235."
 msgstr "Uppercase letters and digits only (A–Z, 0–9), no diacritics. Example: LIX → LIX10235."
 
-#: app/src/Shop/Support/LixShopSettings.php:137
+#: app/src/Shop/Support/LixShopSettings.php:190
 msgid "Mã BIN ngân hàng (VietQR)"
 msgstr "Bank BIN code (VietQR)"
 
-#: app/src/Shop/Support/LixShopSettings.php:138
+#: app/src/Shop/Support/LixShopSettings.php:191
 msgid "Mã BIN 6 chữ số theo chuẩn Napas/VietQR (ví dụ Vietcombank: 970436, Techcombank: 970407, MB: 970422)."
 msgstr "6-digit Napas/VietQR BIN code (e.g. Vietcombank: 970436, Techcombank: 970407, MB: 970422)."
 
-#: app/src/Shop/Support/LixShopSettings.php:145
+#: app/src/Shop/Support/LixShopSettings.php:198
 msgid "Số tài khoản ngân hàng (VietQR)"
 msgstr "Bank account number (VietQR)"
 
-#: app/src/Shop/Support/LixShopSettings.php:146
+#: app/src/Shop/Support/LixShopSettings.php:199
 msgid "Số tài khoản nhận chuyển khoản VND."
 msgstr "Bank account number for receiving VND transfers."
 
-#: app/src/Shop/Support/LixShopSettings.php:153
+#: app/src/Shop/Support/LixShopSettings.php:206
 msgid "Tên chủ tài khoản (VietQR)"
 msgstr "Account holder name (VietQR)"
 
-#: app/src/Shop/Support/LixShopSettings.php:154
+#: app/src/Shop/Support/LixShopSettings.php:207
 msgid "Viết IN HOA không dấu, đúng theo tên tài khoản ngân hàng."
 msgstr "UPPERCASE without diacritics, matching your bank account name."
 
-#: app/src/Shop/Support/LixShopSettings.php:161
+#: app/src/Shop/Support/LixShopSettings.php:214
 msgid "Mẫu hình ảnh VietQR"
 msgstr "VietQR image template"
 
-#: app/src/Shop/Support/LixShopSettings.php:162
+#: app/src/Shop/Support/LixShopSettings.php:215
 msgid "Chọn bố cục ảnh mã QR hiển thị trên trang cảm ơn, tài khoản khách và email."
 msgstr "Choose the QR code image layout shown on the thank-you page, customer account, and emails."
 
-#: app/src/Shop/Support/LixShopSettings.php:167
+#: app/src/Shop/Support/LixShopSettings.php:220
 msgid "Compact 2 (mặc định)"
 msgstr "Compact 2 (default)"
 
-#: app/src/Shop/Support/LixShopSettings.php:168
+#: app/src/Shop/Support/LixShopSettings.php:221
 msgid "Compact"
 msgstr "Compact"
 
-#: app/src/Shop/Support/LixShopSettings.php:169
+#: app/src/Shop/Support/LixShopSettings.php:222
 msgid "Chỉ mã QR"
 msgstr "QR code only"
 
-#: app/src/Shop/Support/LixShopSettings.php:170
+#: app/src/Shop/Support/LixShopSettings.php:223
 msgid "Bản in"
 msgstr "Print"
+
+#: app/src/Shop/Support/LixShopSettings.php:232
+msgid "Tự xác nhận chuyển khoản qua SePay"
+msgstr "Auto-confirm bank transfers via SePay"
+
+#: app/src/Shop/Support/LixShopSettings.php:233
+msgid "Bật nhận webhook từ SePay để tự động chuyển đơn chuyển khoản sang Đang xử lý khi nhận đủ tiền."
+msgstr "Enable SePay webhooks to automatically move bank transfer orders to Processing once full payment is received."
+
+#. translators: %s: URL webhook SePay
+#: app/src/Shop/Support/LixShopSettings.php:256
+#, php-format
+msgid "URL webhook để dán vào SePay: %s — chọn kiểu chứng thực \"API Key\" và nhập cùng khoá ở bên dưới."
+msgstr "Webhook URL to paste into SePay: %s — select \"API Key\" authentication and enter the same key below."
+
+#: app/src/Shop/Support/LixShopSettings.php:261
+msgid "SePay – Tự xác nhận chuyển khoản"
+msgstr "SePay – Auto Bank Transfer Confirmation"
+
+#: app/src/Shop/Support/LixShopSettings.php:277
+#: app/src/Shop/Support/LixShopSettings.php:302
+msgid "SePay API Key"
+msgstr "SePay API Key"
+
+#: app/src/Shop/Support/LixShopSettings.php:278
+msgid "Đang dùng hằng số LIX_SEPAY_API_KEY trong wp-config.php (ưu tiên hơn ô này)."
+msgstr "Using LIX_SEPAY_API_KEY constant from wp-config.php (takes precedence over this field)."
+
+#. translators: %s: 4 ký tự cuối đã che của API key
+#: app/src/Shop/Support/LixShopSettings.php:296
+#, php-format
+msgid "Đã lưu khoá (%s). Để trống nếu không muốn thay đổi; có thể khai báo hằng số LIX_SEPAY_API_KEY trong wp-config.php để ghi đè."
+msgstr "Key saved (%s). Leave blank to keep unchanged; you can also define LIX_SEPAY_API_KEY in wp-config.php to override."
+
+#: app/src/Shop/Support/LixShopSettings.php:299
+msgid "Nhập API Key đã thiết lập trong cấu hình webhook SePay (hoặc khai báo hằng số LIX_SEPAY_API_KEY trong wp-config.php)."
+msgstr "Enter the API Key configured in your SePay webhook (or define LIX_SEPAY_API_KEY in wp-config.php)."
 
 #: block-gutenberg/lixroastery-blocks-site/block-cpt-grid/render.php:30
 msgid "CPT Grid: post type chưa tồn tại hoặc chưa được chọn."
