@@ -54,6 +54,9 @@ require_once CHILD_APP_DIR . 'helpers/list-table-fields.php';
 require_once CHILD_APP_DIR . 'helpers/mini-cart-render.php';
 require_once CHILD_APP_DIR . 'src/Ajax/CartAjaxHandler.php';
 
+// ── Tự động hoá đơn hàng WooCommerce (phí PayPal, VietQR, trạng thái đơn, tự huỷ) ──
+require_once CHILD_APP_DIR . 'src/Shop/bootstrap.php';
+
 // ── CPT Grid block AJAX Handler (dùng chung cho MỌI post type, khác các handler cố định CPT ở trên) ──
 require_once CHILD_APP_DIR . 'helpers/taxonomy-helpers.php';
 require_once CHILD_APP_DIR . 'helpers/cpt-grid-render.php';

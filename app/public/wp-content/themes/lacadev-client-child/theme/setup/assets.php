@@ -94,7 +94,7 @@ function child_enqueue_admin_assets()
             'child-admin-css',
             $child_dir_uri . '/dist/styles/admin-child.css',
             ['theme-admin-css-bundle'],
-            wp_get_theme()->get('Version')
+            filemtime($child_admin_css)
         );
     }
 }

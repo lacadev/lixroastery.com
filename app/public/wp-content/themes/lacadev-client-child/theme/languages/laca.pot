@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-27T03:01:31+00:00\n"
+"POT-Creation-Date: 2026-12-03T09:50:24+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: laca\n"
@@ -74,7 +74,7 @@ msgstr ""
 msgid "Quay lại Thuật ngữ"
 msgstr ""
 
-#: app/helpers/journal-single-render.php:212
+#: app/helpers/journal-single-render.php:227
 msgid "Dữ liệu đang được cập nhật"
 msgstr ""
 
@@ -144,7 +144,7 @@ msgstr ""
 msgid "Xem tất cả"
 msgstr ""
 
-#: app/hooks.php:78
+#: app/hooks.php:87
 msgid "bình chọn"
 msgid_plural "bình chọn"
 msgstr[0] ""
@@ -158,7 +158,7 @@ msgstr ""
 #: app/src/Ajax/PdnTvAjaxHandler.php:68
 #: app/src/Ajax/ProjectAjaxHandler.php:68
 #: app/src/Newsletter/NewsletterAdminPage.php:112
-#: block-gutenberg/lixroastery-blocks-site/block-cpt-grid/render.php:95
+#: block-gutenberg/lixroastery-blocks-site/block-cpt-grid/render.php:101
 #: theme/woocommerce/archive-product.php:125
 msgid "Tất cả"
 msgstr ""
@@ -515,47 +515,258 @@ msgstr ""
 msgid "Anh"
 msgstr ""
 
+#. translators: %s: phần trăm phí giao dịch PayPal
+#: app/src/Shop/Checkout/LixPaypalFee.php:78
+#, php-format
+msgid "Phí giao dịch PayPal (%s%%)"
+msgstr ""
+
+#. translators: %s: phần trăm phí giao dịch PayPal
+#: app/src/Shop/Checkout/LixPaypalFee.php:188
+#, php-format
+msgid "Thanh toán qua PayPal cộng thêm %s%% phí giao dịch."
+msgstr ""
+
+#: app/src/Shop/Order/LixOrderStatuses.php:46
+#: app/src/Shop/Order/LixOrderStatuses.php:88
+#: app/src/Shop/Order/LixOrderStatuses.php:95
+msgctxt "Order status"
+msgid "Đang đóng gói"
+msgstr ""
+
+#. translators: %s: số lượng đơn hàng đang đóng gói
+#: app/src/Shop/Order/LixOrderStatuses.php:52
+#, php-format
+msgid "Đang đóng gói <span class=\"count\">(%s)</span>"
+msgid_plural "Đang đóng gói <span class=\"count\">(%s)</span>"
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/src/Shop/Order/LixOrderStatuses.php:60
+#: app/src/Shop/Order/LixOrderStatuses.php:89
+#: app/src/Shop/Order/LixOrderStatuses.php:96
+msgctxt "Order status"
+msgid "Đã giao vận chuyển"
+msgstr ""
+
+#. translators: %s: số lượng đơn hàng đã giao vận chuyển
+#: app/src/Shop/Order/LixOrderStatuses.php:66
+#, php-format
+msgid "Đã giao vận chuyển <span class=\"count\">(%s)</span>"
+msgid_plural "Đã giao vận chuyển <span class=\"count\">(%s)</span>"
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/src/Shop/Order/LixOrderStatuses.php:163
+#: app/src/Shop/Order/LixOrderStatuses.php:169
+msgid "Chuyển sang Đang đóng gói"
+msgstr ""
+
+#: app/src/Shop/Order/LixUnpaidCanceller.php:115
+msgid "Tự động huỷ: quá hạn chưa nhận được chuyển khoản."
+msgstr ""
+
+#: app/src/Shop/Order/LixUnpaidCanceller.php:159
+msgid "Đã gửi email nhắc thanh toán chuyển khoản trước hạn tự huỷ."
+msgstr ""
+
+#: app/src/Shop/Payment/LixBankTransfer.php:221
+msgid "Sao chép"
+msgstr ""
+
+#: app/src/Shop/Payment/LixBankTransfer.php:222
+msgid "Đã sao chép"
+msgstr ""
+
+#: app/src/Shop/Payment/LixBankTransfer.php:224
+#: app/src/Shop/Payment/LixBankTransfer.php:226
+#: app/src/Shop/Payment/LixBankTransfer.php:324
+#: app/src/Shop/Payment/LixBankTransfer.php:383
+msgid "Thông tin chuyển khoản ngân hàng"
+msgstr ""
+
+#: app/src/Shop/Payment/LixBankTransfer.php:228
+#: app/src/Shop/Payment/LixBankTransfer.php:327
+#: app/src/Shop/Payment/LixBankTransfer.php:384
+msgid "Vui lòng ghi chính xác nội dung chuyển khoản bên dưới để hệ thống tự động xác nhận đơn hàng."
+msgstr ""
+
+#: app/src/Shop/Payment/LixBankTransfer.php:241
+#: app/src/Shop/Payment/LixBankTransfer.php:334
+msgid "Mã QR chuyển khoản"
+msgstr ""
+
+#: app/src/Shop/Payment/LixBankTransfer.php:247
+#: app/src/Shop/Payment/LixBankTransfer.php:340
+#: app/src/Shop/Payment/LixBankTransfer.php:387
+msgid "Ngân hàng"
+msgstr ""
+
+#: app/src/Shop/Payment/LixBankTransfer.php:251
+#: app/src/Shop/Payment/LixBankTransfer.php:344
+#: app/src/Shop/Payment/LixBankTransfer.php:388
+msgid "Số tài khoản"
+msgstr ""
+
+#: app/src/Shop/Payment/LixBankTransfer.php:260
+msgid "Sao chép số tài khoản"
+msgstr ""
+
+#: app/src/Shop/Payment/LixBankTransfer.php:267
+#: app/src/Shop/Payment/LixBankTransfer.php:348
+#: app/src/Shop/Payment/LixBankTransfer.php:389
+msgid "Chủ tài khoản"
+msgstr ""
+
+#: app/src/Shop/Payment/LixBankTransfer.php:271
+#: app/src/Shop/Payment/LixBankTransfer.php:352
+#: app/src/Shop/Payment/LixBankTransfer.php:390
+msgid "Số tiền"
+msgstr ""
+
+#: app/src/Shop/Payment/LixBankTransfer.php:275
+#: app/src/Shop/Payment/LixBankTransfer.php:295
+#: app/src/Shop/Payment/LixBankTransfer.php:356
+#: app/src/Shop/Payment/LixBankTransfer.php:362
+#: app/src/Shop/Payment/LixBankTransfer.php:393
+msgid "Nội dung chuyển khoản"
+msgstr ""
+
+#: app/src/Shop/Payment/LixBankTransfer.php:284
+#: app/src/Shop/Payment/LixBankTransfer.php:303
+msgid "Sao chép nội dung chuyển khoản"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopSettings.php:51
+#: app/src/Shop/Support/LixShopSettings.php:71
+msgid "Lix – Tự động hoá đơn hàng"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopSettings.php:73
+msgid "Cấu hình phí PayPal, mã chuyển khoản VietQR và thời hạn tự huỷ đơn chuyển khoản chưa thanh toán."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopSettings.php:77
+msgid "Phí giao dịch PayPal (%)"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopSettings.php:78
+msgid "Phần trăm phụ phí cộng thêm khi khách chọn thanh toán qua PayPal (nhập 0 để tắt)."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopSettings.php:90
+msgid "Danh sách ID cổng PayPal"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopSettings.php:91
+msgid "Các payment gateway ID chịu phí PayPal, phân tách bằng dấu phẩy."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopSettings.php:98
+msgid "Thời hạn tự huỷ đơn chuyển khoản (giờ)"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopSettings.php:99
+msgid "Tự huỷ đơn chuyển khoản ngân hàng ở trạng thái Tạm giữ sau số giờ này (nhập 0 để tắt). Hệ thống gửi 1 email nhắc ở mốc nửa thời hạn."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopSettings.php:110
+msgid "Tiền tố mã nội dung chuyển khoản"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopSettings.php:111
+msgid "Chỉ dùng chữ in hoa và số (A–Z, 0–9), không dấu. Ví dụ: LIX → LIX10235."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopSettings.php:118
+msgid "Mã BIN ngân hàng (VietQR)"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopSettings.php:119
+msgid "Mã BIN 6 chữ số theo chuẩn Napas/VietQR (ví dụ Vietcombank: 970436, Techcombank: 970407, MB: 970422)."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopSettings.php:126
+msgid "Số tài khoản ngân hàng (VietQR)"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopSettings.php:127
+msgid "Số tài khoản nhận chuyển khoản VND."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopSettings.php:134
+msgid "Tên chủ tài khoản (VietQR)"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopSettings.php:135
+msgid "Viết IN HOA không dấu, đúng theo tên tài khoản ngân hàng."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopSettings.php:142
+msgid "Mẫu hình ảnh VietQR"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopSettings.php:143
+msgid "Chọn bố cục ảnh mã QR hiển thị trên trang cảm ơn, tài khoản khách và email."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopSettings.php:148
+msgid "Compact 2 (mặc định)"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopSettings.php:149
+msgid "Compact"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopSettings.php:150
+msgid "Chỉ mã QR"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopSettings.php:151
+msgid "Bản in"
+msgstr ""
+
 #: block-gutenberg/lixroastery-blocks-site/block-cpt-grid/render.php:30
 msgid "CPT Grid: post type chưa tồn tại hoặc chưa được chọn."
 msgstr ""
 
-#: block-gutenberg/lixroastery-blocks-site/block-cpt-grid/render.php:125
+#: block-gutenberg/lixroastery-blocks-site/block-cpt-grid/render.php:131
 msgid "Đang tải thêm…"
 msgstr ""
 
-#: block-gutenberg/lixroastery-blocks-site/block-google-map/render.php:50
+#: block-gutenberg/lixroastery-blocks-site/block-google-map/render.php:56
 msgid "Bản đồ Google Maps"
 msgstr ""
 
-#: block-gutenberg/lixroastery-blocks-site/block-google-map/render.php:72
+#: block-gutenberg/lixroastery-blocks-site/block-google-map/render.php:78
 msgid "(mở trong tab mới)"
 msgstr ""
 
-#: block-gutenberg/lixroastery-blocks-site/block-image-card-grid/render.php:97
-#: block-gutenberg/lixroastery-blocks-site/block-top-hero/render.php:256
+#: block-gutenberg/lixroastery-blocks-site/block-image-card-grid/render.php:104
+#: block-gutenberg/lixroastery-blocks-site/block-top-hero/render.php:286
 msgid "Ảnh trước"
 msgstr ""
 
-#: block-gutenberg/lixroastery-blocks-site/block-image-card-grid/render.php:97
-#: block-gutenberg/lixroastery-blocks-site/block-tabs/render.php:44
+#: block-gutenberg/lixroastery-blocks-site/block-image-card-grid/render.php:104
+#: block-gutenberg/lixroastery-blocks-site/block-tabs/render.php:48
 #: theme/taxonomy-journal-cat.php:124
 #: theme/taxonomy-journal-cat.php:126
 msgid "Trước"
 msgstr ""
 
-#: block-gutenberg/lixroastery-blocks-site/block-image-card-grid/render.php:98
+#: block-gutenberg/lixroastery-blocks-site/block-image-card-grid/render.php:105
 msgid "Ảnh sau"
 msgstr ""
 
-#: block-gutenberg/lixroastery-blocks-site/block-image-card-grid/render.php:98
-#: block-gutenberg/lixroastery-blocks-site/block-tabs/render.php:45
+#: block-gutenberg/lixroastery-blocks-site/block-image-card-grid/render.php:105
+#: block-gutenberg/lixroastery-blocks-site/block-tabs/render.php:49
 #: theme/taxonomy-journal-cat.php:132
 #: theme/taxonomy-journal-cat.php:134
 msgid "Sau"
 msgstr ""
 
 #. translators: %s: số phút đọc.
-#: block-gutenberg/lixroastery-blocks-site/block-journal-grid/render.php:219
+#: block-gutenberg/lixroastery-blocks-site/block-journal-grid/render.php:227
 #, php-format
 msgid "%s phút đọc"
 msgstr ""
@@ -564,29 +775,29 @@ msgstr ""
 msgid "Product Grid (Cùng Brand): bài viết này chưa chọn Brand nào — vào Journal > Brands (bên phải khung soạn thảo) để chọn."
 msgstr ""
 
-#: block-gutenberg/lixroastery-blocks-site/block-top-hero/render.php:208
+#: block-gutenberg/lixroastery-blocks-site/block-top-hero/render.php:238
 msgid "Ảnh nổi bật"
 msgstr ""
 
-#: block-gutenberg/lixroastery-blocks-site/block-top-hero/render.php:226
+#: block-gutenberg/lixroastery-blocks-site/block-top-hero/render.php:256
 msgid "Video nền"
 msgstr ""
 
-#: block-gutenberg/lixroastery-blocks-site/block-top-hero/render.php:257
+#: block-gutenberg/lixroastery-blocks-site/block-top-hero/render.php:287
 msgid "Ảnh tiếp theo"
 msgstr ""
 
 #. translators: %d: số thứ tự ảnh trong slide
-#: block-gutenberg/lixroastery-blocks-site/block-top-hero/render.php:262
+#: block-gutenberg/lixroastery-blocks-site/block-top-hero/render.php:292
 #, php-format
 msgid "Xem ảnh %d"
 msgstr ""
 
-#: block-gutenberg/lixroastery-blocks-site/block-top-hero/render.php:268
+#: block-gutenberg/lixroastery-blocks-site/block-top-hero/render.php:298
 msgid "Tạm dừng video"
 msgstr ""
 
-#: block-gutenberg/lixroastery-blocks-site/block-top-hero/render.php:268
+#: block-gutenberg/lixroastery-blocks-site/block-top-hero/render.php:298
 msgid "Phát video"
 msgstr ""
 

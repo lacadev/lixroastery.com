@@ -76,7 +76,7 @@ body.woocommerce-checkout {
     }
 }
 
-.woocommerce-checkout {
+form.woocommerce-checkout {
     max-width: rem(1240);
     margin: 0 auto;
     padding: rem(48) rem(20) rem(96);
@@ -130,6 +130,10 @@ body.woocommerce-checkout {
     @include maxWidth($md) {
         grid-template-columns: 1fr;
 
+        #order_review_heading {
+            grid-column: 1;
+        }
+
         #order_review {
             grid-template-columns: 1fr;
             margin-top: rem(40);
@@ -143,6 +147,12 @@ body.woocommerce-checkout {
             }
         }
     }
+}
+
+.woocommerce-order {
+    max-width: rem(1240);
+    margin: 0 auto;
+    padding: rem(48) rem(20) rem(96);
 }
 
 // === Form field (billing/shipping/order notes) ===
@@ -332,15 +342,19 @@ body.woocommerce-checkout {
         }
     }
 
-    .product-name {
+    td.product-name {
         font-family: $mainFont;
         color: $darkColor;
+        text-align: left;
+        white-space: normal;
+        min-width: 0;
+        flex: 1 1 auto;
 
         @include resFont(rem(13), rem(14));
     }
 
     .product-total,
-    td {
+    tfoot td {
         font-family: $mainFont;
         color: $darkColor;
         text-align: right;
@@ -371,5 +385,154 @@ body.woocommerce-checkout {
 
             @include resFont(rem(15), rem(17));
         }
+    }
+}
+
+// === Ghi chú phụ phí PayPal dưới mô tả cổng thanh toán ===
+.lix-paypal-fee-note {
+    margin: rem(8) 0 0;
+    font-family: $mainFont;
+    font-weight: $medium;
+    color: $primaryColor;
+
+    @include resFont(rem(12), rem(13));
+}
+
+// === Khối chuyển khoản ngân hàng & mã VietQR (thank-you / My Account) ===
+.lix-bank-transfer {
+    margin: rem(24) 0 rem(32);
+    padding: rem(24);
+    background: $lightColor;
+    border: 1px solid rgba($darkColor, 0.1);
+    border-top: rem(3) solid $primaryColor;
+    border-radius: rem(6);
+    font-family: $mainFont;
+    color: $darkColor;
+
+    &__header {
+        margin-bottom: rem(20);
+    }
+
+    &__title {
+        margin: 0 0 rem(6);
+        font-family: $subFont;
+        font-weight: $medium;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        color: $darkColor;
+
+        @include resFont(rem(16), rem(18));
+    }
+
+    &__desc {
+        margin: 0;
+        color: rgba($darkColor, 0.7);
+
+        @include resFont(rem(13), rem(14));
+    }
+
+    &__body {
+        display: grid;
+        grid-template-columns: minmax(rem(220), rem(300)) 1fr;
+        gap: rem(24);
+        align-items: start;
+
+        @include maxWidth($md) {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    &__qr {
+        display: flex;
+        justify-content: center;
+        padding: rem(12);
+        background: var(--laca-bg, $lightColor);
+        border: 1px solid rgba($darkColor, 0.08);
+        border-radius: rem(4);
+    }
+
+    &__qr-img {
+        display: block;
+        max-width: 100%;
+        height: auto;
+    }
+
+    &__table {
+        width: 100%;
+        margin: 0;
+        border-collapse: collapse;
+    }
+
+    &__row {
+        border-bottom: 1px solid rgba($darkColor, 0.08);
+
+        &:last-child {
+            border-bottom: 0;
+        }
+
+        &--highlight {
+            background: rgba($primaryColor, 0.06);
+        }
+    }
+
+    &__label {
+        padding: rem(12) rem(10);
+        text-align: left;
+        font-weight: $medium;
+        color: rgba($darkColor, 0.7);
+        width: 40%;
+
+        @include resFont(rem(13), rem(14));
+    }
+
+    &__value {
+        padding: rem(12) rem(10);
+        color: $darkColor;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: rem(8);
+
+        @include resFont(rem(13), rem(14));
+    }
+
+    &__code {
+        font-weight: $semiBold;
+        letter-spacing: 0.04em;
+        color: $primaryColor;
+    }
+
+    &__copy {
+        display: inline-flex;
+        align-items: center;
+        padding: rem(6) rem(12);
+        border: 1px solid $primaryColor;
+        border-radius: rem(4);
+        background: transparent;
+        color: $primaryColor;
+        font-family: $mainFont;
+        font-weight: $medium;
+        cursor: pointer;
+        transition: background-color 0.2s ease, color 0.2s ease;
+
+        &:hover,
+        &.is-copied {
+            background: $primaryColor;
+            color: $lightColor;
+        }
+
+        @include resFont(rem(12), rem(13));
+    }
+
+    &__note {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: rem(10);
+        padding: rem(14) rem(16);
+        background: rgba($primaryColor, 0.06);
+        border: 1px solid rgba($primaryColor, 0.2);
+        border-radius: rem(4);
     }
 }

@@ -2100,3 +2100,215 @@ msgstr "Google Maps"
 
 msgid "(mở trong tab mới)"
 msgstr "(opens in a new tab)"
+
+#. translators: %s: phần trăm phí giao dịch PayPal
+#: app/src/Shop/Checkout/LixPaypalFee.php:78
+#, php-format
+msgid "Phí giao dịch PayPal (%s%%)"
+msgstr "PayPal transaction fee (%s%%)"
+
+#. translators: %s: phần trăm phí giao dịch PayPal
+#: app/src/Shop/Checkout/LixPaypalFee.php:188
+#, php-format
+msgid "Thanh toán qua PayPal cộng thêm %s%% phí giao dịch."
+msgstr "Paying with PayPal incurs an additional %s%% transaction fee."
+
+#: app/src/Shop/Order/LixOrderStatuses.php:46
+#: app/src/Shop/Order/LixOrderStatuses.php:88
+#: app/src/Shop/Order/LixOrderStatuses.php:95
+msgctxt "Order status"
+msgid "Đang đóng gói"
+msgstr "Packing"
+
+#. translators: %s: số lượng đơn hàng đang đóng gói
+#: app/src/Shop/Order/LixOrderStatuses.php:52
+#, php-format
+msgid "Đang đóng gói <span class=\"count\">(%s)</span>"
+msgid_plural "Đang đóng gói <span class=\"count\">(%s)</span>"
+msgstr[0] "Packing <span class=\"count\">(%s)</span>"
+msgstr[1] "Packing <span class=\"count\">(%s)</span>"
+
+#: app/src/Shop/Order/LixOrderStatuses.php:60
+#: app/src/Shop/Order/LixOrderStatuses.php:89
+#: app/src/Shop/Order/LixOrderStatuses.php:96
+msgctxt "Order status"
+msgid "Đã giao vận chuyển"
+msgstr "Shipped"
+
+#. translators: %s: số lượng đơn hàng đã giao vận chuyển
+#: app/src/Shop/Order/LixOrderStatuses.php:66
+#, php-format
+msgid "Đã giao vận chuyển <span class=\"count\">(%s)</span>"
+msgid_plural "Đã giao vận chuyển <span class=\"count\">(%s)</span>"
+msgstr[0] "Shipped <span class=\"count\">(%s)</span>"
+msgstr[1] "Shipped <span class=\"count\">(%s)</span>"
+
+#: app/src/Shop/Order/LixOrderStatuses.php:163
+#: app/src/Shop/Order/LixOrderStatuses.php:169
+msgid "Chuyển sang Đang đóng gói"
+msgstr "Change status to packing"
+
+#: app/src/Shop/Order/LixUnpaidCanceller.php:115
+msgid "Tự động huỷ: quá hạn chưa nhận được chuyển khoản."
+msgstr "Automatically cancelled: bank transfer payment overdue."
+
+#: app/src/Shop/Order/LixUnpaidCanceller.php:159
+msgid "Đã gửi email nhắc thanh toán chuyển khoản trước hạn tự huỷ."
+msgstr "Sent bank transfer payment reminder email before automatic cancellation."
+
+#: app/src/Shop/Payment/LixBankTransfer.php:221
+msgid "Sao chép"
+msgstr "Copy"
+
+#: app/src/Shop/Payment/LixBankTransfer.php:222
+msgid "Đã sao chép"
+msgstr "Copied"
+
+#: app/src/Shop/Payment/LixBankTransfer.php:224
+#: app/src/Shop/Payment/LixBankTransfer.php:226
+#: app/src/Shop/Payment/LixBankTransfer.php:324
+#: app/src/Shop/Payment/LixBankTransfer.php:383
+msgid "Thông tin chuyển khoản ngân hàng"
+msgstr "Bank transfer details"
+
+#: app/src/Shop/Payment/LixBankTransfer.php:228
+#: app/src/Shop/Payment/LixBankTransfer.php:327
+#: app/src/Shop/Payment/LixBankTransfer.php:384
+msgid "Vui lòng ghi chính xác nội dung chuyển khoản bên dưới để hệ thống tự động xác nhận đơn hàng."
+msgstr "Please include the exact transfer reference below so our system can automatically confirm your order."
+
+#: app/src/Shop/Payment/LixBankTransfer.php:241
+#: app/src/Shop/Payment/LixBankTransfer.php:334
+msgid "Mã QR chuyển khoản"
+msgstr "Bank transfer QR code"
+
+#: app/src/Shop/Payment/LixBankTransfer.php:247
+#: app/src/Shop/Payment/LixBankTransfer.php:340
+#: app/src/Shop/Payment/LixBankTransfer.php:387
+msgid "Ngân hàng"
+msgstr "Bank"
+
+#: app/src/Shop/Payment/LixBankTransfer.php:251
+#: app/src/Shop/Payment/LixBankTransfer.php:344
+#: app/src/Shop/Payment/LixBankTransfer.php:388
+msgid "Số tài khoản"
+msgstr "Account number"
+
+#: app/src/Shop/Payment/LixBankTransfer.php:260
+msgid "Sao chép số tài khoản"
+msgstr "Copy account number"
+
+#: app/src/Shop/Payment/LixBankTransfer.php:267
+#: app/src/Shop/Payment/LixBankTransfer.php:348
+#: app/src/Shop/Payment/LixBankTransfer.php:389
+msgid "Chủ tài khoản"
+msgstr "Account holder"
+
+#: app/src/Shop/Payment/LixBankTransfer.php:271
+#: app/src/Shop/Payment/LixBankTransfer.php:352
+#: app/src/Shop/Payment/LixBankTransfer.php:390
+msgid "Số tiền"
+msgstr "Amount"
+
+#: app/src/Shop/Payment/LixBankTransfer.php:275
+#: app/src/Shop/Payment/LixBankTransfer.php:295
+#: app/src/Shop/Payment/LixBankTransfer.php:356
+#: app/src/Shop/Payment/LixBankTransfer.php:362
+#: app/src/Shop/Payment/LixBankTransfer.php:393
+msgid "Nội dung chuyển khoản"
+msgstr "Transfer reference"
+
+#: app/src/Shop/Payment/LixBankTransfer.php:284
+#: app/src/Shop/Payment/LixBankTransfer.php:303
+msgid "Sao chép nội dung chuyển khoản"
+msgstr "Copy transfer reference"
+
+#: app/src/Shop/Support/LixShopSettings.php:51
+#: app/src/Shop/Support/LixShopSettings.php:71
+msgid "Lix – Tự động hoá đơn hàng"
+msgstr "Lix – Order Automation"
+
+#: app/src/Shop/Support/LixShopSettings.php:73
+msgid "Cấu hình phí PayPal, mã chuyển khoản VietQR và thời hạn tự huỷ đơn chuyển khoản chưa thanh toán."
+msgstr "Configure PayPal fee, VietQR bank transfer code, and unpaid bank transfer auto-cancellation timeout."
+
+#: app/src/Shop/Support/LixShopSettings.php:77
+msgid "Phí giao dịch PayPal (%)"
+msgstr "PayPal transaction fee (%)"
+
+#: app/src/Shop/Support/LixShopSettings.php:78
+msgid "Phần trăm phụ phí cộng thêm khi khách chọn thanh toán qua PayPal (nhập 0 để tắt)."
+msgstr "Percentage surcharge added when customers pay via PayPal (enter 0 to disable)."
+
+#: app/src/Shop/Support/LixShopSettings.php:90
+msgid "Danh sách ID cổng PayPal"
+msgstr "PayPal gateway IDs"
+
+#: app/src/Shop/Support/LixShopSettings.php:91
+msgid "Các payment gateway ID chịu phí PayPal, phân tách bằng dấu phẩy."
+msgstr "Comma-separated payment gateway IDs subject to the PayPal fee."
+
+#: app/src/Shop/Support/LixShopSettings.php:98
+msgid "Thời hạn tự huỷ đơn chuyển khoản (giờ)"
+msgstr "Unpaid bank transfer timeout (hours)"
+
+#: app/src/Shop/Support/LixShopSettings.php:99
+msgid "Tự huỷ đơn chuyển khoản ngân hàng ở trạng thái Tạm giữ sau số giờ này (nhập 0 để tắt). Hệ thống gửi 1 email nhắc ở mốc nửa thời hạn."
+msgstr "Automatically cancel on-hold bank transfer orders after this many hours (enter 0 to disable). Sends one reminder email halfway through."
+
+#: app/src/Shop/Support/LixShopSettings.php:110
+msgid "Tiền tố mã nội dung chuyển khoản"
+msgstr "Transfer reference prefix"
+
+#: app/src/Shop/Support/LixShopSettings.php:111
+msgid "Chỉ dùng chữ in hoa và số (A–Z, 0–9), không dấu. Ví dụ: LIX → LIX10235."
+msgstr "Uppercase letters and digits only (A–Z, 0–9), no diacritics. Example: LIX → LIX10235."
+
+#: app/src/Shop/Support/LixShopSettings.php:118
+msgid "Mã BIN ngân hàng (VietQR)"
+msgstr "Bank BIN code (VietQR)"
+
+#: app/src/Shop/Support/LixShopSettings.php:119
+msgid "Mã BIN 6 chữ số theo chuẩn Napas/VietQR (ví dụ Vietcombank: 970436, Techcombank: 970407, MB: 970422)."
+msgstr "6-digit Napas/VietQR BIN code (e.g. Vietcombank: 970436, Techcombank: 970407, MB: 970422)."
+
+#: app/src/Shop/Support/LixShopSettings.php:126
+msgid "Số tài khoản ngân hàng (VietQR)"
+msgstr "Bank account number (VietQR)"
+
+#: app/src/Shop/Support/LixShopSettings.php:127
+msgid "Số tài khoản nhận chuyển khoản VND."
+msgstr "Bank account number for receiving VND transfers."
+
+#: app/src/Shop/Support/LixShopSettings.php:134
+msgid "Tên chủ tài khoản (VietQR)"
+msgstr "Account holder name (VietQR)"
+
+#: app/src/Shop/Support/LixShopSettings.php:135
+msgid "Viết IN HOA không dấu, đúng theo tên tài khoản ngân hàng."
+msgstr "UPPERCASE without diacritics, matching your bank account name."
+
+#: app/src/Shop/Support/LixShopSettings.php:142
+msgid "Mẫu hình ảnh VietQR"
+msgstr "VietQR image template"
+
+#: app/src/Shop/Support/LixShopSettings.php:143
+msgid "Chọn bố cục ảnh mã QR hiển thị trên trang cảm ơn, tài khoản khách và email."
+msgstr "Choose the QR code image layout shown on the thank-you page, customer account, and emails."
+
+#: app/src/Shop/Support/LixShopSettings.php:148
+msgid "Compact 2 (mặc định)"
+msgstr "Compact 2 (default)"
+
+#: app/src/Shop/Support/LixShopSettings.php:149
+msgid "Compact"
+msgstr "Compact"
+
+#: app/src/Shop/Support/LixShopSettings.php:150
+msgid "Chỉ mã QR"
+msgstr "QR code only"
+
+#: app/src/Shop/Support/LixShopSettings.php:151
+msgid "Bản in"
+msgstr "Print"
+

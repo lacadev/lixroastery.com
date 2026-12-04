@@ -1,0 +1,17 @@
+/**
+ * Admin overrides riêng của child theme.
+ * Dùng hoàn toàn Chakra CSS tokens từ parent (`resources/styles/admin/_tokens.scss`).
+ */
+
+// Nhãn trạng thái đơn hàng tuỳ biến (đơn sắc xám/đen, không dùng màu xanh).
+.order-status.status-lix-packing {
+    background: var(--laca-bg-muted);
+    color: var(--laca-fg);
+    border: 1px solid var(--laca-border-emphasized);
+}
+
+.order-status.status-lix-shipped {
+    background: var(--laca-chrome-bg);
+    color: var(--laca-chrome-fg-active);
+    border: 1px solid var(--laca-chrome-bg);
+}
