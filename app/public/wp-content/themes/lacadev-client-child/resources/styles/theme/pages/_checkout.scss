@@ -2,20 +2,11 @@
 @use "../abstracts/mixin" as *;
 
 /**
- * Restyle trang Checkout (theme/woocommerce/checkout/*.php) — CHỈ đổi giao
- * diện, mọi field/phương thức vận chuyển/cổng thanh toán vẫn là dữ liệu
- * THẬT do WooCommerce in ra (field loop get_checkout_fields(), gateway
- * list $available_gateways, shipping rate $available_methods) — không có
- * field/carrier/gateway nào bị thêm hay đổi tên ở đây.
- *
- * Bố cục 2 cột lấy từ chính cấu trúc có sẵn của form-checkout.php, KHÔNG
- * phải markup mới: #customer_details (billing+shipping) nằm cột trái,
- * #order_review (bọc review-order.php + payment.php, cùng 1 hook
- * woocommerce_checkout_order_review) tự chia lại thành lưới 2 cột con
- * giống hệt lưới ngoài — nhờ vậy bảng giỏ hàng (review-order.php) rơi vào
- * cột phải, khối thanh toán (payment.php, đứng sau bảng trong cùng div)
- * rơi vào cột trái, tiếp nối ngay dưới billing/shipping mà không cần sửa
- * PHP.
+ * Restyle trang Checkout (theme/woocommerce/checkout/*.php) — mọi field,
+ * phương thức vận chuyển, cổng thanh toán vẫn là dữ liệu THẬT do WooCommerce
+ * in ra. Bố cục 2 cột dùng `.checkout-layout` (grid 3 vùng: main, summary
+ * sticky bên phải, payment dưới main bên trái; mobile 1 cột theo thứ tự
+ * main → summary → payment).
  */
 body.woocommerce-checkout {
     #main_content {
@@ -80,10 +71,6 @@ form.woocommerce-checkout {
     max-width: rem(1240);
     margin: 0 auto;
     padding: rem(48) rem(20) rem(96);
-    display: grid;
-    grid-template-columns: 1fr minmax(rem(300), rem(360));
-    column-gap: rem(64);
-    align-items: start;
 
     h3 {
         font-family: $subFont;
@@ -95,58 +82,69 @@ form.woocommerce-checkout {
 
         @include resFont(rem(16), rem(18));
     }
+}
 
-    #customer_details {
-        grid-column: 1;
-        display: block;
+.checkout-layout {
+    // Header cố định ~66px (_header.scss) + khoảng thở 30px; cộng thêm 32px khi có WP admin bar.
+    --checkout-sticky-top: #{rem(96)};
 
-        .col-1,
-        .col-2 {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(rem(300), rem(380));
+    grid-template-areas:
+        "main summary"
+        "payment summary";
+    column-gap: rem(64);
+    row-gap: rem(40);
+    align-items: start;
+
+    &__main {
+        grid-area: main;
+        min-width: 0;
+
+        #customer_details {
+            display: block;
+        }
+
+        .col2-set .col-1,
+        .col2-set .col-2 {
             width: 100%;
             float: none;
         }
+
+        .woocommerce-additional-fields {
+            margin-bottom: 0;
+        }
     }
 
-    #order_review_heading {
-        grid-column: 2;
+    &__summary {
+        grid-area: summary;
+        min-width: 0;
+        align-self: start;
+        position: sticky;
+        top: var(--checkout-sticky-top);
     }
 
-    #order_review {
-        grid-column: 1 / -1;
-        display: grid;
-        grid-template-columns: 1fr minmax(rem(300), rem(360));
-        column-gap: rem(64);
-
-        .woocommerce-checkout-review-order-table {
-            grid-column: 2;
-        }
-
-        #payment {
-            grid-column: 1;
-            margin-top: rem(40);
-        }
+    &__payment {
+        grid-area: payment;
+        min-width: 0;
     }
 
     @include maxWidth($md) {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas:
+            "main"
+            "summary"
+            "payment";
+        row-gap: rem(32);
 
-        #order_review_heading {
-            grid-column: 1;
-        }
-
-        #order_review {
-            grid-template-columns: 1fr;
-            margin-top: rem(40);
-
-            .woocommerce-checkout-review-order-table {
-                grid-column: 1;
-            }
-
-            #payment {
-                grid-column: 1;
-            }
+        &__summary {
+            position: static;
         }
     }
+}
+
+body.admin-bar .checkout-layout {
+    --checkout-sticky-top: #{rem(128)};
 }
 
 .woocommerce-order {

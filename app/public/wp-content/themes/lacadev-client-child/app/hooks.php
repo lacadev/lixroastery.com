@@ -57,6 +57,17 @@ require_once CHILD_APP_DIR . 'src/Ajax/CartAjaxHandler.php';
 // ── Tự động hoá đơn hàng WooCommerce (phí PayPal, VietQR, trạng thái đơn, tự huỷ) ──
 require_once CHILD_APP_DIR . 'src/Shop/bootstrap.php';
 
+// ── Bố cục Checkout classic (tách Thanh toán khỏi #order_review) & ngôn ngữ wc-ajax Polylang ──
+require_once CHILD_APP_DIR . 'helpers/checkout-layout.php';
+require_once CHILD_APP_DIR . 'helpers/checkout-language.php';
+add_action('init', static function (): void {
+    if (!class_exists('WooCommerce')) {
+        return;
+    }
+    remove_action('woocommerce_checkout_order_review', 'woocommerce_checkout_payment', 20);
+    add_action('woocommerce_checkout_after_customer_details', 'lix_checkout_payment_section', 20);
+}, 20);
+
 // ── CPT Grid block AJAX Handler (dùng chung cho MỌI post type, khác các handler cố định CPT ở trên) ──
 require_once CHILD_APP_DIR . 'helpers/taxonomy-helpers.php';
 require_once CHILD_APP_DIR . 'helpers/cpt-grid-render.php';
