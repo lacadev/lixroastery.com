@@ -95,6 +95,25 @@ class LixShopSettings
                 'css'     => 'min-width: 420px;',
             ],
             [
+                'title'   => __('Thu PayPal bằng USD', 'laca'),
+                'desc'    => __('Quy đổi tổng đơn VND sang USD khi khách thanh toán qua PayPal (PayPal không nhận VND). Chỉ bật sau khi đã thử trên PayPal Sandbox. Hoàn tiền PayPal phải làm tay.', 'laca'),
+                'id'      => 'lix_shop_paypal_usd_enabled',
+                'type'    => 'checkbox',
+                'default' => 'no',
+            ],
+            [
+                'title'             => __('Tỷ giá VND/USD', 'laca'),
+                'desc'              => __('Số VND cho 1 USD dùng để quy đổi khi thu PayPal (nên cộng thêm biên an toàn so với tỷ giá ngân hàng).', 'laca'),
+                'id'                => 'lix_shop_usd_vnd_rate',
+                'type'              => 'number',
+                'default'           => '',
+                'css'               => 'width: 140px;',
+                'custom_attributes' => [
+                    'min'  => '1',
+                    'step' => '1',
+                ],
+            ],
+            [
                 'title'             => __('Thời hạn tự huỷ đơn chuyển khoản (giờ)', 'laca'),
                 'desc'              => __('Tự huỷ đơn chuyển khoản ngân hàng ở trạng thái Tạm giữ sau số giờ này (nhập 0 để tắt). Hệ thống gửi 1 email nhắc ở mốc nửa thời hạn.', 'laca'),
                 'id'                => 'lix_shop_unpaid_timeout_hours',

@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-03T09:50:24+00:00\n"
+"POT-Creation-Date: 2026-12-04T01:47:45+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: laca\n"
@@ -527,6 +527,24 @@ msgstr ""
 msgid "Thanh toán qua PayPal cộng thêm %s%% phí giao dịch."
 msgstr ""
 
+#. translators: 1: số tiền USD, 2: tỷ giá
+#: app/src/Shop/Checkout/LixPaypalUsd.php:341
+#, php-format
+msgid "Hoàn tiền PayPal %1$s USD (quy đổi theo tỷ giá %2$s VND/USD)."
+msgstr ""
+
+#. translators: 1: số tiền USD, 2: tỷ giá VND/USD
+#: app/src/Shop/Checkout/LixPaypalUsd.php:391
+#, php-format
+msgid "PayPal sẽ thu khoảng %1$s USD (tỷ giá %2$s VND/USD)."
+msgstr ""
+
+#. translators: 1: số tiền USD, 2: tỷ giá
+#: app/src/Shop/Checkout/LixPaypalUsd.php:433
+#, php-format
+msgid "Đã thu qua PayPal %1$s USD (tỷ giá %2$s VND/USD). Hoàn tiền: làm tay trên PayPal rồi tạo hoàn tiền thủ công trong đơn."
+msgstr ""
+
 #: app/src/Shop/Order/LixOrderStatuses.php:46
 #: app/src/Shop/Order/LixOrderStatuses.php:88
 #: app/src/Shop/Order/LixOrderStatuses.php:95
@@ -566,74 +584,74 @@ msgstr ""
 msgid "Tự động huỷ: quá hạn chưa nhận được chuyển khoản."
 msgstr ""
 
-#: app/src/Shop/Order/LixUnpaidCanceller.php:159
+#: app/src/Shop/Order/LixUnpaidCanceller.php:158
 msgid "Đã gửi email nhắc thanh toán chuyển khoản trước hạn tự huỷ."
 msgstr ""
 
-#: app/src/Shop/Payment/LixBankTransfer.php:221
+#: app/src/Shop/Payment/LixBankTransfer.php:219
 msgid "Sao chép"
 msgstr ""
 
-#: app/src/Shop/Payment/LixBankTransfer.php:222
+#: app/src/Shop/Payment/LixBankTransfer.php:220
 msgid "Đã sao chép"
 msgstr ""
 
+#: app/src/Shop/Payment/LixBankTransfer.php:222
 #: app/src/Shop/Payment/LixBankTransfer.php:224
-#: app/src/Shop/Payment/LixBankTransfer.php:226
-#: app/src/Shop/Payment/LixBankTransfer.php:324
-#: app/src/Shop/Payment/LixBankTransfer.php:383
+#: app/src/Shop/Payment/LixBankTransfer.php:322
+#: app/src/Shop/Payment/LixBankTransfer.php:381
 msgid "Thông tin chuyển khoản ngân hàng"
 msgstr ""
 
-#: app/src/Shop/Payment/LixBankTransfer.php:228
-#: app/src/Shop/Payment/LixBankTransfer.php:327
-#: app/src/Shop/Payment/LixBankTransfer.php:384
+#: app/src/Shop/Payment/LixBankTransfer.php:226
+#: app/src/Shop/Payment/LixBankTransfer.php:325
+#: app/src/Shop/Payment/LixBankTransfer.php:382
 msgid "Vui lòng ghi chính xác nội dung chuyển khoản bên dưới để hệ thống tự động xác nhận đơn hàng."
 msgstr ""
 
-#: app/src/Shop/Payment/LixBankTransfer.php:241
-#: app/src/Shop/Payment/LixBankTransfer.php:334
+#: app/src/Shop/Payment/LixBankTransfer.php:239
+#: app/src/Shop/Payment/LixBankTransfer.php:332
 msgid "Mã QR chuyển khoản"
 msgstr ""
 
-#: app/src/Shop/Payment/LixBankTransfer.php:247
-#: app/src/Shop/Payment/LixBankTransfer.php:340
-#: app/src/Shop/Payment/LixBankTransfer.php:387
+#: app/src/Shop/Payment/LixBankTransfer.php:245
+#: app/src/Shop/Payment/LixBankTransfer.php:338
+#: app/src/Shop/Payment/LixBankTransfer.php:385
 msgid "Ngân hàng"
 msgstr ""
 
-#: app/src/Shop/Payment/LixBankTransfer.php:251
-#: app/src/Shop/Payment/LixBankTransfer.php:344
-#: app/src/Shop/Payment/LixBankTransfer.php:388
+#: app/src/Shop/Payment/LixBankTransfer.php:249
+#: app/src/Shop/Payment/LixBankTransfer.php:342
+#: app/src/Shop/Payment/LixBankTransfer.php:386
 msgid "Số tài khoản"
 msgstr ""
 
-#: app/src/Shop/Payment/LixBankTransfer.php:260
+#: app/src/Shop/Payment/LixBankTransfer.php:258
 msgid "Sao chép số tài khoản"
 msgstr ""
 
-#: app/src/Shop/Payment/LixBankTransfer.php:267
-#: app/src/Shop/Payment/LixBankTransfer.php:348
-#: app/src/Shop/Payment/LixBankTransfer.php:389
+#: app/src/Shop/Payment/LixBankTransfer.php:265
+#: app/src/Shop/Payment/LixBankTransfer.php:346
+#: app/src/Shop/Payment/LixBankTransfer.php:387
 msgid "Chủ tài khoản"
 msgstr ""
 
-#: app/src/Shop/Payment/LixBankTransfer.php:271
-#: app/src/Shop/Payment/LixBankTransfer.php:352
-#: app/src/Shop/Payment/LixBankTransfer.php:390
+#: app/src/Shop/Payment/LixBankTransfer.php:269
+#: app/src/Shop/Payment/LixBankTransfer.php:350
+#: app/src/Shop/Payment/LixBankTransfer.php:388
 msgid "Số tiền"
 msgstr ""
 
-#: app/src/Shop/Payment/LixBankTransfer.php:275
-#: app/src/Shop/Payment/LixBankTransfer.php:295
-#: app/src/Shop/Payment/LixBankTransfer.php:356
-#: app/src/Shop/Payment/LixBankTransfer.php:362
-#: app/src/Shop/Payment/LixBankTransfer.php:393
+#: app/src/Shop/Payment/LixBankTransfer.php:273
+#: app/src/Shop/Payment/LixBankTransfer.php:293
+#: app/src/Shop/Payment/LixBankTransfer.php:354
+#: app/src/Shop/Payment/LixBankTransfer.php:360
+#: app/src/Shop/Payment/LixBankTransfer.php:391
 msgid "Nội dung chuyển khoản"
 msgstr ""
 
-#: app/src/Shop/Payment/LixBankTransfer.php:284
-#: app/src/Shop/Payment/LixBankTransfer.php:303
+#: app/src/Shop/Payment/LixBankTransfer.php:282
+#: app/src/Shop/Payment/LixBankTransfer.php:301
 msgid "Sao chép nội dung chuyển khoản"
 msgstr ""
 
@@ -663,66 +681,82 @@ msgid "Các payment gateway ID chịu phí PayPal, phân tách bằng dấu ph�
 msgstr ""
 
 #: app/src/Shop/Support/LixShopSettings.php:98
-msgid "Thời hạn tự huỷ đơn chuyển khoản (giờ)"
+msgid "Thu PayPal bằng USD"
 msgstr ""
 
 #: app/src/Shop/Support/LixShopSettings.php:99
-msgid "Tự huỷ đơn chuyển khoản ngân hàng ở trạng thái Tạm giữ sau số giờ này (nhập 0 để tắt). Hệ thống gửi 1 email nhắc ở mốc nửa thời hạn."
+msgid "Quy đổi tổng đơn VND sang USD khi khách thanh toán qua PayPal (PayPal không nhận VND). Chỉ bật sau khi đã thử trên PayPal Sandbox. Hoàn tiền PayPal phải làm tay."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:110
-msgid "Tiền tố mã nội dung chuyển khoản"
+#: app/src/Shop/Support/LixShopSettings.php:105
+msgid "Tỷ giá VND/USD"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:111
-msgid "Chỉ dùng chữ in hoa và số (A–Z, 0–9), không dấu. Ví dụ: LIX → LIX10235."
+#: app/src/Shop/Support/LixShopSettings.php:106
+msgid "Số VND cho 1 USD dùng để quy đổi khi thu PayPal (nên cộng thêm biên an toàn so với tỷ giá ngân hàng)."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopSettings.php:117
+msgid "Thời hạn tự huỷ đơn chuyển khoản (giờ)"
 msgstr ""
 
 #: app/src/Shop/Support/LixShopSettings.php:118
+msgid "Tự huỷ đơn chuyển khoản ngân hàng ở trạng thái Tạm giữ sau số giờ này (nhập 0 để tắt). Hệ thống gửi 1 email nhắc ở mốc nửa thời hạn."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopSettings.php:129
+msgid "Tiền tố mã nội dung chuyển khoản"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopSettings.php:130
+msgid "Chỉ dùng chữ in hoa và số (A–Z, 0–9), không dấu. Ví dụ: LIX → LIX10235."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopSettings.php:137
 msgid "Mã BIN ngân hàng (VietQR)"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:119
+#: app/src/Shop/Support/LixShopSettings.php:138
 msgid "Mã BIN 6 chữ số theo chuẩn Napas/VietQR (ví dụ Vietcombank: 970436, Techcombank: 970407, MB: 970422)."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:126
+#: app/src/Shop/Support/LixShopSettings.php:145
 msgid "Số tài khoản ngân hàng (VietQR)"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:127
+#: app/src/Shop/Support/LixShopSettings.php:146
 msgid "Số tài khoản nhận chuyển khoản VND."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:134
+#: app/src/Shop/Support/LixShopSettings.php:153
 msgid "Tên chủ tài khoản (VietQR)"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:135
+#: app/src/Shop/Support/LixShopSettings.php:154
 msgid "Viết IN HOA không dấu, đúng theo tên tài khoản ngân hàng."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:142
+#: app/src/Shop/Support/LixShopSettings.php:161
 msgid "Mẫu hình ảnh VietQR"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:143
+#: app/src/Shop/Support/LixShopSettings.php:162
 msgid "Chọn bố cục ảnh mã QR hiển thị trên trang cảm ơn, tài khoản khách và email."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:148
+#: app/src/Shop/Support/LixShopSettings.php:167
 msgid "Compact 2 (mặc định)"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:149
+#: app/src/Shop/Support/LixShopSettings.php:168
 msgid "Compact"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:150
+#: app/src/Shop/Support/LixShopSettings.php:169
 msgid "Chỉ mã QR"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:151
+#: app/src/Shop/Support/LixShopSettings.php:170
 msgid "Bản in"
 msgstr ""
 
