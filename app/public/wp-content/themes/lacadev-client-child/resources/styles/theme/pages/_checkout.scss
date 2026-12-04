@@ -551,3 +551,13 @@ body.admin-bar .checkout-layout {
         @include resFont(rem(14), rem(15));
     }
 }
+
+.lix-vn-field {
+    &--hidden {
+        display: none;
+    }
+
+    select {
+        width: 100%;
+    }
+}

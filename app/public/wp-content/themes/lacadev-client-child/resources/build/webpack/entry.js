@@ -26,8 +26,11 @@ module.exports = {
     utils.srcStylesPath('child.scss'),
     path.join(childSrc, 'theme/index.js'),
   ],
-  // Child theme admin overrides (nhãn trạng thái đơn hàng WooCommerce, ...)
-  'admin-child': utils.srcStylesPath('admin-child.scss'),
+  // Child theme admin overrides (nhãn trạng thái đơn hàng WooCommerce, metabox vận chuyển...)
+  'admin-child': [
+    utils.srcStylesPath('admin-child.scss'),
+    path.join(childSrc, 'admin/shipping-metabox.js'),
+  ],
   // Laca SEO Admin Bundle (Phase 0 & 1)
   'laca-seo': [
     path.join(parentSrc, 'admin/laca-seo/index.js'),

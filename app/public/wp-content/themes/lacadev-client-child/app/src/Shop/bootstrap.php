@@ -7,6 +7,9 @@
  * Tất cả class sử dụng tên global với tiền tố `Lix` (cùng quy ước với
  * `CartAjaxHandler`, `NewsletterMailer` của child theme).
  *
+ * Thứ tự nạp: Support → Order → Checkout → Payment → Shipping core →
+ * Carrier → Method → Service → Admin → Webhook → Email.
+ *
  * @package LacaDevClientChild
  */
 
@@ -20,15 +23,42 @@ if (!class_exists('WooCommerce')) {
 
 $lix_shop_dir = __DIR__ . DIRECTORY_SEPARATOR;
 
+// Support
 require_once $lix_shop_dir . 'Support/LixShopSettings.php';
+require_once $lix_shop_dir . 'Support/LixOrderLock.php';
+
+// Order
 require_once $lix_shop_dir . 'Order/LixOrderLocale.php';
 require_once $lix_shop_dir . 'Order/LixOrderStatuses.php';
+require_once $lix_shop_dir . 'Order/LixUnpaidCanceller.php';
+
+// Checkout & Payment
 require_once $lix_shop_dir . 'Checkout/LixPaypalFee.php';
 require_once $lix_shop_dir . 'Checkout/LixPaypalUsd.php';
 require_once $lix_shop_dir . 'Payment/LixBankTransfer.php';
 require_once $lix_shop_dir . 'Payment/LixSepayWebhook.php';
-require_once $lix_shop_dir . 'Order/LixUnpaidCanceller.php';
 
+// Shipping Core & DTOs
+require_once $lix_shop_dir . 'Shipping/LixHttp.php';
+require_once $lix_shop_dir . 'Shipping/DTO/LixPackage.php';
+require_once $lix_shop_dir . 'Shipping/DTO/LixRate.php';
+require_once $lix_shop_dir . 'Shipping/DTO/LixShipment.php';
+require_once $lix_shop_dir . 'Shipping/DTO/LixTrackingEvent.php';
+require_once $lix_shop_dir . 'Shipping/Contracts/LixCarrier.php';
+require_once $lix_shop_dir . 'Shipping/LixCarrierRegistry.php';
+require_once $lix_shop_dir . 'Shipping/LixPackageBuilder.php';
+
+// Carriers
+require_once $lix_shop_dir . 'Shipping/Carriers/LixGhnAddress.php';
+require_once $lix_shop_dir . 'Shipping/Carriers/LixGhnCarrier.php';
+
+// Checkout VN Address, Service, Admin Metabox, Webhook
+require_once $lix_shop_dir . 'Shipping/LixVnAddressFields.php';
+require_once $lix_shop_dir . 'Shipping/LixShipmentService.php';
+require_once $lix_shop_dir . 'Shipping/Admin/LixShippingMetaBox.php';
+require_once $lix_shop_dir . 'Shipping/LixShippingWebhook.php';
+
+// Khởi tạo các module chính.
 new LixShopSettings();
 new LixOrderLocale();
 new LixOrderStatuses();
@@ -37,3 +67,32 @@ new LixPaypalUsd();
 new LixBankTransfer();
 new LixSepayWebhook();
 new LixUnpaidCanceller();
+new LixVnAddressFields();
+new LixShipmentService();
+new LixShippingMetaBox();
+new LixShippingWebhook();
+
+// Đăng ký phương thức vận chuyển GHN khi WooCommerce khởi tạo shipping.
+add_filter('woocommerce_shipping_methods', static function (array $methods) use ($lix_shop_dir): array {
+    require_once $lix_shop_dir . 'Shipping/Methods/LixGhnShippingMethod.php';
+    $methods[LixGhnShippingMethod::METHOD_ID] = 'LixGhnShippingMethod';
+
+    return $methods;
+});
+
+// Đăng ký email khách "Đơn hàng đã được gửi đi" và action trigger đi kèm.
+add_filter('woocommerce_email_actions', static function (array $actions): array {
+    $action = 'woocommerce_order_status_' . LixOrderStatuses::SLUG_SHIPPED;
+    if (!in_array($action, $actions, true)) {
+        $actions[] = $action;
+    }
+
+    return $actions;
+});
+
+add_filter('woocommerce_email_classes', static function (array $emails) use ($lix_shop_dir): array {
+    require_once $lix_shop_dir . 'Shipping/Emails/LixEmailShipped.php';
+    $emails['LixEmailShipped'] = new LixEmailShipped();
+
+    return $emails;
+});

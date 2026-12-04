@@ -1,0 +1,176 @@
+<?php
+
+/**
+ * Email WooCommerce gửi khách hàng: "Đơn hàng đã được gửi đi".
+ *
+ * - Tự động kích hoạt khi đơn chuyển sang `lix-shipped` (`woocommerce_order_status_lix-shipped_notification`)
+ *   hoặc khi `LixShipmentService::triggerShippedEmail()` gọi trực tiếp lúc thêm vận đơn mới cho đơn đã `lix-shipped`.
+ * - Chống gửi trùng cùng 1 mã vận đơn qua meta `_lix_shipped_emailed`.
+ * - Hỗ trợ đa ngôn ngữ theo `_lix_locale` (thông qua `LixOrderLocale` + `get_default_subject/heading()` động).
+ *
+ * @package LacaDevClientChild
+ */
+
+if (!defined('ABSPATH')) {
+    exit;
+}
+
+if (!class_exists('WC_Email')) {
+    return;
+}
+
+class LixEmailShipped extends WC_Email
+{
+    /**
+     * Danh sách vận đơn mới chưa gửi email trong lần trigger hiện tại.
+     *
+     * @var LixShipment[]
+     */
+    public array $shipments_to_send = [];
+
+    public function __construct()
+    {
+        $this->id = 'lix_customer_shipped';
+        $this->customer_email = true;
+        $this->title = __('Đơn hàng đã được gửi đi', 'laca');
+        $this->description = __('Email thông báo khách hàng khi đơn hàng đã có mã vận đơn và bắt đầu giao.', 'laca');
+
+        $this->template_base = trailingslashit(CHILD_THEME_DIR) . 'woocommerce/';
+        $this->template_html = 'emails/lix-customer-shipped.php';
+        $this->template_plain = 'emails/plain/lix-customer-shipped.php';
+
+        $this->placeholders = [
+            '{order_date}'   => '',
+            '{order_number}' => '',
+        ];
+
+        add_action(
+            'woocommerce_order_status_' . LixOrderStatuses::SLUG_SHIPPED . '_notification',
+            [$this, 'trigger'],
+            10,
+            2
+        );
+
+        parent::__construct();
+    }
+
+    /**
+     * Tiêu đề mặc định (gọi động sau `setup_locale()` để dịch đúng theo `_lix_locale`).
+     */
+    public function get_default_subject(): string
+    {
+        return __('Đơn hàng #{order_number} đã được gửi đi', 'laca');
+    }
+
+    /**
+     * Heading mặc định (gọi động sau `setup_locale()` để dịch đúng theo `_lix_locale`).
+     */
+    public function get_default_heading(): string
+    {
+        return __('Đơn hàng của bạn đang trên đường giao', 'laca');
+    }
+
+    /**
+     * Gửi email khi có ít nhất 1 vận đơn hiệu lực chưa từng gửi thông báo cho khách.
+     *
+     * @param int            $order_id
+     * @param WC_Order|false $order
+     */
+    public function trigger($order_id, $order = false): void
+    {
+        $this->setup_locale();
+
+        if ($order_id && !$order instanceof WC_Order) {
+            $order = wc_get_order($order_id);
+        }
+
+        if (!$order instanceof WC_Order) {
+            $this->restore_locale();
+            return;
+        }
+
+        $active = LixShipmentService::getActiveShipments($order);
+        if (empty($active)) {
+            $this->restore_locale();
+            return;
+        }
+
+        $emailed = $order->get_meta(LixShipmentService::META_SHIPPED_EMAILED);
+        if (!is_array($emailed)) {
+            $emailed = [];
+        }
+
+        $unsent = [];
+        foreach ($active as $shipment) {
+            if ($shipment->tracking_no !== '' && !in_array($shipment->tracking_no, $emailed, true)) {
+                $unsent[] = $shipment;
+            }
+        }
+
+        if (empty($unsent)) {
+            $this->restore_locale();
+            return;
+        }
+
+        $this->object = $order;
+        $this->recipient = $order->get_billing_email();
+        $this->shipments_to_send = $unsent;
+        $this->placeholders['{order_date}'] = wc_format_datetime($order->get_date_created());
+        $this->placeholders['{order_number}'] = $order->get_order_number();
+
+        if ($this->is_enabled() && $this->get_recipient()) {
+            foreach ($unsent as $shipment) {
+                $emailed[] = $shipment->tracking_no;
+            }
+            $order->update_meta_data(LixShipmentService::META_SHIPPED_EMAILED, array_values(array_unique($emailed)));
+            $order->save();
+
+            $this->send(
+                $this->get_recipient(),
+                $this->get_subject(),
+                $this->get_content(),
+                $this->get_headers(),
+                $this->get_attachments()
+            );
+        }
+
+        $this->shipments_to_send = [];
+        $this->restore_locale();
+    }
+
+    public function get_content_html(): string
+    {
+        return wc_get_template_html(
+            $this->template_html,
+            [
+                'order'              => $this->object,
+                'shipments'          => !empty($this->shipments_to_send) ? $this->shipments_to_send : ($this->object instanceof WC_Order ? LixShipmentService::getActiveShipments($this->object) : []),
+                'email_heading'      => $this->get_heading(),
+                'additional_content' => $this->get_additional_content(),
+                'sent_to_admin'      => false,
+                'plain_text'         => false,
+                'email'              => $this,
+            ],
+            '',
+            $this->template_base
+        );
+    }
+
+    public function get_content_plain(): string
+    {
+        return wc_get_template_html(
+            $this->template_plain,
+            [
+                'order'              => $this->object,
+                'shipments'          => !empty($this->shipments_to_send) ? $this->shipments_to_send : ($this->object instanceof WC_Order ? LixShipmentService::getActiveShipments($this->object) : []),
+                'email_heading'      => $this->get_heading(),
+                'additional_content' => $this->get_additional_content(),
+                'sent_to_admin'      => false,
+                'plain_text'         => true,
+                'email'              => $this,
+            ],
+            '',
+            $this->template_base
+        );
+    }
+}

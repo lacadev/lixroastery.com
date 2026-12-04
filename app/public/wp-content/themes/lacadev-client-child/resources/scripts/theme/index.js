@@ -16,6 +16,7 @@ import './components/hero-effects.js';
 import './components/hero-media.js';
 import './components/image-card-carousel.js';
 import './components/bank-transfer-copy.js';
+import './components/vn-address.js';
 import { initMobileMenu } from './components/mobile-menu.js';
 import { initSearchPopup } from './components/search-popup.js';
 import { initCartPopup } from './components/cart-popup.js';

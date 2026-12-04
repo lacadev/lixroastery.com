@@ -5,13 +5,197 @@
 
 // Nhãn trạng thái đơn hàng tuỳ biến (đơn sắc xám/đen, không dùng màu xanh).
 .order-status.status-lix-packing {
-    background: var(--laca-bg-muted);
-    color: var(--laca-fg);
-    border: 1px solid var(--laca-border-emphasized);
+	background: var(--laca-bg-muted);
+	color: var(--laca-fg);
+	border: 1px solid var(--laca-border-emphasized);
 }
 
 .order-status.status-lix-shipped {
-    background: var(--laca-chrome-bg);
-    color: var(--laca-chrome-fg-active);
-    border: 1px solid var(--laca-chrome-bg);
+	background: var(--laca-chrome-bg);
+	color: var(--laca-chrome-fg-active);
+	border: 1px solid var(--laca-chrome-bg);
+}
+
+// Metabox "Vận chuyển" trên trang sửa đơn hàng (đơn sắc theo Chakra tokens).
+.lix-ship-box {
+	display: flex;
+	flex-direction: column;
+	gap: var(--laca-space-4);
+	color: var(--laca-fg);
+
+	&.is-busy {
+		opacity: 0.65;
+		pointer-events: none;
+	}
+}
+
+.lix-ship-notice {
+	padding: var(--laca-space-2) var(--laca-space-3);
+	border: 1px solid var(--laca-border-emphasized);
+	border-radius: var(--laca-radius-l2);
+	background: var(--laca-bg-muted);
+	color: var(--laca-fg);
+	font-size: var(--laca-font-size-xs);
+
+	&--error {
+		border-color: var(--laca-danger-border);
+		background: var(--laca-danger-bg);
+		color: var(--laca-danger);
+	}
+
+	&--success {
+		border-color: var(--laca-border-emphasized);
+		background: var(--laca-bg-subtle);
+		color: var(--laca-fg);
+	}
+}
+
+.lix-ship-section {
+	display: flex;
+	flex-direction: column;
+	gap: var(--laca-space-2);
+
+	&__title {
+		margin: 0;
+		font-size: var(--laca-font-size-sm);
+		font-weight: 600;
+		color: var(--laca-fg);
+	}
+}
+
+.lix-ship-meta-line {
+	margin: 0;
+	font-size: var(--laca-font-size-xs);
+	color: var(--laca-fg-muted);
+
+	&__label {
+		font-weight: 600;
+		color: var(--laca-fg);
+		margin-right: var(--laca-space-1);
+	}
+}
+
+.lix-ship-empty {
+	margin: 0;
+	color: var(--laca-fg-subtle);
+	font-size: var(--laca-font-size-xs);
+}
+
+.lix-ship-dims {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--laca-space-3);
+
+	&__field {
+		display: flex;
+		flex-direction: column;
+		gap: var(--laca-space-1);
+
+		label {
+			font-size: var(--laca-font-size-xs);
+			color: var(--laca-fg-muted);
+		}
+	}
+}
+
+.lix-ship-table {
+	&__row--cancelled {
+		opacity: 0.6;
+	}
+}
+
+.lix-ship-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--laca-space-1);
+}
+
+.lix-ship-badge {
+	display: inline-block;
+	padding: 2px var(--laca-space-2);
+	border-radius: var(--laca-radius-l2);
+	border: 1px solid var(--laca-border-emphasized);
+	background: var(--laca-bg-muted);
+	color: var(--laca-fg);
+	font-size: var(--laca-font-size-xs);
+	line-height: 1.4;
+
+	&--active {
+		background: var(--laca-chrome-bg);
+		border-color: var(--laca-chrome-bg);
+		color: var(--laca-chrome-fg-active);
+	}
+
+	&--muted {
+		background: var(--laca-bg-subtle);
+		border-color: var(--laca-border);
+		color: var(--laca-fg-subtle);
+	}
+}
+
+.lix-ship-timeline {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	border-top: 1px solid var(--laca-border);
+
+	&__item {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--laca-space-2);
+		padding: var(--laca-space-2) 0;
+		border-bottom: 1px solid var(--laca-border);
+		font-size: var(--laca-font-size-xs);
+	}
+
+	&__time {
+		color: var(--laca-fg-subtle);
+		min-width: 112px;
+	}
+
+	&__status {
+		font-weight: 600;
+		color: var(--laca-fg);
+	}
+
+	&__desc {
+		color: var(--laca-fg-muted);
+	}
+}
+
+.lix-ship-forms {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: var(--laca-space-4);
+
+	@media (max-width: 782px) {
+		grid-template-columns: 1fr;
+	}
+}
+
+.lix-ship-panel {
+	display: flex;
+	flex-direction: column;
+	gap: var(--laca-space-2);
+	padding: var(--laca-space-3);
+	border: 1px solid var(--laca-border);
+	border-radius: var(--laca-radius-l2);
+	background: var(--laca-bg-subtle);
+}
+
+.lix-ship-form-row {
+	display: flex;
+	flex-direction: column;
+	gap: var(--laca-space-1);
+
+	label {
+		font-size: var(--laca-font-size-xs);
+		font-weight: 500;
+		color: var(--laca-fg);
+	}
+}
+
+.lix-ship-select {
+	width: 100%;
+	max-width: 100%;
 }
