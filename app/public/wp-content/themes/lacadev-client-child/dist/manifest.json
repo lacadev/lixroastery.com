@@ -10,6 +10,8 @@
   "editor-quote.js": "editor-quote.js",
   "child.css": "styles/child.css",
   "child.js": "child.js",
+  "admin-child.css": "styles/admin-child.css",
+  "admin-child.js": "admin-child.js",
   "laca-seo.css": "styles/laca-seo.css",
   "laca-seo.js": "laca-seo.js",
   "laca-seo-editor.css": "styles/laca-seo-editor.css",
