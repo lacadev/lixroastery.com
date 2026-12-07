@@ -24,6 +24,11 @@ interface LixCarrier
     public function supportsPolling(): bool;
 
     /**
+     * Hãng có hỗ trợ nhận webhook đẩy trạng thái hành trình hay không.
+     */
+    public function supportsWebhook(): bool;
+
+    /**
      * Xác thực request webhook gửi về từ hãng (dùng `hash_equals` với secret của hãng).
      */
     public function authorizeWebhook(WP_REST_Request $request): bool;

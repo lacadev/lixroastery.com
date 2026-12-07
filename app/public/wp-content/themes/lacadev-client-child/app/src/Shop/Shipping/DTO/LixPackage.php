@@ -1,7 +1,7 @@
 <?php
 
 /**
- * DTO gói hàng chuẩn hoá dùng cho báo giá và tạo vận đơn.
+ * DTO gói hàng chuẩn hoá dùng cho báo giá và tạo vận đơn (nội địa VN & quốc tế).
  *
  * @package LacaDevClientChild
  */
@@ -24,12 +24,23 @@ final class LixPackage
     public ?int $to_district_id;
     public string $to_ward_code;
     /**
-     * @var array<int, array{name: string, qty: int, weight_g: int}>
+     * @var array<int, array<string, mixed>>
      */
     public array $items;
 
+    // Các trường mở rộng cho vận chuyển quốc tế (mặc định giữ tương thích 100% với nội địa VN).
+    public string $to_country;
+    public string $to_postcode;
+    public string $to_city;
+    public string $to_state;
+    public string $to_address_2;
+    public string $to_company;
+    public string $to_email;
+    public string $currency;
+
     /**
-     * @param array<int, array{name: string, qty: int, weight_g: int}> $items
+     * @param array<int, array<string, mixed>> $items
+     * @param array<string, mixed>             $intl  Optional keys: to_country, to_postcode, to_city, to_state, to_address_2, to_company, to_email, currency.
      */
     public function __construct(
         int $weight_g,
@@ -43,7 +54,8 @@ final class LixPackage
         int $to_province_id,
         ?int $to_district_id,
         string $to_ward_code,
-        array $items = []
+        array $items = [],
+        array $intl = []
     ) {
         $this->weight_g = max(1, $weight_g);
         $this->length_cm = max(1, $length_cm);
@@ -57,5 +69,26 @@ final class LixPackage
         $this->to_district_id = $to_district_id !== null && $to_district_id > 0 ? $to_district_id : null;
         $this->to_ward_code = $to_ward_code;
         $this->items = $items;
+
+        $country = strtoupper(sanitize_text_field((string) ($intl['to_country'] ?? 'VN')));
+        $this->to_country = $country !== '' ? $country : 'VN';
+        $this->to_postcode = sanitize_text_field((string) ($intl['to_postcode'] ?? ''));
+        $this->to_city = sanitize_text_field((string) ($intl['to_city'] ?? ''));
+        $this->to_state = sanitize_text_field((string) ($intl['to_state'] ?? ''));
+        $this->to_address_2 = sanitize_text_field((string) ($intl['to_address_2'] ?? ''));
+        $this->to_company = sanitize_text_field((string) ($intl['to_company'] ?? ''));
+        $this->to_email = sanitize_email((string) ($intl['to_email'] ?? ''));
+
+        $default_cur = function_exists('get_woocommerce_currency') ? (string) get_woocommerce_currency() : 'VND';
+        $cur = strtoupper(sanitize_text_field((string) ($intl['currency'] ?? $default_cur)));
+        $this->currency = $cur !== '' ? $cur : 'VND';
+    }
+
+    /**
+     * Gói hàng giao quốc tế khi mã quốc gia người nhận khác `VN`.
+     */
+    public function is_international(): bool
+    {
+        return $this->to_country !== 'VN';
     }
 }

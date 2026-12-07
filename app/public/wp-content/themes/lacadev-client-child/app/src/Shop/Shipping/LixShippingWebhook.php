@@ -38,14 +38,14 @@ class LixShippingWebhook
     }
 
     /**
-     * Whitelist route webhook `/lix/v1/webhook/{id}` cho mọi carrier API đã đăng ký.
+     * Whitelist route webhook `/lix/v1/webhook/{id}` chỉ cho carrier API có `supportsWebhook() === true`.
      *
      * @param string[] $routes
      * @return string[]
      */
     public function allowPublicRoutes(array $routes): array
     {
-        foreach (array_keys(LixCarrierRegistry::apiCarriers()) as $carrier_id) {
+        foreach (array_keys($this->webhookCarriers()) as $carrier_id) {
             $routes[] = '/' . self::REST_NAMESPACE . '/webhook/' . $carrier_id;
         }
 
@@ -54,11 +54,11 @@ class LixShippingWebhook
 
     /**
      * Đăng ký REST endpoint `POST /lix/v1/webhook/(?P<carrier>...)` chỉ khớp
-     * các hãng vận chuyển API đã đăng ký (tránh trùng route `/webhook/sepay`).
+     * các hãng vận chuyển API hỗ trợ webhook (tránh trùng route `/webhook/sepay` và bỏ qua hãng chỉ poll như DHL).
      */
     public function registerRoute(): void
     {
-        $carrier_ids = array_keys(LixCarrierRegistry::apiCarriers());
+        $carrier_ids = array_keys($this->webhookCarriers());
         if (empty($carrier_ids)) {
             return;
         }
@@ -77,7 +77,7 @@ class LixShippingWebhook
     }
 
     /**
-     * Xác thực request webhook qua carrier tương ứng (401 nếu không tồn tại, chưa ready hoặc sai secret).
+     * Xác thực request webhook qua carrier tương ứng (401 nếu không tồn tại, không hỗ trợ webhook, chưa ready hoặc sai secret).
      *
      * @param WP_REST_Request $request
      * @return bool|WP_Error
@@ -86,7 +86,7 @@ class LixShippingWebhook
     {
         $carrier_id = sanitize_key((string) $request->get_param('carrier'));
         $carrier = LixCarrierRegistry::getApiCarrier($carrier_id);
-        if (!$carrier instanceof LixCarrier || !$carrier->isReady()) {
+        if (!$carrier instanceof LixCarrier || !$carrier->supportsWebhook() || !$carrier->isReady()) {
             $this->logWarning(sprintf('Shipping webhook rejected: carrier "%s" not found or not ready.', $carrier_id));
             return new WP_Error(
                 'lix_ship_webhook_unsupported',
@@ -393,6 +393,19 @@ class LixShippingWebhook
         }
 
         return false;
+    }
+
+    /**
+     * Danh sách carrier API hỗ trợ nhận webhook đẩy trạng thái.
+     *
+     * @return array<string, LixCarrier>
+     */
+    private function webhookCarriers(): array
+    {
+        return array_filter(
+            LixCarrierRegistry::apiCarriers(),
+            static fn (LixCarrier $c): bool => $c->supportsWebhook()
+        );
     }
 
     /**

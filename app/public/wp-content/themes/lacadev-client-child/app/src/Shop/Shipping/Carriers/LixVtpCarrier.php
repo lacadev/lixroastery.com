@@ -83,6 +83,11 @@ class LixVtpCarrier implements LixCarrier
         return false;
     }
 
+    public function supportsWebhook(): bool
+    {
+        return true;
+    }
+
     /**
      * Chấp nhận secret khớp qua query `?token=` HOẶC trường `TOKEN` trong JSON body (so `hash_equals`).
      */

@@ -28,6 +28,8 @@ class LixShopSettings
         add_filter('woocommerce_admin_settings_sanitize_option_lix_vtp_token', [$this, 'sanitizeVtpToken'], 10, 3);
         add_filter('woocommerce_admin_settings_sanitize_option_lix_vtp_password', [$this, 'sanitizeVtpPassword'], 10, 3);
         add_filter('woocommerce_admin_settings_sanitize_option_lix_vtp_services', [$this, 'sanitizeVtpServices'], 10, 3);
+        add_filter('woocommerce_admin_settings_sanitize_option_lix_dhl_api_secret', [$this, 'sanitizeDhlApiSecret'], 10, 3);
+        add_filter('woocommerce_admin_settings_sanitize_option_lix_dhl_products', [$this, 'sanitizeDhlProducts'], 10, 3);
     }
 
     /**
@@ -43,11 +45,275 @@ class LixShopSettings
             || strpos($key, 'lix_ship_') === 0
             || strpos($key, 'lix_ghn_') === 0
             || strpos($key, 'lix_vtp_') === 0
-            || strpos($key, 'lix_viettelpost_') === 0;
+            || strpos($key, 'lix_viettelpost_') === 0
+            || strpos($key, 'lix_dhl_') === 0;
         $option_name = $has_prefix ? $key : 'lix_shop_' . $key;
         $value = get_option($option_name, false);
 
         return $value === false ? $default : $value;
+    }
+
+    /**
+     * Thông tin người gửi quốc tế (tiếng Anh không dấu, quốc gia cố định VN).
+     *
+     * @return array{
+     *     company: string,
+     *     contact: string,
+     *     phone: string,
+     *     email: string,
+     *     address_1: string,
+     *     address_2: string,
+     *     city: string,
+     *     postcode: string,
+     *     state: string,
+     *     country: string,
+     *     tax_id: string
+     * }
+     */
+    public static function intlShipper(): array
+    {
+        return [
+            'company'   => trim(sanitize_text_field((string) self::get('lix_ship_intl_company', ''))),
+            'contact'   => trim(sanitize_text_field((string) self::get('lix_ship_intl_contact', ''))),
+            'phone'     => trim(sanitize_text_field((string) self::get('lix_ship_intl_phone', ''))),
+            'email'     => sanitize_email((string) self::get('lix_ship_intl_email', '')),
+            'address_1' => trim(sanitize_text_field((string) self::get('lix_ship_intl_address_1', ''))),
+            'address_2' => trim(sanitize_text_field((string) self::get('lix_ship_intl_address_2', ''))),
+            'city'      => trim(sanitize_text_field((string) self::get('lix_ship_intl_city', ''))),
+            'postcode'  => trim(sanitize_text_field((string) self::get('lix_ship_intl_postcode', ''))),
+            'state'     => trim(sanitize_text_field((string) self::get('lix_ship_intl_state', ''))),
+            'country'   => 'VN',
+            'tax_id'    => trim(sanitize_text_field((string) self::get('lix_ship_intl_tax_id', ''))),
+        ];
+    }
+
+    /**
+     * Điều kiện giao hàng Incoterm quốc tế (`DAP` mặc định hoặc `DDP`).
+     */
+    public static function intlIncoterm(): string
+    {
+        $val = strtoupper(trim((string) self::get('lix_ship_intl_incoterm', 'DAP')));
+
+        return $val === 'DDP' ? 'DDP' : 'DAP';
+    }
+
+    /**
+     * Phần trăm phụ phí cước quốc tế (mặc định 10%, giới hạn 0–100%).
+     */
+    public static function intlSurchargePct(): float
+    {
+        $raw = self::get('lix_ship_intl_surcharge_pct', 10);
+        if ($raw === '' || $raw === null) {
+            return 0.0;
+        }
+
+        return max(0.0, min(100.0, (float) $raw));
+    }
+
+    /**
+     * Danh sách mã quốc gia ISO2 bị chặn giao hàng quốc tế (in hoa).
+     *
+     * @return string[]
+     */
+    public static function intlBlockedCountries(): array
+    {
+        $raw = self::get('lix_ship_intl_blocked_countries', []);
+        if (is_string($raw)) {
+            $raw = $raw !== '' ? explode(',', $raw) : [];
+        }
+        if (!is_array($raw)) {
+            return [];
+        }
+
+        $codes = [];
+        foreach ($raw as $code) {
+            $clean = strtoupper(trim((string) $code));
+            if (preg_match('/^[A-Z]{2}$/', $clean) === 1) {
+                $codes[] = $clean;
+            }
+        }
+
+        return array_values(array_unique($codes));
+    }
+
+    /**
+     * Kiểm tra đã bật tích hợp DHL Express chưa.
+     */
+    public static function isDhlEnabled(): bool
+    {
+        return self::get('lix_dhl_enabled', 'no') === 'yes';
+    }
+
+    /**
+     * Kiểm tra DHL Express đang ở chế độ sandbox (mặc định có).
+     */
+    public static function isDhlSandbox(): bool
+    {
+        return self::get('lix_dhl_sandbox', 'yes') === 'yes';
+    }
+
+    /**
+     * Kiểm tra hằng số `LIX_DHL_API_KEY` có được khai báo hợp lệ trong wp-config.php không.
+     */
+    public static function hasDhlApiKeyConstant(): bool
+    {
+        return defined('LIX_DHL_API_KEY')
+            && is_string(constant('LIX_DHL_API_KEY'))
+            && trim((string) constant('LIX_DHL_API_KEY')) !== '';
+    }
+
+    /**
+     * Lấy DHL Express API Key (ưu tiên hằng số `LIX_DHL_API_KEY`).
+     */
+    public static function dhlApiKey(): string
+    {
+        if (self::hasDhlApiKeyConstant()) {
+            return trim((string) constant('LIX_DHL_API_KEY'));
+        }
+
+        return trim((string) self::get('lix_dhl_api_key', ''));
+    }
+
+    /**
+     * Kiểm tra hằng số `LIX_DHL_API_SECRET` có được khai báo hợp lệ trong wp-config.php không.
+     */
+    public static function hasDhlApiSecretConstant(): bool
+    {
+        return defined('LIX_DHL_API_SECRET')
+            && is_string(constant('LIX_DHL_API_SECRET'))
+            && trim((string) constant('LIX_DHL_API_SECRET')) !== '';
+    }
+
+    /**
+     * Lấy DHL Express API Secret (ưu tiên hằng số `LIX_DHL_API_SECRET`).
+     */
+    public static function dhlApiSecret(): string
+    {
+        if (self::hasDhlApiSecretConstant()) {
+            return trim((string) constant('LIX_DHL_API_SECRET'));
+        }
+
+        return trim((string) self::get('lix_dhl_api_secret', ''));
+    }
+
+    /**
+     * Lấy số tài khoản shipper DHL Express (9 chữ số).
+     */
+    public static function dhlAccountNumber(): string
+    {
+        return trim(sanitize_text_field((string) self::get('lix_dhl_account_number', '')));
+    }
+
+    /**
+     * URL API gốc MyDHL API theo chế độ sandbox/live.
+     */
+    public static function dhlBaseUrl(): string
+    {
+        return self::isDhlSandbox()
+            ? 'https://express.api.dhl.com/mydhlapi/test/'
+            : 'https://express.api.dhl.com/mydhlapi/';
+    }
+
+    /**
+     * Danh sách mã sản phẩm DHL Express cho phép (VD: `['P']`; rỗng = hiển thị tất cả).
+     *
+     * @return string[]
+     */
+    public static function dhlAllowedProducts(): array
+    {
+        $raw = (string) self::get('lix_dhl_products', '');
+        if (trim($raw) === '') {
+            return [];
+        }
+
+        $codes = [];
+        foreach (explode(',', $raw) as $part) {
+            $clean = (string) preg_replace('/[^A-Z0-9]/', '', strtoupper(trim($part)));
+            if ($clean !== '') {
+                $codes[] = $clean;
+            }
+        }
+
+        return array_values(array_unique($codes));
+    }
+
+    /**
+     * Có yêu cầu DHL tự sinh hoá đơn thương mại (commercial invoice PDF) khi tạo vận đơn không.
+     */
+    public static function isDhlInvoiceEnabled(): bool
+    {
+        return self::get('lix_dhl_invoice', 'yes') === 'yes';
+    }
+
+    /**
+     * DHL Express sẵn sàng khi đã bật, có API key + secret + số tài khoản, đủ thông tin người gửi quốc tế
+     * và có tỷ giá VND/USD > 0 (khi cửa hàng dùng VND).
+     */
+    public static function isDhlReady(): bool
+    {
+        if (
+            !self::isDhlEnabled()
+            || self::dhlApiKey() === ''
+            || self::dhlApiSecret() === ''
+            || self::dhlAccountNumber() === ''
+        ) {
+            return false;
+        }
+
+        $shipper = self::intlShipper();
+        foreach (['company', 'phone', 'address_1', 'city', 'postcode'] as $req_key) {
+            if ($shipper[$req_key] === '') {
+                return false;
+            }
+        }
+
+        if (class_exists('LixMoney') && LixMoney::storeCurrency() === 'VND' && LixMoney::usdVndRate() <= 0) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Giữ nguyên DHL API Secret cũ khi admin lưu trang cài đặt mà để trống ô password.
+     *
+     * @param mixed                $value
+     * @param array<string, mixed> $option
+     * @param mixed                $raw_value
+     */
+    public function sanitizeDhlApiSecret($value, $option, $raw_value): string
+    {
+        if (self::hasDhlApiSecretConstant()) {
+            return (string) get_option('lix_dhl_api_secret', '');
+        }
+
+        $trimmed = trim((string) $raw_value);
+        if ($trimmed === '') {
+            return (string) get_option('lix_dhl_api_secret', '');
+        }
+
+        return $trimmed;
+    }
+
+    /**
+     * Chuẩn hoá danh sách mã sản phẩm DHL: in hoa, chỉ `[A-Z0-9]`, bỏ trùng.
+     *
+     * @param mixed                $value
+     * @param array<string, mixed> $option
+     * @param mixed                $raw_value
+     */
+    public function sanitizeDhlProducts($value, $option, $raw_value): string
+    {
+        $parts = explode(',', (string) $raw_value);
+        $clean = [];
+        foreach ($parts as $part) {
+            $code = (string) preg_replace('/[^A-Z0-9]/', '', strtoupper(trim($part)));
+            if ($code !== '') {
+                $clean[] = $code;
+            }
+        }
+
+        return implode(',', array_values(array_unique($clean)));
     }
 
     /**
@@ -633,6 +899,8 @@ class LixShopSettings
             ...$this->shippingWarehouseSettings(),
             ...$this->ghnSettings(),
             ...$this->vtpSettings(),
+            ...$this->intlShippingSettings(),
+            ...$this->dhlSettings(),
         ];
     }
 
@@ -917,6 +1185,274 @@ class LixShopSettings
             [
                 'type' => 'sectionend',
                 'id'   => 'lix_vtp_section_end',
+            ],
+        ];
+    }
+
+    /**
+     * Nhóm cài đặt "Vận chuyển quốc tế – người gửi & hải quan".
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function intlShippingSettings(): array
+    {
+        return [
+            [
+                'title' => __('Vận chuyển quốc tế – người gửi & hải quan', 'laca'),
+                'type'  => 'title',
+                'desc'  => __('Nhập thông tin người gửi bằng tiếng Anh không dấu để in lên nhãn và hoá đơn thương mại (quốc gia xuất khẩu cố định là VN). Tỷ giá quy đổi dùng chung ô "Tỷ giá VND/USD" ở nhóm trên — nếu để trống tỷ giá sẽ không thể báo giá quốc tế.', 'laca'),
+                'id'    => 'lix_ship_intl_section_title',
+            ],
+            [
+                'title'       => __('Tên công ty gửi hàng (EN)', 'laca'),
+                'id'          => 'lix_ship_intl_company',
+                'type'        => 'text',
+                'default'     => '',
+                'placeholder' => 'Lix Coffee Roastery',
+                'css'         => 'min-width: 300px;',
+            ],
+            [
+                'title'       => __('Người liên hệ (EN)', 'laca'),
+                'id'          => 'lix_ship_intl_contact',
+                'type'        => 'text',
+                'default'     => '',
+                'placeholder' => 'Nguyen Van A',
+                'css'         => 'min-width: 260px;',
+            ],
+            [
+                'title'       => __('Số điện thoại quốc tế', 'laca'),
+                'desc'        => __('Gồm mã vùng quốc tế, ví dụ: +84901234567.', 'laca'),
+                'id'          => 'lix_ship_intl_phone',
+                'type'        => 'text',
+                'default'     => '',
+                'placeholder' => '+84901234567',
+                'css'         => 'width: 220px;',
+            ],
+            [
+                'title'   => __('Email người gửi', 'laca'),
+                'id'      => 'lix_ship_intl_email',
+                'type'    => 'email',
+                'default' => '',
+                'css'     => 'min-width: 280px;',
+            ],
+            [
+                'title'       => __('Địa chỉ dòng 1 (EN)', 'laca'),
+                'id'          => 'lix_ship_intl_address_1',
+                'type'        => 'text',
+                'default'     => '',
+                'placeholder' => '123 Le Loi Street, District 1',
+                'css'         => 'min-width: 380px;',
+            ],
+            [
+                'title'   => __('Địa chỉ dòng 2 (EN, tuỳ chọn)', 'laca'),
+                'id'      => 'lix_ship_intl_address_2',
+                'type'    => 'text',
+                'default' => '',
+                'css'     => 'min-width: 380px;',
+            ],
+            [
+                'title'       => __('Thành phố (EN)', 'laca'),
+                'id'          => 'lix_ship_intl_city',
+                'type'        => 'text',
+                'default'     => '',
+                'placeholder' => 'Ho Chi Minh City',
+                'css'         => 'width: 240px;',
+            ],
+            [
+                'title'       => __('Mã bưu chính (Postcode)', 'laca'),
+                'id'          => 'lix_ship_intl_postcode',
+                'type'        => 'text',
+                'default'     => '',
+                'placeholder' => '700000',
+                'css'         => 'width: 140px;',
+            ],
+            [
+                'title'   => __('Tỉnh/Bang (EN, tuỳ chọn)', 'laca'),
+                'desc'    => __('Quốc gia xuất khẩu cố định là Việt Nam (VN).', 'laca'),
+                'id'      => 'lix_ship_intl_state',
+                'type'    => 'text',
+                'default' => '',
+                'css'     => 'width: 200px;',
+            ],
+            [
+                'title'   => __('Mã số thuế người xuất khẩu (Tax ID / VAT)', 'laca'),
+                'desc'    => __('Tuỳ chọn — in lên hoá đơn thương mại khi khai báo hải quan.', 'laca'),
+                'id'      => 'lix_ship_intl_tax_id',
+                'type'    => 'text',
+                'default' => '',
+                'css'     => 'width: 220px;',
+            ],
+            [
+                'title'   => __('Điều kiện giao hàng (Incoterm)', 'laca'),
+                'desc'    => __('DAP: người nhận trả thuế nhập khẩu tại nước đến. DDP: người gửi trả thuế nhập khẩu (DHL tính thêm dịch vụ DD).', 'laca'),
+                'id'      => 'lix_ship_intl_incoterm',
+                'type'    => 'select',
+                'default' => 'DAP',
+                'options' => [
+                    'DAP' => __('DAP – Người nhận chịu thuế nhập khẩu (mặc định)', 'laca'),
+                    'DDP' => __('DDP – Người gửi chịu thuế nhập khẩu', 'laca'),
+                ],
+            ],
+            [
+                'title'             => __('Phụ phí dự phòng cước quốc tế (%)', 'laca'),
+                'desc'              => __('Cộng thêm vào cước hãng quy đổi sang VND để dự phòng biến động tỷ giá/phụ phí nhiên liệu (0–100%).', 'laca'),
+                'id'                => 'lix_ship_intl_surcharge_pct',
+                'type'              => 'number',
+                'default'           => '10',
+                'css'               => 'width: 100px;',
+                'custom_attributes' => [
+                    'min'  => '0',
+                    'max'  => '100',
+                    'step' => '0.1',
+                ],
+            ],
+            [
+                'title'   => __('Quốc gia chặn giao hàng quốc tế', 'laca'),
+                'desc'    => __('Không hiển thị phương thức vận chuyển quốc tế cho các quốc gia được chọn.', 'laca'),
+                'id'      => 'lix_ship_intl_blocked_countries',
+                'type'    => 'multi_select_countries',
+                'default' => [],
+            ],
+            [
+                'type' => 'sectionend',
+                'id'   => 'lix_ship_intl_section_end',
+            ],
+        ];
+    }
+
+    /**
+     * Nhóm cài đặt "DHL Express".
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function dhlSettings(): array
+    {
+        return [
+            [
+                'title' => __('DHL Express (MyDHL API)', 'laca'),
+                'type'  => 'title',
+                'desc'  => __('Kết nối MyDHL API để báo giá quốc tế, tạo vận đơn kèm nhãn PDF / hoá đơn thương mại và tự động theo dõi hành trình định kỳ mỗi 6 giờ (MyDHL không có webhook đẩy).', 'laca'),
+                'id'    => 'lix_dhl_section_title',
+            ],
+            [
+                'title'   => __('Bật tích hợp DHL Express', 'laca'),
+                'desc'    => __('Kích hoạt báo giá DHL Express ở checkout quốc tế và tạo vận đơn DHL trong quản trị đơn hàng.', 'laca'),
+                'id'      => 'lix_dhl_enabled',
+                'type'    => 'checkbox',
+                'default' => 'no',
+            ],
+            [
+                'title'   => __('Chế độ Sandbox (thử nghiệm)', 'laca'),
+                'desc'    => __('Gọi môi trường thử nghiệm express.api.dhl.com/mydhlapi/test thay vì môi trường thật.', 'laca'),
+                'id'      => 'lix_dhl_sandbox',
+                'type'    => 'checkbox',
+                'default' => 'yes',
+            ],
+            $this->dhlApiKeyField(),
+            $this->dhlApiSecretField(),
+            [
+                'title'       => __('Số tài khoản DHL Express (Account Number)', 'laca'),
+                'desc'        => __('Mã tài khoản shipper 9 chữ số do DHL Express cấp.', 'laca'),
+                'id'          => 'lix_dhl_account_number',
+                'type'        => 'text',
+                'default'     => '',
+                'placeholder' => '123456789',
+                'css'         => 'width: 180px;',
+            ],
+            [
+                'title'       => __('Mã sản phẩm DHL cho phép', 'laca'),
+                'desc'        => __('Tuỳ chọn, phân cách bằng dấu phẩy (VD: P = Express Worldwide). Để trống để hiển thị tất cả gói dịch vụ DHL trả về.', 'laca'),
+                'id'          => 'lix_dhl_products',
+                'type'        => 'text',
+                'default'     => '',
+                'placeholder' => 'P',
+                'css'         => 'min-width: 240px;',
+            ],
+            [
+                'title'   => __('Sinh hoá đơn thương mại (Commercial Invoice)', 'laca'),
+                'desc'    => __('Yêu cầu DHL Express tự tạo file PDF hoá đơn thương mại kèm theo nhãn vận đơn.', 'laca'),
+                'id'      => 'lix_dhl_invoice',
+                'type'    => 'checkbox',
+                'default' => 'yes',
+            ],
+            [
+                'type' => 'sectionend',
+                'id'   => 'lix_dhl_section_end',
+            ],
+        ];
+    }
+
+    /**
+     * Trường nhập DHL API Key (ưu tiên hằng LIX_DHL_API_KEY).
+     *
+     * @return array<string, mixed>
+     */
+    private function dhlApiKeyField(): array
+    {
+        if (self::hasDhlApiKeyConstant()) {
+            return [
+                'title'             => __('DHL API Key', 'laca'),
+                'desc'              => __('Đang dùng hằng số LIX_DHL_API_KEY trong wp-config.php (ưu tiên hơn ô này).', 'laca'),
+                'id'                => 'lix_dhl_api_key',
+                'type'              => 'text',
+                'value'             => '',
+                'default'           => '',
+                'css'               => 'min-width: 320px;',
+                'custom_attributes' => [
+                    'disabled' => 'disabled',
+                ],
+            ];
+        }
+
+        return [
+            'title'   => __('DHL API Key', 'laca'),
+            'desc'    => __('API Key cấp trên DHL Developer Portal cho ứng dụng MyDHL API (hoặc khai báo hằng số LIX_DHL_API_KEY trong wp-config.php).', 'laca'),
+            'id'      => 'lix_dhl_api_key',
+            'type'    => 'text',
+            'default' => '',
+            'css'     => 'min-width: 320px;',
+        ];
+    }
+
+    /**
+     * Trường nhập DHL API Secret (KHÔNG BAO GIỜ in giá trị ra HTML; ưu tiên LIX_DHL_API_SECRET).
+     *
+     * @return array<string, mixed>
+     */
+    private function dhlApiSecretField(): array
+    {
+        if (self::hasDhlApiSecretConstant()) {
+            return [
+                'title'             => __('DHL API Secret', 'laca'),
+                'desc'              => __('Đang dùng hằng số LIX_DHL_API_SECRET trong wp-config.php (ưu tiên hơn ô này).', 'laca'),
+                'id'                => 'lix_dhl_api_secret',
+                'type'              => 'password',
+                'value'             => '',
+                'default'           => '',
+                'css'               => 'min-width: 320px;',
+                'custom_attributes' => [
+                    'disabled'     => 'disabled',
+                    'autocomplete' => 'off',
+                ],
+            ];
+        }
+
+        $has_saved = trim((string) get_option('lix_dhl_api_secret', '')) !== '';
+        $desc = $has_saved
+            ? __('Đã lưu API Secret. Để trống nếu không muốn thay đổi; có thể khai báo hằng số LIX_DHL_API_SECRET trong wp-config.php.', 'laca')
+            : __('API Secret đi kèm API Key trên DHL Developer Portal (hoặc khai báo hằng số LIX_DHL_API_SECRET trong wp-config.php).', 'laca');
+
+        return [
+            'title'             => __('DHL API Secret', 'laca'),
+            'desc'              => $desc,
+            'id'                => 'lix_dhl_api_secret',
+            'type'              => 'password',
+            'value'             => '',
+            'default'           => '',
+            'placeholder'       => $has_saved ? '••••••••' : '',
+            'css'               => 'min-width: 320px;',
+            'custom_attributes' => [
+                'autocomplete' => 'new-password',
             ],
         ];
     }

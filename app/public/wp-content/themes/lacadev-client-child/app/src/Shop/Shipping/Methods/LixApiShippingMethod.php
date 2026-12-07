@@ -1,11 +1,13 @@
 <?php
 
 /**
- * Lớp cơ sở cho mọi phương thức vận chuyển API nội địa VN (`lix_ghn`, `lix_viettelpost`, ...).
+ * Lớp cơ sở cho mọi phương thức vận chuyển API (`lix_ghn`, `lix_viettelpost`, `lix_dhl`, ...).
  *
- * - Dùng chung toàn bộ logic kiểm tra đích VN + mã địa chỉ hành chính, cache transient 30 phút,
- *   báo giá qua `LixCarrier::quote()`, rate dự phòng khi API lỗi và ngưỡng `free_over`.
- * - Lớp con chỉ cần khai báo `METHOD_ID`, `carrierId()`, `defaultTitle()`, `defaultDescription()`, `isSandbox()`.
+ * - Hỗ trợ phạm vi nội địa (`domestic`: kiểm đích VN + mã địa chỉ hành chính) và quốc tế
+ *   (`international`: kiểm quốc gia ≠ VN, không thuộc danh sách chặn, đủ city/postcode).
+ * - Dùng chung cache transient 30 phút, báo giá qua `LixCarrier::quote()`, rate dự phòng và ngưỡng `free_over`.
+ * - Lớp con khai báo `METHOD_ID`, `carrierId()`, `defaultTitle()`, `defaultDescription()`, `isSandbox()`,
+ *   và ghi đè `scope()` thành `'international'` nếu là hãng quốc tế.
  *
  * @package LacaDevClientChild
  */
@@ -28,13 +30,27 @@ abstract class LixApiShippingMethod extends WC_Shipping_Method
 
     abstract protected function defaultDescription(): string;
 
+    protected function scope(): string
+    {
+        return 'domestic';
+    }
+
     protected function isSandbox(): bool
     {
         return false;
     }
 
+    protected function fallbackDefault(): string
+    {
+        return $this->scope() === 'international' ? '' : '35000';
+    }
+
     protected function fallbackDescription(): string
     {
+        if ($this->scope() === 'international') {
+            return __('Để trống hoặc nhập 0 để không thêm phí dự phòng khi API quốc tế lỗi (tránh thu thiếu cước quốc tế). Chỉ nhập số dương nếu muốn áp dụng phí dự phòng.', 'laca');
+        }
+
         return __('Áp dụng khi API vận chuyển lỗi hoặc quá thời gian chờ để không chặn khách đặt hàng.', 'laca');
     }
 
@@ -73,7 +89,7 @@ abstract class LixApiShippingMethod extends WC_Shipping_Method
                 'title'       => __('Phí vận chuyển dự phòng (VND)', 'laca'),
                 'type'        => 'number',
                 'description' => $this->fallbackDescription(),
-                'default'     => '35000',
+                'default'     => $this->fallbackDefault(),
             ],
             'free_over'     => [
                 'title'       => __('Miễn phí vận chuyển từ (VND)', 'laca'),
@@ -91,6 +107,9 @@ abstract class LixApiShippingMethod extends WC_Shipping_Method
     {
         return 'lix_quote_' . sanitize_key($carrier_id) . '_' . md5(wp_json_encode([
             'carrier'  => sanitize_key($carrier_id),
+            'country'  => $package->to_country,
+            'postcode' => $package->to_postcode,
+            'city'     => $package->to_city,
             'ward'     => $package->to_ward_code,
             'district' => $package->to_district_id,
             'province' => $package->to_province_id,
@@ -115,13 +134,33 @@ abstract class LixApiShippingMethod extends WC_Shipping_Method
         }
 
         $dest = isset($package['destination']) && is_array($package['destination']) ? $package['destination'] : [];
-        $country = strtoupper((string) ($dest['country'] ?? ''));
-        $ward_code = trim((string) ($dest['lix_ward_code'] ?? ''));
-        $district_id = absint($dest['lix_district_id'] ?? 0);
+        $country = strtoupper(trim((string) ($dest['country'] ?? '')));
+        $is_intl_method = $this->scope() === 'international';
 
-        // Đích không phải VN hoặc chưa chọn đủ địa chỉ VN → không thêm rate.
-        if ($country !== 'VN' || $ward_code === '' || (!LixGhnAddress::isNewMode() && $district_id <= 0)) {
-            return;
+        if ($is_intl_method) {
+            // Phương thức quốc tế: bỏ qua khi đích là VN / rỗng, nằm trong danh sách chặn hoặc thiếu city/postcode bắt buộc.
+            if ($country === '' || $country === 'VN') {
+                return;
+            }
+            if (in_array($country, LixShopSettings::intlBlockedCountries(), true)) {
+                return;
+            }
+            $city = trim((string) ($dest['city'] ?? ''));
+            $postcode = trim((string) ($dest['postcode'] ?? ''));
+            if ($city === '') {
+                return;
+            }
+            if (LixPackageBuilder::isPostcodeRequired($country) && $postcode === '') {
+                return;
+            }
+        } else {
+            $ward_code = trim((string) ($dest['lix_ward_code'] ?? ''));
+            $district_id = absint($dest['lix_district_id'] ?? 0);
+
+            // Đích không phải VN hoặc chưa chọn đủ địa chỉ VN → không thêm rate.
+            if ($country !== 'VN' || $ward_code === '' || (!LixGhnAddress::isNewMode() && $district_id <= 0)) {
+                return;
+            }
         }
 
         $lix_package = LixPackageBuilder::fromCart($package);
@@ -179,20 +218,44 @@ abstract class LixApiShippingMethod extends WC_Shipping_Method
             return;
         }
 
-        // API lỗi hoặc không có dịch vụ → trả rate dự phòng để không chặn checkout.
-        if (function_exists('wc_get_logger')) {
-            wc_get_logger()->error(
-                sprintf(
-                    'Shipping quote (%s) returned no rates for district=%d ward=%s; using fallback rate.',
-                    $carrier_id,
-                    (int) ($lix_package->to_district_id ?? 0),
-                    $lix_package->to_ward_code
-                ),
-                ['source' => 'lix-shop']
-            );
+        // API lỗi hoặc không có dịch vụ → xử lý phí dự phòng theo phạm vi nội địa / quốc tế.
+        if ($is_intl_method) {
+            $raw_fallback = trim((string) $this->get_option('fallback_cost', ''));
+            $fallback_cost = $raw_fallback !== '' ? max(0, absint($raw_fallback)) : 0;
+
+            if (function_exists('wc_get_logger')) {
+                wc_get_logger()->error(
+                    sprintf(
+                        'International shipping quote (%s) returned no rates for country=%s city=%s postcode=%s; fallback=%d.',
+                        $carrier_id,
+                        $lix_package->to_country,
+                        $lix_package->to_city,
+                        $lix_package->to_postcode,
+                        $fallback_cost
+                    ),
+                    ['source' => 'lix-shop']
+                );
+            }
+
+            if ($fallback_cost <= 0) {
+                return;
+            }
+        } else {
+            if (function_exists('wc_get_logger')) {
+                wc_get_logger()->error(
+                    sprintf(
+                        'Shipping quote (%s) returned no rates for district=%d ward=%s; using fallback rate.',
+                        $carrier_id,
+                        (int) ($lix_package->to_district_id ?? 0),
+                        $lix_package->to_ward_code
+                    ),
+                    ['source' => 'lix-shop']
+                );
+            }
+
+            $fallback_cost = max(0, absint($this->get_option('fallback_cost', 35000)));
         }
 
-        $fallback_cost = max(0, absint($this->get_option('fallback_cost', 35000)));
         $this->add_rate([
             'id'        => $this->id . ':fallback',
             'label'     => $this->title,

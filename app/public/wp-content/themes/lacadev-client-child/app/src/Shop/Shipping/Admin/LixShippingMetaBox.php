@@ -31,6 +31,7 @@ class LixShippingMetaBox
         add_action('wp_ajax_lix_ship_manual', [$this, 'ajaxManual']);
         add_action('wp_ajax_lix_ship_cancel', [$this, 'ajaxCancel']);
         add_action('wp_ajax_lix_ship_print', [$this, 'ajaxPrint']);
+        add_action('wp_ajax_lix_ship_doc', [$this, 'ajaxDoc']);
     }
 
     /**
@@ -243,6 +244,16 @@ class LixShippingMetaBox
                                             <button type="button" class="button button-small lix-ship-btn-print" data-index="<?php echo esc_attr((string) $index); ?>">
                                                 <?php esc_html_e('In nhãn', 'laca'); ?>
                                             </button>
+                                        <?php endif; ?>
+                                        <?php if (!$is_cancelled && LixShipmentService::getDocument($order, $shipment->tracking_no, 'invoice') !== null) : ?>
+                                            <a
+                                                class="button button-small"
+                                                href="<?php echo esc_url(self::documentUrl($order_id, $shipment->tracking_no, 'invoice')); ?>"
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                            >
+                                                <?php esc_html_e('Hoá đơn thương mại', 'laca'); ?>
+                                            </a>
                                         <?php endif; ?>
                                         <?php if (!$is_cancelled) : ?>
                                             <button type="button" class="button button-small lix-ship-btn-cancel" data-index="<?php echo esc_attr((string) $index); ?>">
@@ -509,6 +520,14 @@ class LixShippingMetaBox
         }
 
         $shipment = $shipments[$index];
+
+        // Ưu tiên xuất nhãn đã lưu trong `_lix_ship_docs` (vd nhãn PDF của DHL) trước khi gọi API hãng.
+        if (LixShipmentService::getDocument($order, $shipment->tracking_no, 'label') !== null) {
+            wp_send_json_success([
+                'url' => self::documentUrl($order->get_id(), $shipment->tracking_no, 'label'),
+            ]);
+        }
+
         $carrier = LixCarrierRegistry::getApiCarrier($shipment->carrier);
         if (!$carrier instanceof LixCarrier) {
             wp_send_json_error(['message' => __('Không tìm thấy hãng vận chuyển hỗ trợ in nhãn.', 'laca')], 400);
@@ -521,6 +540,171 @@ class LixShippingMetaBox
         }
 
         wp_send_json_success(['url' => $url]);
+    }
+
+    /**
+     * Tạo URL tải/xem chứng từ vận đơn qua `admin-ajax.php?action=lix_ship_doc` kèm nonce theo đơn.
+     */
+    public static function documentUrl(int $order_id, string $tracking_no, string $type): string
+    {
+        return add_query_arg(
+            [
+                'action'   => 'lix_ship_doc',
+                'order_id' => $order_id,
+                'tracking' => $tracking_no,
+                'type'     => sanitize_key($type),
+                'nonce'    => wp_create_nonce('lix_ship_doc_' . $order_id),
+            ],
+            admin_url('admin-ajax.php')
+        );
+    }
+
+    /**
+     * Xác thực quyền/nonce/đơn hàng và chuẩn bị header + dữ liệu nhị phân chứng từ để xuất (tách riêng để dễ test).
+     *
+     * @return array{ok: bool, status: int, message?: string, headers?: array<string, string>, body?: string}
+     */
+    public function prepareDocumentResponse(int $order_id, string $tracking_no, string $type, string $nonce): array
+    {
+        if (!current_user_can('edit_shop_orders')) {
+            return [
+                'ok'      => false,
+                'status'  => 403,
+                'message' => __('Bạn không có quyền xem chứng từ vận chuyển.', 'laca'),
+            ];
+        }
+
+        if ($order_id <= 0 || $nonce === '' || !wp_verify_nonce($nonce, 'lix_ship_doc_' . $order_id)) {
+            return [
+                'ok'      => false,
+                'status'  => 403,
+                'message' => __('Phiên làm việc không hợp lệ hoặc đã hết hạn.', 'laca'),
+            ];
+        }
+
+        $clean_type = sanitize_key($type);
+        if (!in_array($clean_type, LixShipmentService::ALLOWED_DOC_TYPES, true)) {
+            return [
+                'ok'      => false,
+                'status'  => 400,
+                'message' => __('Loại chứng từ không hợp lệ.', 'laca'),
+            ];
+        }
+
+        $clean_tracking = trim(sanitize_text_field($tracking_no));
+        if ($clean_tracking === '') {
+            return [
+                'ok'      => false,
+                'status'  => 400,
+                'message' => __('Thiếu mã vận đơn.', 'laca'),
+            ];
+        }
+
+        $order = wc_get_order($order_id);
+        if (!$order instanceof WC_Order) {
+            return [
+                'ok'      => false,
+                'status'  => 404,
+                'message' => __('Không tìm thấy đơn hàng.', 'laca'),
+            ];
+        }
+
+        $belongs = false;
+        foreach (LixShipmentService::getShipments($order) as $s) {
+            if ($s->tracking_no === $clean_tracking) {
+                $belongs = true;
+                break;
+            }
+        }
+        if (!$belongs) {
+            return [
+                'ok'      => false,
+                'status'  => 404,
+                'message' => __('Mã vận đơn không thuộc đơn hàng này.', 'laca'),
+            ];
+        }
+
+        $doc = LixShipmentService::getDocument($order, $clean_tracking, $clean_type);
+        if ($doc === null) {
+            return [
+                'ok'      => false,
+                'status'  => 404,
+                'message' => __('Không tìm thấy chứng từ đã lưu cho vận đơn này.', 'laca'),
+            ];
+        }
+
+        $mime = (string) ($doc['mime'] ?? '');
+        if (!in_array($mime, LixShipmentService::ALLOWED_DOC_MIMES, true)) {
+            return [
+                'ok'      => false,
+                'status'  => 400,
+                'message' => __('Định dạng chứng từ không được hỗ trợ.', 'laca'),
+            ];
+        }
+
+        $decoded = base64_decode((string) $doc['content'], true);
+        if ($decoded === false || $decoded === '') {
+            return [
+                'ok'      => false,
+                'status'  => 404,
+                'message' => __('Dữ liệu chứng từ không hợp lệ.', 'laca'),
+            ];
+        }
+
+        $ext_map = [
+            'application/pdf' => 'pdf',
+            'image/gif'       => 'gif',
+            'image/png'       => 'png',
+        ];
+        $ext = $ext_map[$mime] ?? 'pdf';
+        $safe_track = (string) preg_replace('/[^A-Za-z0-9_-]/', '', $clean_tracking);
+        if ($safe_track === '') {
+            $safe_track = 'shipment';
+        }
+        $filename = $safe_track . '-' . $clean_type . '.' . $ext;
+
+        return [
+            'ok'      => true,
+            'status'  => 200,
+            'headers' => [
+                'Content-Type'           => $mime,
+                'Content-Disposition'    => 'inline; filename="' . $filename . '"',
+                'X-Content-Type-Options' => 'nosniff',
+                'Cache-Control'          => 'private, no-store',
+            ],
+            'body'    => $decoded,
+        ];
+    }
+
+    /**
+     * AJAX (GET): Xuất nguyên bản chứng từ (nhãn PDF, hoá đơn thương mại) đã lưu trên đơn hàng.
+     */
+    public function ajaxDoc(): void
+    {
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Đã xác thực trong prepareDocumentResponse().
+        $order_id = isset($_GET['order_id']) ? absint($_GET['order_id']) : 0;
+        $tracking = isset($_GET['tracking']) ? sanitize_text_field(wp_unslash((string) $_GET['tracking'])) : '';
+        $type = isset($_GET['type']) ? sanitize_key(wp_unslash((string) $_GET['type'])) : '';
+        $nonce = isset($_GET['nonce']) ? sanitize_text_field(wp_unslash((string) $_GET['nonce'])) : '';
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
+
+        $res = $this->prepareDocumentResponse($order_id, $tracking, $type, $nonce);
+        if (!$res['ok']) {
+            wp_die(
+                esc_html((string) ($res['message'] ?? __('Không thể tải chứng từ.', 'laca'))),
+                '',
+                ['response' => (int) $res['status']]
+            );
+        }
+
+        status_header(200);
+        foreach ((array) ($res['headers'] ?? []) as $header_name => $header_value) {
+            header($header_name . ': ' . $header_value);
+        }
+
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Dữ liệu nhị phân PDF/ảnh đã kiểm tra MIME + nosniff.
+        echo (string) ($res['body'] ?? '');
+        exit;
     }
 
     /**

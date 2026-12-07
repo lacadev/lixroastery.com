@@ -72,6 +72,11 @@ class LixGhnCarrier implements LixCarrier
         return true;
     }
 
+    public function supportsWebhook(): bool
+    {
+        return true;
+    }
+
     public function authorizeWebhook(WP_REST_Request $request): bool
     {
         $expected = LixShopSettings::ghnWebhookSecret();

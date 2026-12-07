@@ -1,12 +1,15 @@
 <?php
 
 /**
- * Dựng DTO `LixPackage` từ giỏ hàng (`WC_Shipping_Method`) hoặc từ `WC_Order`.
+ * Dựng DTO `LixPackage` từ giỏ hàng (`WC_Shipping_Method`) hoặc từ `WC_Order` (nội địa VN & quốc tế).
  *
  * - Cân nặng: tổng (cân nặng sản phẩm đổi sang gram bằng `wc_get_weight`, hoặc
  *   `lix_ship_default_item_weight_g` nếu chưa nhập) × số lượng + `lix_ship_packaging_weight_g`.
  * - Cảnh báo sản phẩm thiếu cân nặng tối đa 1 lần/sản phẩm/ngày qua transient.
- * - Giá trị khai báo: tổng tiền hàng sau giảm giá nếu bật bảo hiểm, ngược lại 0.
+ * - Giá trị khai báo:
+ *   + Nội địa VN: tổng tiền hàng sau giảm giá nếu bật bảo hiểm, ngược lại 0.
+ *   + Quốc tế: luôn lấy tổng tiền hàng sau giảm giá phục vụ khai báo hải quan.
+ * - Kiểm tra sẵn sàng hải quan trước khi tạo vận đơn quốc tế qua `customsProblems()`.
  *
  * @package LacaDevClientChild
  */
@@ -22,6 +25,9 @@ class LixPackageBuilder
     public const META_WARD_CODE = '_lix_ship_ward_code';
     public const META_ADDRESS_MODE = '_lix_ship_address_mode';
 
+    public const DEFAULT_HS_CODE = '090121';
+    public const DEFAULT_ORIGIN_COUNTRY = 'VN';
+
     /**
      * Dựng `LixPackage` từ `$wc_package` trong `WC_Shipping_Method::calculate_shipping()`.
      *
@@ -36,22 +42,41 @@ class LixPackageBuilder
         foreach ($contents as $cart_item) {
             $product = $cart_item['data'] ?? null;
             $qty = max(1, (int) ($cart_item['quantity'] ?? 1));
-            $unit_weight = self::resolveProductWeightGrams($product instanceof WC_Product ? $product : null);
-            $items_weight += $unit_weight * $qty;
+            $weight_info = self::resolveProductWeight($product instanceof WC_Product ? $product : null);
+            $items_weight += $weight_info['weight_g'] * $qty;
+
+            $line_total = isset($cart_item['line_total']) && is_numeric($cart_item['line_total'])
+                ? (float) $cart_item['line_total']
+                : ($product instanceof WC_Product ? ((float) $product->get_price() * $qty) : 0.0);
+            $unit_value = max(0.0, $line_total / $qty);
+
+            $customs = self::readProductCustomsMeta($product instanceof WC_Product ? $product : null);
 
             $items[] = [
-                'name'     => $product instanceof WC_Product ? $product->get_name() : __('Sản phẩm', 'laca'),
-                'qty'      => $qty,
-                'weight_g' => $unit_weight,
+                'product_id'      => $product instanceof WC_Product ? $product->get_id() : 0,
+                'name'            => $product instanceof WC_Product ? $product->get_name() : __('Sản phẩm', 'laca'),
+                'qty'             => $qty,
+                'weight_g'        => $weight_info['weight_g'],
+                'has_real_weight' => $weight_info['has_real_weight'],
+                'unit_value'      => $unit_value,
+                'hs_code'         => $customs['hs_code'],
+                'origin_country'  => $customs['origin_country'],
+                'description_en'  => $customs['description_en'],
             ];
         }
 
         $total_weight = $items_weight + self::packagingWeightGrams();
-        $declared = self::isInsuranceEnabled()
-            ? max(0, (int) round((float) ($wc_package['contents_cost'] ?? 0)))
-            : 0;
 
         $dest = isset($wc_package['destination']) && is_array($wc_package['destination']) ? $wc_package['destination'] : [];
+        $country = strtoupper(sanitize_text_field((string) ($dest['country'] ?? 'VN')));
+        if ($country === '') {
+            $country = 'VN';
+        }
+        $is_intl = $country !== 'VN';
+
+        $contents_cost = max(0, (int) round((float) ($wc_package['contents_cost'] ?? 0)));
+        $declared = ($is_intl || self::isInsuranceEnabled()) ? $contents_cost : 0;
+
         $province_id = absint($dest['lix_province_id'] ?? 0);
         $district_id = absint($dest['lix_district_id'] ?? 0);
         $ward_code = sanitize_text_field((string) ($dest['lix_ward_code'] ?? ''));
@@ -68,7 +93,15 @@ class LixPackageBuilder
             $province_id,
             $district_id > 0 ? $district_id : null,
             $ward_code,
-            $items
+            $items,
+            [
+                'to_country'   => $country,
+                'to_postcode'  => (string) ($dest['postcode'] ?? ''),
+                'to_city'      => (string) ($dest['city'] ?? ''),
+                'to_state'     => (string) ($dest['state'] ?? ''),
+                'to_address_2' => (string) ($dest['address_2'] ?? ''),
+                'currency'     => function_exists('get_woocommerce_currency') ? (string) get_woocommerce_currency() : 'VND',
+            ]
         );
     }
 
@@ -89,13 +122,23 @@ class LixPackageBuilder
             }
             $product = $item->get_product();
             $qty = max(1, (int) $item->get_quantity());
-            $unit_weight = self::resolveProductWeightGrams($product instanceof WC_Product ? $product : null);
-            $items_weight += $unit_weight * $qty;
+            $weight_info = self::resolveProductWeight($product instanceof WC_Product ? $product : null);
+            $items_weight += $weight_info['weight_g'] * $qty;
+
+            $line_total = max(0.0, (float) $item->get_total());
+            $unit_value = $line_total / $qty;
+            $customs = self::readProductCustomsMeta($product instanceof WC_Product ? $product : null);
 
             $items[] = [
-                'name'     => (string) $item->get_name(),
-                'qty'      => $qty,
-                'weight_g' => $unit_weight,
+                'product_id'      => $product instanceof WC_Product ? $product->get_id() : (int) $item->get_product_id(),
+                'name'            => (string) $item->get_name(),
+                'qty'             => $qty,
+                'weight_g'        => $weight_info['weight_g'],
+                'has_real_weight' => $weight_info['has_real_weight'],
+                'unit_value'      => $unit_value,
+                'hs_code'         => $customs['hs_code'],
+                'origin_country'  => $customs['origin_country'],
+                'description_en'  => $customs['description_en'],
             ];
         }
 
@@ -119,8 +162,20 @@ class LixPackageBuilder
             }
         }
 
+        $use_shipping = trim((string) $order->get_shipping_address_1()) !== ''
+            || trim((string) $order->get_shipping_country()) !== '';
+
+        $to_country = strtoupper(trim((string) ($use_shipping ? $order->get_shipping_country() : $order->get_billing_country())));
+        if ($to_country === '') {
+            $to_country = strtoupper(trim((string) $order->get_billing_country()));
+        }
+        if ($to_country === '') {
+            $to_country = 'VN';
+        }
+        $is_intl = $to_country !== 'VN';
+
         $goods_total = max(0.0, (float) $order->get_subtotal() - (float) $order->get_discount_total());
-        $declared = self::isInsuranceEnabled() ? (int) round($goods_total) : 0;
+        $declared = ($is_intl || self::isInsuranceEnabled()) ? (int) round($goods_total) : 0;
 
         $to_name = trim($order->get_formatted_shipping_full_name());
         if ($to_name === '') {
@@ -138,7 +193,29 @@ class LixPackageBuilder
             $addr1 = trim((string) $order->get_billing_address_1());
             $addr2 = trim((string) $order->get_billing_address_2());
         }
-        $to_address = trim($addr1 . ($addr2 !== '' ? ', ' . $addr2 : ''));
+        $to_address = $is_intl ? $addr1 : trim($addr1 . ($addr2 !== '' ? ', ' . $addr2 : ''));
+
+        $to_postcode = trim((string) ($use_shipping ? $order->get_shipping_postcode() : $order->get_billing_postcode()));
+        if ($to_postcode === '') {
+            $to_postcode = trim((string) $order->get_billing_postcode());
+        }
+
+        $to_city = trim((string) ($use_shipping ? $order->get_shipping_city() : $order->get_billing_city()));
+        if ($to_city === '') {
+            $to_city = trim((string) $order->get_billing_city());
+        }
+
+        $to_state = trim((string) ($use_shipping ? $order->get_shipping_state() : $order->get_billing_state()));
+        if ($to_state === '') {
+            $to_state = trim((string) $order->get_billing_state());
+        }
+
+        $to_company = trim((string) ($use_shipping ? $order->get_shipping_company() : $order->get_billing_company()));
+        if ($to_company === '') {
+            $to_company = trim((string) $order->get_billing_company());
+        }
+
+        $to_email = trim((string) $order->get_billing_email());
 
         $province_id = absint($order->get_meta(self::META_PROVINCE_ID));
         $district_id = absint($order->get_meta(self::META_DISTRICT_ID));
@@ -156,14 +233,164 @@ class LixPackageBuilder
             $province_id,
             $district_id > 0 ? $district_id : null,
             $ward_code,
-            $items
+            $items,
+            [
+                'to_country'   => $to_country,
+                'to_postcode'  => $to_postcode,
+                'to_city'      => $to_city,
+                'to_state'     => $to_state,
+                'to_address_2' => $addr2,
+                'to_company'   => $to_company,
+                'to_email'     => $to_email,
+                'currency'     => (string) $order->get_currency(),
+            ]
         );
     }
 
     /**
-     * Cân nặng sản phẩm theo gram; rơi về mặc định + log warning tối đa 1 lần/ngày/sản phẩm.
+     * Kiểm tra điều kiện hải quan bắt buộc trước khi tạo vận đơn quốc tế.
+     * Trả danh sách thông báo lỗi đã dịch (mảng rỗng = đủ điều kiện).
+     *
+     * @return string[]
      */
-    private static function resolveProductWeightGrams(?WC_Product $product): int
+    public static function customsProblems(LixPackage $package): array
+    {
+        if (!$package->is_international()) {
+            return [];
+        }
+
+        $problems = [];
+
+        foreach ($package->items as $item) {
+            $name = sanitize_text_field((string) ($item['name'] ?? __('Sản phẩm', 'laca')));
+
+            if (empty($item['has_real_weight'])) {
+                $problems[] = sprintf(
+                    /* translators: %s: tên sản phẩm */
+                    __('Sản phẩm "%s" chưa nhập cân nặng thật.', 'laca'),
+                    $name
+                );
+            }
+
+            $desc_en = trim((string) ($item['description_en'] ?? ''));
+            if ($desc_en === '') {
+                $problems[] = sprintf(
+                    /* translators: %s: tên sản phẩm */
+                    __('Sản phẩm "%s" chưa nhập mô tả hải quan tiếng Anh.', 'laca'),
+                    $name
+                );
+            }
+
+            $hs_code = trim((string) ($item['hs_code'] ?? ''));
+            if (!preg_match('/^\d{6,10}$/', $hs_code)) {
+                $problems[] = sprintf(
+                    /* translators: %s: tên sản phẩm */
+                    __('Sản phẩm "%s" có mã HS không hợp lệ (cần 6–10 chữ số).', 'laca'),
+                    $name
+                );
+            }
+        }
+
+        if (trim($package->to_city) === '') {
+            $problems[] = __('Thiếu thành phố người nhận.', 'laca');
+        }
+
+        if (trim($package->to_phone) === '') {
+            $problems[] = __('Thiếu số điện thoại người nhận.', 'laca');
+        }
+
+        if (self::isPostcodeRequired($package->to_country) && trim($package->to_postcode) === '') {
+            $problems[] = __('Thiếu mã bưu chính (postcode) người nhận.', 'laca');
+        }
+
+        return $problems;
+    }
+
+    /**
+     * Kiểm tra quốc gia có yêu cầu mã bưu chính (postcode) theo bảng locale của WooCommerce hay không.
+     */
+    public static function isPostcodeRequired(string $country_code): bool
+    {
+        $cc = strtoupper(trim($country_code));
+        if ($cc === '') {
+            return false;
+        }
+
+        if (function_exists('WC') && WC()->countries) {
+            $locales = WC()->countries->get_country_locale();
+            if (isset($locales[$cc]['postcode']['required'])) {
+                return (bool) $locales[$cc]['postcode']['required'];
+            }
+            if (isset($locales['default']['postcode']['required'])) {
+                return (bool) $locales['default']['postcode']['required'];
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Đọc thông tin hải quan của sản phẩm từ Carbon Fields / post meta (có mặc định `090121` & `VN`).
+     *
+     * @return array{hs_code: string, origin_country: string, description_en: string}
+     */
+    public static function readProductCustomsMeta(?WC_Product $product): array
+    {
+        $pid = $product instanceof WC_Product ? $product->get_id() : 0;
+        if ($product instanceof WC_Product && $product->is_type('variation') && $product->get_parent_id() > 0) {
+            $pid = $product->get_parent_id();
+        }
+
+        $hs = '';
+        $origin = '';
+        $desc_en = '';
+
+        if ($pid > 0) {
+            $hs = self::readField($pid, 'lix_hs_code');
+            $origin = self::readField($pid, 'lix_origin_country');
+            $desc_en = self::readField($pid, 'lix_customs_desc_en');
+        }
+
+        $hs_trimmed = trim($hs);
+        $origin_clean = strtoupper(trim($origin));
+
+        return [
+            'hs_code'        => $hs_trimmed !== '' ? $hs_trimmed : self::DEFAULT_HS_CODE,
+            'origin_country' => strlen($origin_clean) === 2 ? $origin_clean : self::DEFAULT_ORIGIN_COUNTRY,
+            'description_en' => sanitize_text_field(trim($desc_en)),
+        ];
+    }
+
+    private static function readField(int $post_id, string $key): string
+    {
+        if (function_exists('getPostMeta')) {
+            $val = getPostMeta($key, $post_id);
+            if (is_scalar($val) && trim((string) $val) !== '') {
+                return (string) $val;
+            }
+        } elseif (function_exists('carbon_get_post_meta')) {
+            $val = carbon_get_post_meta($post_id, $key);
+            if (is_scalar($val) && trim((string) $val) !== '') {
+                return (string) $val;
+            }
+        }
+
+        $raw = get_post_meta($post_id, '_' . $key, true);
+        if (is_scalar($raw) && trim((string) $raw) !== '') {
+            return (string) $raw;
+        }
+
+        $plain = get_post_meta($post_id, $key, true);
+
+        return is_scalar($plain) ? (string) $plain : '';
+    }
+
+    /**
+     * Cân nặng sản phẩm theo gram + cờ `has_real_weight`; rơi về mặc định + log warning tối đa 1 lần/ngày/sản phẩm.
+     *
+     * @return array{weight_g: int, has_real_weight: bool}
+     */
+    private static function resolveProductWeight(?WC_Product $product): array
     {
         if ($product instanceof WC_Product) {
             $raw_weight = $product->get_weight();
@@ -171,7 +398,10 @@ class LixPackageBuilder
                 $unit = (string) get_option('woocommerce_weight_unit', 'kg');
                 $grams = (int) round((float) wc_get_weight((float) $raw_weight, 'g', $unit));
                 if ($grams > 0) {
-                    return $grams;
+                    return [
+                        'weight_g'        => $grams,
+                        'has_real_weight' => true,
+                    ];
                 }
             }
 
@@ -188,7 +418,10 @@ class LixPackageBuilder
             }
         }
 
-        return max(1, absint(LixShopSettings::get('lix_ship_default_item_weight_g', 250)));
+        return [
+            'weight_g'        => max(1, absint(LixShopSettings::get('lix_ship_default_item_weight_g', 250))),
+            'has_real_weight' => false,
+        ];
     }
 
     private static function packagingWeightGrams(): int

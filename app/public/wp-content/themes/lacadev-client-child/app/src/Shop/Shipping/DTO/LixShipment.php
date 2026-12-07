@@ -26,9 +26,17 @@ final class LixShipment
      */
     public array $raw;
     public ?int $cancelled_at;
+    /**
+     * Chứng từ đính kèm (nhãn PDF, hoá đơn thương mại) — KHÔNG tuần tự hoá vào `toArray()` / `_lix_shipments`.
+     * Lưu riêng tại `_lix_ship_docs` qua `LixShipmentService::saveDocuments()`.
+     *
+     * @var array<int, array{type: string, mime: string, content_base64: string}>
+     */
+    public array $documents;
 
     /**
-     * @param array<string, mixed> $raw
+     * @param array<string, mixed>                                                  $raw
+     * @param array<int, array{type: string, mime: string, content_base64: string}> $documents
      */
     public function __construct(
         string $carrier,
@@ -39,7 +47,8 @@ final class LixShipment
         int $created_at = 0,
         bool $manual = false,
         array $raw = [],
-        ?int $cancelled_at = null
+        ?int $cancelled_at = null,
+        array $documents = []
     ) {
         $this->carrier = $carrier;
         $this->tracking_no = $tracking_no;
@@ -50,6 +59,7 @@ final class LixShipment
         $this->manual = $manual;
         $this->raw = $raw;
         $this->cancelled_at = $cancelled_at;
+        $this->documents = $documents;
     }
 
     public function isCancelled(): bool

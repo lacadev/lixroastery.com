@@ -37,6 +37,10 @@ class LixCarrierRegistry
                 $vtp = new LixVtpCarrier();
                 self::$apiCarriers[$vtp->id()] = $vtp;
             }
+            if (class_exists('LixDhlCarrier')) {
+                $dhl = new LixDhlCarrier();
+                self::$apiCarriers[$dhl->id()] = $dhl;
+            }
         }
 
         return self::$apiCarriers;

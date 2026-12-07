@@ -20,12 +20,17 @@ if (!defined('ABSPATH')) {
 class LixShipmentService
 {
     public const META_SHIPMENTS = '_lix_shipments';
+    public const META_DOCS = '_lix_ship_docs';
     public const META_TRACKING_NUMBERS = '_lix_tracking_numbers';
     public const META_POLL_CARRIERS = '_lix_poll_carriers';
     public const META_TRACKING_EVENTS = '_lix_tracking_events';
     public const META_TRACKING_STATUS = '_lix_tracking_status';
     public const META_TRACKING_CHECKED_AT = '_lix_tracking_checked_at';
     public const META_SHIPPED_EMAILED = '_lix_shipped_emailed';
+
+    public const MAX_DOC_BYTES = 2097152;
+    public const ALLOWED_DOC_TYPES = ['label', 'invoice'];
+    public const ALLOWED_DOC_MIMES = ['application/pdf', 'image/gif', 'image/png'];
 
     public const ERR_ALREADY_NOTED = 1001;
 
@@ -170,6 +175,10 @@ class LixShipmentService
             $shipments[] = $shipment;
             self::saveShipments($fresh, $shipments);
 
+            if (!empty($shipment->documents)) {
+                self::saveDocuments($fresh, $shipment->tracking_no, $shipment->documents);
+            }
+
             $fresh->add_order_note(sprintf(
                 /* translators: 1: tên hãng vận chuyển, 2: mã vận đơn, 3: cước vận chuyển */
                 __('Đã tạo vận đơn %1$s %2$s (phí %3$s).', 'laca'),
@@ -247,6 +256,10 @@ class LixShipmentService
             $shipments[] = $shipment;
             self::saveShipments($fresh, $shipments);
 
+            if (!empty($shipment->documents)) {
+                self::saveDocuments($fresh, $shipment->tracking_no, $shipment->documents);
+            }
+
             $fresh->add_order_note(sprintf(
                 /* translators: 1: tên hãng vận chuyển, 2: mã vận đơn */
                 __('Đã nhập mã vận đơn %1$s: %2$s.', 'laca'),
@@ -294,10 +307,14 @@ class LixShipmentService
                 throw new RuntimeException(__('Vận đơn này đã được huỷ trước đó.', 'laca'));
             }
 
+            $cancel_note = '';
             if (!$target->manual) {
                 $carrier = LixCarrierRegistry::getApiCarrier($target->carrier);
                 if ($carrier instanceof LixCarrier) {
                     $carrier->cancel($target);
+                    if (method_exists($carrier, 'cancelNote')) {
+                        $cancel_note = trim((string) $carrier->cancelNote($target));
+                    }
                 }
             }
 
@@ -305,12 +322,16 @@ class LixShipmentService
             $shipments[$index] = $target;
             self::saveShipments($fresh, $shipments);
 
-            $fresh->add_order_note(sprintf(
-                /* translators: 1: tên hãng vận chuyển, 2: mã vận đơn */
-                __('Đã huỷ vận đơn %1$s %2$s.', 'laca'),
-                LixCarrierRegistry::label($target->carrier),
-                $target->tracking_no
-            ));
+            if ($cancel_note !== '') {
+                $fresh->add_order_note($cancel_note);
+            } else {
+                $fresh->add_order_note(sprintf(
+                    /* translators: 1: tên hãng vận chuyển, 2: mã vận đơn */
+                    __('Đã huỷ vận đơn %1$s %2$s.', 'laca'),
+                    LixCarrierRegistry::label($target->carrier),
+                    $target->tracking_no
+                ));
+            }
 
             if (empty(self::getActiveShipments($fresh)) && $fresh->has_status(LixOrderStatuses::SLUG_SHIPPED)) {
                 $fresh->update_status(
@@ -645,6 +666,131 @@ class LixShipmentService
     }
 
     /**
+     * Lưu chứng từ vận đơn (nhãn PDF, hoá đơn thương mại) vào meta `_lix_ship_docs` của đơn hàng.
+     * KHÔNG lưu file ra `uploads/` và KHÔNG đưa base64 vào `_lix_shipments`.
+     * Tài liệu vượt 2 MB sau khi giải mã sẽ bị bỏ qua kèm log warning và ghi chú đơn hàng.
+     *
+     * @param WC_Order                                                          $order
+     * @param string                                                            $tracking_no
+     * @param array<int, array{type: string, mime: string, content_base64: string}> $documents
+     */
+    public static function saveDocuments(WC_Order $order, string $tracking_no, array $documents): void
+    {
+        $tracking_no = trim($tracking_no);
+        if ($tracking_no === '' || empty($documents)) {
+            return;
+        }
+
+        $all = $order->get_meta(self::META_DOCS);
+        if (!is_array($all)) {
+            $all = [];
+        }
+
+        $changed = false;
+
+        foreach ($documents as $doc) {
+            if (!is_array($doc)) {
+                continue;
+            }
+
+            $type = sanitize_key((string) ($doc['type'] ?? ''));
+            $mime = strtolower(trim((string) ($doc['mime'] ?? '')));
+            $raw_b64 = is_string($doc['content_base64'] ?? null) ? trim($doc['content_base64']) : '';
+
+            if (
+                !in_array($type, self::ALLOWED_DOC_TYPES, true)
+                || !in_array($mime, self::ALLOWED_DOC_MIMES, true)
+                || $raw_b64 === ''
+            ) {
+                continue;
+            }
+
+            $clean_b64 = (string) preg_replace('/\s+/', '', $raw_b64);
+            $decoded = base64_decode($clean_b64, true);
+            if ($decoded === false || $decoded === '') {
+                if (function_exists('wc_get_logger')) {
+                    wc_get_logger()->warning(
+                        sprintf('Invalid base64 document (%s) skipped for order #%d (%s).', $type, $order->get_id(), $tracking_no),
+                        ['source' => self::GROUP]
+                    );
+                }
+                continue;
+            }
+
+            $size = strlen($decoded);
+            if ($size > self::MAX_DOC_BYTES) {
+                if (function_exists('wc_get_logger')) {
+                    wc_get_logger()->warning(
+                        sprintf(
+                            'Shipment document (%s) for order #%d (%s) exceeded 2 MB limit (%d bytes); skipped.',
+                            $type,
+                            $order->get_id(),
+                            $tracking_no,
+                            $size
+                        ),
+                        ['source' => self::GROUP]
+                    );
+                }
+                $order->add_order_note(sprintf(
+                    /* translators: 1: loại chứng từ (label/invoice), 2: mã vận đơn */
+                    __('Bỏ qua chứng từ %1$s của vận đơn %2$s do vượt quá giới hạn 2 MB.', 'laca'),
+                    $type,
+                    $tracking_no
+                ));
+                continue;
+            }
+
+            if (!isset($all[$tracking_no]) || !is_array($all[$tracking_no])) {
+                $all[$tracking_no] = [];
+            }
+
+            $all[$tracking_no][$type] = [
+                'mime'       => $mime,
+                'content'    => $clean_b64,
+                'created_at' => time(),
+            ];
+            $changed = true;
+        }
+
+        if ($changed) {
+            $order->update_meta_data(self::META_DOCS, $all);
+            $order->save();
+        }
+    }
+
+    /**
+     * Đọc 1 chứng từ đã lưu của vận đơn từ meta `_lix_ship_docs`.
+     *
+     * @return array{mime: string, content: string, created_at: int}|null
+     */
+    public static function getDocument(WC_Order $order, string $tracking_no, string $type): ?array
+    {
+        $tracking_no = trim($tracking_no);
+        $type = sanitize_key($type);
+        if ($tracking_no === '' || !in_array($type, self::ALLOWED_DOC_TYPES, true)) {
+            return null;
+        }
+
+        $all = $order->get_meta(self::META_DOCS);
+        if (!is_array($all) || !isset($all[$tracking_no][$type]) || !is_array($all[$tracking_no][$type])) {
+            return null;
+        }
+
+        $doc = $all[$tracking_no][$type];
+        $mime = strtolower(trim((string) ($doc['mime'] ?? '')));
+        $content = is_string($doc['content'] ?? null) ? trim($doc['content']) : '';
+        if (!in_array($mime, self::ALLOWED_DOC_MIMES, true) || $content === '') {
+            return null;
+        }
+
+        return [
+            'mime'       => $mime,
+            'content'    => $content,
+            'created_at' => (int) ($doc['created_at'] ?? 0),
+        ];
+    }
+
+    /**
      * Lưu mảng vận đơn và đồng bộ meta phụ `_lix_tracking_numbers` (`|code1|code2|`).
      *
      * @param WC_Order      $order
@@ -738,6 +884,8 @@ class LixShipmentService
                     $carrier = 'ghn';
                 } elseif ($method_id === 'lix_viettelpost') {
                     $carrier = 'viettelpost';
+                } elseif ($method_id === 'lix_dhl') {
+                    $carrier = 'dhl';
                 }
             }
 

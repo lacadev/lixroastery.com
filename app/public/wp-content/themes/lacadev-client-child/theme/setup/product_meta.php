@@ -225,5 +225,24 @@ add_action('carbon_fields_register_fields', function () {
 
             Field::make('rich_text', 'journal_content_bottom', __('Nội dung — phía dưới các ô', 'laca'))
                 ->set_attribute('placeholder', __('VD: Nội dung bổ sung hiển thị sau các ô Coffee Journal...', 'laca')),
+        ])
+
+        // ── Tab 6: Hải quan (quốc tế) cho vận chuyển DHL / UPS ────────────
+        ->add_tab(__('🌍 Hải quan (quốc tế)', 'laca'), [
+            Field::make('text', 'lix_hs_code', __('Mã HS (HS Code)', 'laca'))
+                ->set_width(50)
+                ->set_default_value('090121')
+                ->set_attribute('placeholder', '090121')
+                ->set_help_text(__('Chỉ gồm 6–10 chữ số (090121: cà phê rang chưa khử caffeine; 090122: đã khử caffeine).', 'laca')),
+
+            Field::make('text', 'lix_origin_country', __('Quốc gia xuất xứ (ISO 2 ký tự)', 'laca'))
+                ->set_width(50)
+                ->set_default_value('VN')
+                ->set_attribute('placeholder', 'VN')
+                ->set_attribute('maxlength', '2'),
+
+            Field::make('text', 'lix_customs_desc_en', __('Mô tả hải quan (tiếng Anh)', 'laca'))
+                ->set_attribute('placeholder', 'Roasted coffee beans, 250g bag')
+                ->set_help_text(__('Bắt buộc bằng tiếng Anh không dấu khi tạo vận đơn quốc tế (in trên hoá đơn thương mại).', 'laca')),
         ]);
 });

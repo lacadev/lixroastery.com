@@ -26,6 +26,7 @@ $lix_shop_dir = __DIR__ . DIRECTORY_SEPARATOR;
 // Support
 require_once $lix_shop_dir . 'Support/LixShopSettings.php';
 require_once $lix_shop_dir . 'Support/LixOrderLock.php';
+require_once $lix_shop_dir . 'Support/LixMoney.php';
 
 // Order
 require_once $lix_shop_dir . 'Order/LixOrderLocale.php';
@@ -54,6 +55,8 @@ require_once $lix_shop_dir . 'Shipping/Carriers/LixGhnCarrier.php';
 require_once $lix_shop_dir . 'Shipping/Carriers/LixVtpClient.php';
 require_once $lix_shop_dir . 'Shipping/Carriers/LixVtpAddress.php';
 require_once $lix_shop_dir . 'Shipping/Carriers/LixVtpCarrier.php';
+require_once $lix_shop_dir . 'Shipping/Carriers/LixDhlClient.php';
+require_once $lix_shop_dir . 'Shipping/Carriers/LixDhlCarrier.php';
 
 // Checkout VN Address, Service, Admin Metabox, Webhook
 require_once $lix_shop_dir . 'Shipping/LixVnAddressFields.php';
@@ -80,8 +83,10 @@ add_filter('woocommerce_shipping_methods', static function (array $methods) use 
     require_once $lix_shop_dir . 'Shipping/Methods/LixApiShippingMethod.php';
     require_once $lix_shop_dir . 'Shipping/Methods/LixGhnShippingMethod.php';
     require_once $lix_shop_dir . 'Shipping/Methods/LixVtpShippingMethod.php';
+    require_once $lix_shop_dir . 'Shipping/Methods/LixDhlShippingMethod.php';
     $methods[LixGhnShippingMethod::METHOD_ID] = 'LixGhnShippingMethod';
     $methods[LixVtpShippingMethod::METHOD_ID] = 'LixVtpShippingMethod';
+    $methods[LixDhlShippingMethod::METHOD_ID] = 'LixDhlShippingMethod';
 
     return $methods;
 });
