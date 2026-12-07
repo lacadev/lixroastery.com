@@ -23,6 +23,7 @@ if (!class_exists('WC_Shipping_Method')) {
 abstract class LixApiShippingMethod extends WC_Shipping_Method
 {
     protected const CACHE_TTL = 30 * MINUTE_IN_SECONDS;
+    protected const NEGATIVE_CACHE_TTL = 5 * MINUTE_IN_SECONDS;
 
     abstract protected function carrierId(): string;
 
@@ -106,17 +107,19 @@ abstract class LixApiShippingMethod extends WC_Shipping_Method
     public static function quoteCacheKey(string $carrier_id, LixPackage $package, bool $sandbox): string
     {
         return 'lix_quote_' . sanitize_key($carrier_id) . '_' . md5(wp_json_encode([
-            'carrier'  => sanitize_key($carrier_id),
-            'country'  => $package->to_country,
-            'postcode' => $package->to_postcode,
-            'city'     => $package->to_city,
-            'ward'     => $package->to_ward_code,
-            'district' => $package->to_district_id,
-            'province' => $package->to_province_id,
-            'weight'   => $package->weight_g,
-            'dims'     => [$package->length_cm, $package->width_cm, $package->height_cm],
-            'declared' => $package->declared_value,
-            'sandbox'  => $sandbox,
+            'carrier'   => sanitize_key($carrier_id),
+            'country'   => $package->to_country,
+            'postcode'  => $package->to_postcode,
+            'city'      => $package->to_city,
+            'ward'      => $package->to_ward_code,
+            'district'  => $package->to_district_id,
+            'province'  => $package->to_province_id,
+            'weight'    => $package->weight_g,
+            'dims'      => [$package->length_cm, $package->width_cm, $package->height_cm],
+            'declared'  => $package->declared_value,
+            'fx_rate'   => class_exists('LixMoney') ? LixMoney::usdVndRate() : 0.0,
+            'surcharge' => LixShopSettings::intlSurchargePct(),
+            'sandbox'   => $sandbox,
         ]));
     }
 
@@ -169,6 +172,7 @@ abstract class LixApiShippingMethod extends WC_Shipping_Method
         $is_free = $free_over > 0 && $contents_cost >= $free_over;
 
         $cache_key = self::quoteCacheKey($carrier_id, $lix_package, $this->isSandbox());
+        $none_cache_key = $cache_key . '_none';
         $cached = get_transient($cache_key);
         $rates = null;
 
@@ -185,6 +189,9 @@ abstract class LixApiShippingMethod extends WC_Shipping_Method
                     );
                 }
             }
+        } elseif ($is_intl_method && get_transient($none_cache_key)) {
+            // Negative-cache báo giá quốc tế (5 phút): bỏ qua gọi lại API khi vừa trả rỗng.
+            $rates = [];
         } else {
             $rates = $carrier->quote($lix_package);
 
@@ -200,6 +207,11 @@ abstract class LixApiShippingMethod extends WC_Shipping_Method
                     $rates
                 );
                 set_transient($cache_key, $to_cache, static::CACHE_TTL);
+                if ($is_intl_method) {
+                    delete_transient($none_cache_key);
+                }
+            } elseif ($is_intl_method) {
+                set_transient($none_cache_key, 1, static::NEGATIVE_CACHE_TTL);
             }
         }
 

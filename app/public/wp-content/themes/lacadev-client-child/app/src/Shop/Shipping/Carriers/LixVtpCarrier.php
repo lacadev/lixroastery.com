@@ -211,7 +211,7 @@ class LixVtpCarrier implements LixCarrier
      */
     public function quote(LixPackage $package): array
     {
-        if (!$this->isReady() || LixVtpClient::isCircuitOpen()) {
+        if (!$this->isReady() || $package->is_international() || LixVtpClient::isCircuitOpen()) {
             return [];
         }
 
@@ -303,6 +303,14 @@ class LixVtpCarrier implements LixCarrier
      */
     public function createShipment(WC_Order $order, LixPackage $package, string $service_code): LixShipment
     {
+        if ($package->is_international()) {
+            throw new RuntimeException(sprintf(
+                /* translators: %s: tên hãng vận chuyển nội địa */
+                __('%s chỉ hỗ trợ giao hàng trong nước.', 'laca'),
+                $this->label()
+            ));
+        }
+
         if (!$this->isReady()) {
             throw new RuntimeException(__('Viettel Post chưa được cấu hình đầy đủ (bật VTP, thông tin xác thực, kho gửi và nguồn địa chỉ VN).', 'laca'));
         }

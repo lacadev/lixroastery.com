@@ -69,4 +69,44 @@ final class LixTrackingEvent
             (string) ($data['raw_status'] ?? '')
         );
     }
+
+    /**
+     * Key transient giới hạn log cảnh báo mã tracking lạ (1 lần/hãng/mã/ngày).
+     */
+    public static function unknownCodeTransientKey(string $carrier, string $code): string
+    {
+        return 'lix_trk_unk_' . md5(strtolower(trim($carrier)) . '|' . strtoupper(trim($code)));
+    }
+
+    /**
+     * Ghi cảnh báo mã trạng thái tracking chưa biết vào `lix-shop` tối đa 1 lần/hãng/mã/ngày.
+     *
+     * @return bool `true` nếu đã ghi log lần này, `false` nếu đã log trong 24 giờ qua.
+     */
+    public static function warnUnknownCode(string $carrier, string $code, string $tracking_no): bool
+    {
+        $clean_carrier = strtolower(trim($carrier));
+        $clean_code = strtoupper(trim($code));
+        $key = self::unknownCodeTransientKey($clean_carrier, $clean_code);
+
+        if (get_transient($key)) {
+            return false;
+        }
+
+        set_transient($key, 1, DAY_IN_SECONDS);
+
+        if (function_exists('wc_get_logger')) {
+            wc_get_logger()->warning(
+                sprintf(
+                    'Unknown %s tracking status code "%s" for %s; defaulting to in_transit.',
+                    $clean_carrier,
+                    $clean_code,
+                    trim($tracking_no)
+                ),
+                ['source' => 'lix-shop']
+            );
+        }
+
+        return true;
+    }
 }

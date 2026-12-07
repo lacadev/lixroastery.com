@@ -41,6 +41,10 @@ class LixCarrierRegistry
                 $dhl = new LixDhlCarrier();
                 self::$apiCarriers[$dhl->id()] = $dhl;
             }
+            if (class_exists('LixUpsCarrier')) {
+                $ups = new LixUpsCarrier();
+                self::$apiCarriers[$ups->id()] = $ups;
+            }
         }
 
         return self::$apiCarriers;

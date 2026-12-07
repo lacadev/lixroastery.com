@@ -527,7 +527,11 @@ class LixDhlCarrier implements LixCarrier
      */
     public function cancelNote(LixShipment $shipment): string
     {
-        return __('Đã huỷ vận đơn DHL trong hệ thống. DHL không có API huỷ: nhãn chưa dùng không bị tính phí; nếu đã đặt lịch lấy hàng, hãy liên hệ DHL để huỷ.', 'laca');
+        return sprintf(
+            /* translators: %s: mã vận đơn DHL Express */
+            __('Đã huỷ vận đơn DHL %s trong hệ thống. DHL không có API huỷ: nhãn chưa dùng không bị tính phí; nếu đã đặt lịch lấy hàng, hãy liên hệ DHL để huỷ.', 'laca'),
+            $shipment->tracking_no
+        );
     }
 
     /**
@@ -562,12 +566,7 @@ class LixDhlCarrier implements LixCarrier
                 $status = self::STATUS_MAP[$type_code];
             } else {
                 $status = LixTrackingEvent::STATUS_IN_TRANSIT;
-                if (function_exists('wc_get_logger')) {
-                    wc_get_logger()->warning(
-                        sprintf('Unknown DHL tracking typeCode "%s" for %s; defaulting to in_transit.', $type_code, $clean_tn),
-                        ['source' => self::GROUP]
-                    );
-                }
+                LixTrackingEvent::warnUnknownCode($this->id(), $type_code, $clean_tn);
             }
 
             $occurred_at = $this->parseEventTimestamp(

@@ -126,7 +126,7 @@ class LixGhnCarrier implements LixCarrier
      */
     public function quote(LixPackage $package): array
     {
-        if (!$this->isReady()) {
+        if (!$this->isReady() || $package->is_international()) {
             return [];
         }
 
@@ -206,6 +206,14 @@ class LixGhnCarrier implements LixCarrier
      */
     public function createShipment(WC_Order $order, LixPackage $package, string $service_code): LixShipment
     {
+        if ($package->is_international()) {
+            throw new RuntimeException(sprintf(
+                /* translators: %s: tên hãng vận chuyển nội địa */
+                __('%s chỉ hỗ trợ giao hàng trong nước.', 'laca'),
+                $this->label()
+            ));
+        }
+
         if (!$this->isReady()) {
             throw new RuntimeException(__('GHN chưa được cấu hình đầy đủ (bật GHN, token, Shop ID và địa chỉ kho gửi).', 'laca'));
         }

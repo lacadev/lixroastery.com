@@ -30,10 +30,24 @@ class LixShopSettings
         add_filter('woocommerce_admin_settings_sanitize_option_lix_vtp_services', [$this, 'sanitizeVtpServices'], 10, 3);
         add_filter('woocommerce_admin_settings_sanitize_option_lix_dhl_api_secret', [$this, 'sanitizeDhlApiSecret'], 10, 3);
         add_filter('woocommerce_admin_settings_sanitize_option_lix_dhl_products', [$this, 'sanitizeDhlProducts'], 10, 3);
+        add_filter('woocommerce_admin_settings_sanitize_option_lix_ups_client_secret', [$this, 'sanitizeUpsClientSecret'], 10, 3);
+        add_filter('woocommerce_admin_settings_sanitize_option_lix_ups_shipper_number', [$this, 'sanitizeUpsShipperNumber'], 10, 3);
+        add_filter('woocommerce_admin_settings_sanitize_option_lix_ups_services', [$this, 'sanitizeUpsServices'], 10, 3);
+        add_action('woocommerce_update_options_advanced_' . self::SECTION_ID, [$this, 'afterSaveSettings'], 20);
     }
 
     /**
-     * Đọc option có prefix `lix_shop_`, `lix_ship_`, `lix_ghn_` hoặc `lix_vtp_`.
+     * Dọn cache OAuth token UPS mỗi khi admin lưu trang cài đặt Lix (tránh dùng token của app/tài khoản cũ).
+     */
+    public function afterSaveSettings(): void
+    {
+        if (class_exists('LixUpsClient')) {
+            LixUpsClient::clearAllTokenCaches();
+        }
+    }
+
+    /**
+     * Đọc option có prefix `lix_shop_`, `lix_ship_`, `lix_ghn_`, `lix_vtp_`, `lix_dhl_` hoặc `lix_ups_`.
      *
      * @param string $key     Tên option (tự thêm `lix_shop_` nếu chưa có tiền tố).
      * @param mixed  $default Giá trị mặc định khi chưa lưu trong DB.
@@ -46,7 +60,8 @@ class LixShopSettings
             || strpos($key, 'lix_ghn_') === 0
             || strpos($key, 'lix_vtp_') === 0
             || strpos($key, 'lix_viettelpost_') === 0
-            || strpos($key, 'lix_dhl_') === 0;
+            || strpos($key, 'lix_dhl_') === 0
+            || strpos($key, 'lix_ups_') === 0;
         $option_name = $has_prefix ? $key : 'lix_shop_' . $key;
         $value = get_option($option_name, false);
 
@@ -303,6 +318,210 @@ class LixShopSettings
      * @param mixed                $raw_value
      */
     public function sanitizeDhlProducts($value, $option, $raw_value): string
+    {
+        $parts = explode(',', (string) $raw_value);
+        $clean = [];
+        foreach ($parts as $part) {
+            $code = (string) preg_replace('/[^A-Z0-9]/', '', strtoupper(trim($part)));
+            if ($code !== '') {
+                $clean[] = $code;
+            }
+        }
+
+        return implode(',', array_values(array_unique($clean)));
+    }
+
+    /**
+     * Kiểm tra đã bật tích hợp UPS chưa.
+     */
+    public static function isUpsEnabled(): bool
+    {
+        return self::get('lix_ups_enabled', 'no') === 'yes';
+    }
+
+    /**
+     * Kiểm tra UPS đang ở chế độ sandbox CIE (mặc định có).
+     */
+    public static function isUpsSandbox(): bool
+    {
+        return self::get('lix_ups_sandbox', 'yes') === 'yes';
+    }
+
+    /**
+     * Kiểm tra hằng số `LIX_UPS_CLIENT_ID` có được khai báo hợp lệ trong wp-config.php không.
+     */
+    public static function hasUpsClientIdConstant(): bool
+    {
+        return defined('LIX_UPS_CLIENT_ID')
+            && is_string(constant('LIX_UPS_CLIENT_ID'))
+            && trim((string) constant('LIX_UPS_CLIENT_ID')) !== '';
+    }
+
+    /**
+     * Lấy UPS OAuth Client ID (ưu tiên hằng số `LIX_UPS_CLIENT_ID`).
+     */
+    public static function upsClientId(): string
+    {
+        if (self::hasUpsClientIdConstant()) {
+            return trim((string) constant('LIX_UPS_CLIENT_ID'));
+        }
+
+        return trim((string) self::get('lix_ups_client_id', ''));
+    }
+
+    /**
+     * Kiểm tra hằng số `LIX_UPS_CLIENT_SECRET` có được khai báo hợp lệ trong wp-config.php không.
+     */
+    public static function hasUpsClientSecretConstant(): bool
+    {
+        return defined('LIX_UPS_CLIENT_SECRET')
+            && is_string(constant('LIX_UPS_CLIENT_SECRET'))
+            && trim((string) constant('LIX_UPS_CLIENT_SECRET')) !== '';
+    }
+
+    /**
+     * Lấy UPS OAuth Client Secret (ưu tiên hằng số `LIX_UPS_CLIENT_SECRET`).
+     */
+    public static function upsClientSecret(): string
+    {
+        if (self::hasUpsClientSecretConstant()) {
+            return trim((string) constant('LIX_UPS_CLIENT_SECRET'));
+        }
+
+        return trim((string) self::get('lix_ups_client_secret', ''));
+    }
+
+    /**
+     * Lấy mã tài khoản shipper UPS (6 ký tự chữ và số in hoa).
+     */
+    public static function upsShipperNumber(): string
+    {
+        $raw = strtoupper(trim((string) self::get('lix_ups_shipper_number', '')));
+
+        return substr((string) preg_replace('/[^A-Z0-9]/', '', $raw), 0, 6);
+    }
+
+    /**
+     * Host gốc UPS API theo chế độ CIE (sandbox) hoặc production.
+     */
+    public static function upsBaseUrl(): string
+    {
+        return self::isUpsSandbox()
+            ? 'https://wwwcie.ups.com'
+            : 'https://onlinetools.ups.com';
+    }
+
+    /**
+     * Danh sách mã dịch vụ UPS cho phép (VD: `['65', '07']`; rỗng = hiển thị tất cả).
+     *
+     * @return string[]
+     */
+    public static function upsAllowedServices(): array
+    {
+        $raw = (string) self::get('lix_ups_services', '');
+        if (trim($raw) === '') {
+            return [];
+        }
+
+        $codes = [];
+        foreach (explode(',', $raw) as $part) {
+            $clean = (string) preg_replace('/[^A-Z0-9]/', '', strtoupper(trim($part)));
+            if ($clean !== '') {
+                $codes[] = $clean;
+            }
+        }
+
+        return array_values(array_unique($codes));
+    }
+
+    /**
+     * Có yêu cầu và sử dụng giá thoả thuận (Negotiated Rates) của tài khoản UPS không.
+     */
+    public static function isUpsNegotiated(): bool
+    {
+        return self::get('lix_ups_negotiated', 'no') === 'yes';
+    }
+
+    /**
+     * UPS sẵn sàng khi đã bật, có Client ID + Client Secret + Shipper Number, đủ thông tin người gửi quốc tế
+     * (`company`, `phone`, `address_1`, `city`, `country`) và có tỷ giá VND/USD > 0 (khi cửa hàng dùng VND).
+     */
+    public static function isUpsReady(): bool
+    {
+        if (
+            !self::isUpsEnabled()
+            || self::upsClientId() === ''
+            || self::upsClientSecret() === ''
+            || self::upsShipperNumber() === ''
+        ) {
+            return false;
+        }
+
+        $shipper = self::intlShipper();
+        foreach (['company', 'phone', 'address_1', 'city', 'country'] as $req_key) {
+            if ($shipper[$req_key] === '') {
+                return false;
+            }
+        }
+
+        if (class_exists('LixMoney') && LixMoney::storeCurrency() === 'VND' && LixMoney::usdVndRate() <= 0) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Giữ nguyên UPS Client Secret cũ khi admin lưu trang cài đặt mà để trống ô password.
+     *
+     * @param mixed                $value
+     * @param array<string, mixed> $option
+     * @param mixed                $raw_value
+     */
+    public function sanitizeUpsClientSecret($value, $option, $raw_value): string
+    {
+        if (class_exists('LixUpsClient')) {
+            LixUpsClient::clearTokenCache();
+        }
+
+        if (self::hasUpsClientSecretConstant()) {
+            return (string) get_option('lix_ups_client_secret', '');
+        }
+
+        $trimmed = trim((string) $raw_value);
+        if ($trimmed === '') {
+            return (string) get_option('lix_ups_client_secret', '');
+        }
+
+        return $trimmed;
+    }
+
+    /**
+     * Chuẩn hoá Shipper Number UPS: in hoa, chỉ giữ `[A-Z0-9]`, tối đa 6 ký tự.
+     *
+     * @param mixed                $value
+     * @param array<string, mixed> $option
+     * @param mixed                $raw_value
+     */
+    public function sanitizeUpsShipperNumber($value, $option, $raw_value): string
+    {
+        if (class_exists('LixUpsClient')) {
+            LixUpsClient::clearTokenCache();
+        }
+
+        $clean = (string) preg_replace('/[^A-Z0-9]/', '', strtoupper(trim((string) $raw_value)));
+
+        return substr($clean, 0, 6);
+    }
+
+    /**
+     * Chuẩn hoá danh sách mã dịch vụ UPS: in hoa, chỉ `[A-Z0-9]`, bỏ trùng.
+     *
+     * @param mixed                $value
+     * @param array<string, mixed> $option
+     * @param mixed                $raw_value
+     */
+    public function sanitizeUpsServices($value, $option, $raw_value): string
     {
         $parts = explode(',', (string) $raw_value);
         $clean = [];
@@ -901,6 +1120,7 @@ class LixShopSettings
             ...$this->vtpSettings(),
             ...$this->intlShippingSettings(),
             ...$this->dhlSettings(),
+            ...$this->upsSettings(),
         ];
     }
 
@@ -1378,6 +1598,146 @@ class LixShopSettings
             [
                 'type' => 'sectionend',
                 'id'   => 'lix_dhl_section_end',
+            ],
+        ];
+    }
+
+    /**
+     * Nhóm cài đặt "UPS".
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function upsSettings(): array
+    {
+        return [
+            [
+                'title' => __('UPS (OAuth2 REST API)', 'laca'),
+                'type'  => 'title',
+                'desc'  => __('Kết nối UPS REST API (OAuth2 Client Credentials) để báo giá quốc tế, tạo vận đơn kèm nhãn GIF 4×6 / hoá đơn thương mại PDF, huỷ vận đơn trước khi quét và tự động cập nhật hành trình định kỳ mỗi 6 giờ. Tạo ứng dụng lấy Client ID và Client Secret tại developer.ups.com › Apps.', 'laca'),
+                'id'    => 'lix_ups_section_title',
+            ],
+            [
+                'title'   => __('Bật tích hợp UPS', 'laca'),
+                'desc'    => __('Kích hoạt báo giá UPS ở checkout quốc tế và tạo vận đơn UPS trong quản trị đơn hàng.', 'laca'),
+                'id'      => 'lix_ups_enabled',
+                'type'    => 'checkbox',
+                'default' => 'no',
+            ],
+            [
+                'title'   => __('Chế độ Sandbox (CIE)', 'laca'),
+                'desc'    => __('Gọi môi trường thử nghiệm wwwcie.ups.com thay vì onlinetools.ups.com.', 'laca'),
+                'id'      => 'lix_ups_sandbox',
+                'type'    => 'checkbox',
+                'default' => 'yes',
+            ],
+            $this->upsClientIdField(),
+            $this->upsClientSecretField(),
+            [
+                'title'       => __('Mã tài khoản gửi hàng UPS (Shipper Number)', 'laca'),
+                'desc'        => __('Mã tài khoản UPS gồm 6 ký tự chữ và số (tự động chuyển in hoa).', 'laca'),
+                'id'          => 'lix_ups_shipper_number',
+                'type'        => 'text',
+                'default'     => '',
+                'placeholder' => 'A12345',
+                'css'         => 'width: 140px;',
+                'custom_attributes' => [
+                    'maxlength' => '6',
+                ],
+            ],
+            [
+                'title'       => __('Mã dịch vụ UPS cho phép', 'laca'),
+                'desc'        => __('Tuỳ chọn, phân cách bằng dấu phẩy (VD: 65,07). Để trống để hiển thị tất cả gói dịch vụ UPS trả về.', 'laca'),
+                'id'          => 'lix_ups_services',
+                'type'        => 'text',
+                'default'     => '',
+                'placeholder' => '65,07',
+                'css'         => 'min-width: 240px;',
+            ],
+            [
+                'title'   => __('Dùng giá thoả thuận (Negotiated Rates)', 'laca'),
+                'desc'    => __('Yêu cầu và áp dụng mức cước thoả thuận theo hợp đồng nếu tài khoản UPS có hỗ trợ.', 'laca'),
+                'id'      => 'lix_ups_negotiated',
+                'type'    => 'checkbox',
+                'default' => 'no',
+            ],
+            [
+                'type' => 'sectionend',
+                'id'   => 'lix_ups_section_end',
+            ],
+        ];
+    }
+
+    /**
+     * Trường nhập UPS Client ID (ưu tiên hằng LIX_UPS_CLIENT_ID).
+     *
+     * @return array<string, mixed>
+     */
+    private function upsClientIdField(): array
+    {
+        if (self::hasUpsClientIdConstant()) {
+            return [
+                'title'             => __('UPS Client ID', 'laca'),
+                'desc'              => __('Đang dùng hằng số LIX_UPS_CLIENT_ID trong wp-config.php (ưu tiên hơn ô này).', 'laca'),
+                'id'                => 'lix_ups_client_id',
+                'type'              => 'text',
+                'value'             => '',
+                'default'           => '',
+                'css'               => 'min-width: 320px;',
+                'custom_attributes' => [
+                    'disabled' => 'disabled',
+                ],
+            ];
+        }
+
+        return [
+            'title'   => __('UPS Client ID', 'laca'),
+            'desc'    => __('Lấy tại developer.ups.com › Apps (hoặc khai báo hằng số LIX_UPS_CLIENT_ID trong wp-config.php).', 'laca'),
+            'id'      => 'lix_ups_client_id',
+            'type'    => 'text',
+            'default' => '',
+            'css'     => 'min-width: 320px;',
+        ];
+    }
+
+    /**
+     * Trường nhập UPS Client Secret (KHÔNG BAO GIỜ in giá trị ra HTML; ưu tiên LIX_UPS_CLIENT_SECRET).
+     *
+     * @return array<string, mixed>
+     */
+    private function upsClientSecretField(): array
+    {
+        if (self::hasUpsClientSecretConstant()) {
+            return [
+                'title'             => __('UPS Client Secret', 'laca'),
+                'desc'              => __('Đang dùng hằng số LIX_UPS_CLIENT_SECRET trong wp-config.php (ưu tiên hơn ô này).', 'laca'),
+                'id'                => 'lix_ups_client_secret',
+                'type'              => 'password',
+                'value'             => '',
+                'default'           => '',
+                'css'               => 'min-width: 320px;',
+                'custom_attributes' => [
+                    'disabled'     => 'disabled',
+                    'autocomplete' => 'off',
+                ],
+            ];
+        }
+
+        $has_saved = trim((string) get_option('lix_ups_client_secret', '')) !== '';
+        $desc = $has_saved
+            ? __('Đã lưu Client Secret. Để trống nếu không muốn thay đổi; có thể khai báo hằng số LIX_UPS_CLIENT_SECRET trong wp-config.php.', 'laca')
+            : __('Lấy tại developer.ups.com › Apps (hoặc khai báo hằng số LIX_UPS_CLIENT_SECRET trong wp-config.php).', 'laca');
+
+        return [
+            'title'             => __('UPS Client Secret', 'laca'),
+            'desc'              => $desc,
+            'id'                => 'lix_ups_client_secret',
+            'type'              => 'password',
+            'value'             => '',
+            'default'           => '',
+            'placeholder'       => $has_saved ? '••••••••' : '',
+            'css'               => 'min-width: 320px;',
+            'custom_attributes' => [
+                'autocomplete' => 'new-password',
             ],
         ];
     }

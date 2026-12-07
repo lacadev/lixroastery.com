@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-07T04:51:26+00:00\n"
+"POT-Creation-Date: 2026-12-07T14:11:31+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: laca\n"
@@ -782,7 +782,7 @@ msgstr ""
 
 #. translators: %s: liên kết quản trị đơn hàng
 #: app/src/Shop/Payment/LixSepayWebhook.php:706
-#: app/src/Shop/Shipping/LixShipmentService.php:950
+#: app/src/Shop/Shipping/LixShipmentService.php:952
 #, php-format
 msgid "Xem đơn hàng: %s"
 msgstr ""
@@ -1071,6 +1071,7 @@ msgstr ""
 
 #. translators: %s: danh sách thông tin hải quan còn thiếu
 #: app/src/Shop/Shipping/Carriers/LixDhlCarrier.php:249
+#: app/src/Shop/Shipping/Carriers/LixUpsCarrier.php:283
 #, php-format
 msgid "Chưa đủ thông tin hải quan: %s"
 msgstr ""
@@ -1080,10 +1081,12 @@ msgid "Vui lòng chọn gói dịch vụ DHL Express."
 msgstr ""
 
 #: app/src/Shop/Shipping/Carriers/LixDhlCarrier.php:273
+#: app/src/Shop/Shipping/Carriers/LixUpsCarrier.php:306
 msgid "Không thể quy đổi giá trị hàng sang USD để khai báo hải quan (vui lòng kiểm tra tỷ giá VND/USD)."
 msgstr ""
 
 #: app/src/Shop/Shipping/Carriers/LixDhlCarrier.php:317
+#: app/src/Shop/Shipping/Carriers/LixUpsCarrier.php:342
 msgid "Đơn hàng không có sản phẩm hợp lệ để khai báo hải quan."
 msgstr ""
 
@@ -1101,16 +1104,19 @@ msgstr ""
 msgid "Không tìm thấy nhãn DHL đã lưu cho vận đơn này."
 msgstr ""
 
-#: app/src/Shop/Shipping/Carriers/LixDhlCarrier.php:530
-msgid "Đã huỷ vận đơn DHL trong hệ thống. DHL không có API huỷ: nhãn chưa dùng không bị tính phí; nếu đã đặt lịch lấy hàng, hãy liên hệ DHL để huỷ."
+#. translators: %s: mã vận đơn DHL Express
+#: app/src/Shop/Shipping/Carriers/LixDhlCarrier.php:532
+#, php-format
+msgid "Đã huỷ vận đơn DHL %s trong hệ thống. DHL không có API huỷ: nhãn chưa dùng không bị tính phí; nếu đã đặt lịch lấy hàng, hãy liên hệ DHL để huỷ."
 msgstr ""
 
-#: app/src/Shop/Shipping/Carriers/LixDhlCarrier.php:543
+#: app/src/Shop/Shipping/Carriers/LixDhlCarrier.php:547
 msgid "Thiếu mã vận đơn DHL Express."
 msgstr ""
 
 #. translators: %d: số ngày vận chuyển dự kiến
-#: app/src/Shop/Shipping/Carriers/LixDhlCarrier.php:704
+#: app/src/Shop/Shipping/Carriers/LixDhlCarrier.php:703
+#: app/src/Shop/Shipping/Carriers/LixUpsCarrier.php:251
 #, php-format
 msgid "%d ngày làm việc"
 msgid_plural "%d ngày làm việc"
@@ -1131,181 +1137,268 @@ msgstr ""
 msgid "Tiêu chuẩn"
 msgstr ""
 
-#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:210
+#. translators: %s: tên hãng vận chuyển nội địa
+#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:212
+#: app/src/Shop/Shipping/Carriers/LixVtpCarrier.php:309
+#, php-format
+msgid "%s chỉ hỗ trợ giao hàng trong nước."
+msgstr ""
+
+#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:218
 msgid "GHN chưa được cấu hình đầy đủ (bật GHN, token, Shop ID và địa chỉ kho gửi)."
 msgstr ""
 
-#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:214
+#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:222
 msgid "Đơn hàng thiếu mã Quận/Huyện hoặc Phường/Xã theo chuẩn GHN."
 msgstr ""
 
-#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:273
+#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:281
 msgid "Không thể tạo vận đơn GHN."
 msgstr ""
 
 #. translators: %s: thông báo lỗi từ GHN
-#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:276
+#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:284
 #, php-format
 msgid "Lỗi tạo vận đơn GHN: %s"
 msgstr ""
 
-#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:312
-#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:334
-#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:369
+#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:320
+#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:342
+#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:377
 msgid "GHN chưa được cấu hình đầy đủ."
 msgstr ""
 
-#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:319
+#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:327
 msgid "Không lấy được mã in nhãn GHN."
 msgstr ""
 
-#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:339
+#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:347
 msgid "Không thể huỷ vận đơn trên GHN."
 msgstr ""
 
 #. translators: %s: thông báo lỗi từ GHN
-#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:342
+#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:350
 #, php-format
 msgid "Lỗi huỷ vận đơn GHN: %s"
 msgstr ""
 
-#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:351
+#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:359
 msgid "GHN từ chối huỷ vận đơn."
 msgstr ""
 
-#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:374
+#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:382
 msgid "Không tra cứu được hành trình GHN."
 msgstr ""
 
-#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:446
+#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:454
 msgid "GHN: Chờ lấy hàng"
 msgstr ""
 
-#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:447
+#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:455
 msgid "GHN: Đang đến lấy hàng"
 msgstr ""
 
-#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:448
+#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:456
 msgid "GHN: Đã lấy hàng"
 msgstr ""
 
-#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:449
+#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:457
 msgid "GHN: Đang ở kho lấy hàng"
 msgstr ""
 
-#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:450
+#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:458
 msgid "GHN: Đang phân loại"
 msgstr ""
 
-#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:451
+#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:459
 msgid "GHN: Đang trung chuyển"
 msgstr ""
 
-#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:452
+#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:460
 msgid "GHN: Đang giao cho khách"
 msgstr ""
 
-#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:453
+#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:461
 msgid "GHN: Đang giao hàng"
 msgstr ""
 
-#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:454
+#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:462
 msgid "GHN: Đã giao thành công"
 msgstr ""
 
-#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:455
+#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:463
 msgid "GHN: Giao hàng thất bại"
 msgstr ""
 
-#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:456
+#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:464
 msgid "GHN: Chờ hoàn hàng"
 msgstr ""
 
-#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:457
+#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:465
 msgid "GHN: Yêu cầu hoàn hàng"
 msgstr ""
 
-#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:458
+#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:466
 msgid "GHN: Đang hoàn hàng về kho"
 msgstr ""
 
-#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:459
+#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:467
 msgid "GHN: Đã hoàn hàng về kho"
 msgstr ""
 
-#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:460
+#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:468
 msgid "GHN: Vận đơn đã huỷ"
 msgstr ""
 
-#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:461
+#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:469
 msgid "GHN: Sự cố vận chuyển"
 msgstr ""
 
-#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:462
+#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:470
 msgid "GHN: Thất lạc hàng hoá"
 msgstr ""
 
-#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:463
+#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:471
 msgid "GHN: Hàng hoá hư hỏng"
 msgstr ""
 
-#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:496
+#: app/src/Shop/Shipping/Carriers/LixGhnCarrier.php:504
 msgid "Phản hồi GHN không hợp lệ."
 msgstr ""
 
-#: app/src/Shop/Shipping/Carriers/LixVtpCarrier.php:307
+#: app/src/Shop/Shipping/Carriers/LixUpsCarrier.php:78
+msgid "UPS không hỗ trợ webhook; hành trình được cập nhật định kỳ qua API."
+msgstr ""
+
+#: app/src/Shop/Shipping/Carriers/LixUpsCarrier.php:88
+msgid "UPS Worldwide Express"
+msgstr ""
+
+#: app/src/Shop/Shipping/Carriers/LixUpsCarrier.php:89
+msgid "UPS Worldwide Expedited"
+msgstr ""
+
+#: app/src/Shop/Shipping/Carriers/LixUpsCarrier.php:90
+msgid "UPS Standard"
+msgstr ""
+
+#: app/src/Shop/Shipping/Carriers/LixUpsCarrier.php:91
+msgid "UPS Worldwide Express Plus"
+msgstr ""
+
+#: app/src/Shop/Shipping/Carriers/LixUpsCarrier.php:92
+msgid "UPS Worldwide Saver"
+msgstr ""
+
+#: app/src/Shop/Shipping/Carriers/LixUpsCarrier.php:276
+msgid "UPS chỉ hỗ trợ đơn hàng giao quốc tế."
+msgstr ""
+
+#: app/src/Shop/Shipping/Carriers/LixUpsCarrier.php:290
+msgid "Vui lòng chọn gói dịch vụ UPS."
+msgstr ""
+
+#: app/src/Shop/Shipping/Carriers/LixUpsCarrier.php:499
+msgid "UPS không trả về mã vận đơn."
+msgstr ""
+
+#. translators: 1: số tiền gốc, 2: mã tiền tệ gốc
+#: app/src/Shop/Shipping/Carriers/LixUpsCarrier.php:516
+#, php-format
+msgid "Không thể quy đổi cước UPS (%1$s %2$s) sang tiền cửa hàng; tạm ghi nhận phí 0."
+msgstr ""
+
+#: app/src/Shop/Shipping/Carriers/LixUpsCarrier.php:554
+msgid "Không tìm thấy nhãn UPS đã lưu cho vận đơn này."
+msgstr ""
+
+#: app/src/Shop/Shipping/Carriers/LixUpsCarrier.php:570
+msgid "Thiếu mã vận đơn UPS để huỷ."
+msgstr ""
+
+#: app/src/Shop/Shipping/Carriers/LixUpsCarrier.php:584
+msgid "UPS từ chối huỷ vận đơn."
+msgstr ""
+
+#: app/src/Shop/Shipping/Carriers/LixUpsCarrier.php:602
+msgid "Thiếu mã vận đơn UPS."
+msgstr ""
+
+#: app/src/Shop/Shipping/Carriers/LixUpsClient.php:177
+msgid "Chưa cấu hình thông tin xác thực UPS."
+msgstr ""
+
+#. translators: %s: nội dung lỗi xác thực OAuth UPS
+#: app/src/Shop/Shipping/Carriers/LixUpsClient.php:205
+#: app/src/Shop/Shipping/Carriers/LixUpsClient.php:240
+#, php-format
+msgid "Xác thực UPS thất bại: %s"
+msgstr ""
+
+#: app/src/Shop/Shipping/Carriers/LixUpsClient.php:281
+#: app/src/Shop/Shipping/Carriers/LixUpsClient.php:289
+msgid "Quá thời gian chờ báo giá UPS."
+msgstr ""
+
+#. translators: %d: mã trạng thái HTTP từ UPS
+#: app/src/Shop/Shipping/Carriers/LixUpsClient.php:368
+#, php-format
+msgid "Lỗi kết nối UPS (HTTP %d)."
+msgstr ""
+
+#: app/src/Shop/Shipping/Carriers/LixVtpCarrier.php:315
 msgid "Viettel Post chưa được cấu hình đầy đủ (bật VTP, thông tin xác thực, kho gửi và nguồn địa chỉ VN)."
 msgstr ""
 
-#: app/src/Shop/Shipping/Carriers/LixVtpCarrier.php:312
+#: app/src/Shop/Shipping/Carriers/LixVtpCarrier.php:320
 msgid "Không khớp được địa chỉ người nhận với danh mục Viettel Post. Hãy kiểm tra địa chỉ hoặc nhập mã vận đơn tay."
 msgstr ""
 
-#: app/src/Shop/Shipping/Carriers/LixVtpCarrier.php:317
+#: app/src/Shop/Shipping/Carriers/LixVtpCarrier.php:325
 msgid "Không tìm thấy thông tin kho gửi Viettel Post đã chọn."
 msgstr ""
 
-#: app/src/Shop/Shipping/Carriers/LixVtpCarrier.php:325
+#: app/src/Shop/Shipping/Carriers/LixVtpCarrier.php:333
 #: app/src/Shop/Shipping/LixPackageBuilder.php:57
 #: app/src/Shop/Shipping/LixPackageBuilder.php:265
 #: theme/search.php:71
 msgid "Sản phẩm"
 msgstr ""
 
-#: app/src/Shop/Shipping/Carriers/LixVtpCarrier.php:346
+#: app/src/Shop/Shipping/Carriers/LixVtpCarrier.php:354
 msgid "Hàng hoá"
 msgstr ""
 
 #. translators: %s: nội dung lỗi từ Viettel Post
-#: app/src/Shop/Shipping/Carriers/LixVtpCarrier.php:389
+#: app/src/Shop/Shipping/Carriers/LixVtpCarrier.php:397
 #, php-format
 msgid "Lỗi tạo vận đơn Viettel Post: %s"
 msgstr ""
 
-#: app/src/Shop/Shipping/Carriers/LixVtpCarrier.php:397
+#: app/src/Shop/Shipping/Carriers/LixVtpCarrier.php:405
 msgid "Viettel Post không trả về mã vận đơn."
 msgstr ""
 
-#: app/src/Shop/Shipping/Carriers/LixVtpCarrier.php:428
-#: app/src/Shop/Shipping/Carriers/LixVtpCarrier.php:471
+#: app/src/Shop/Shipping/Carriers/LixVtpCarrier.php:436
+#: app/src/Shop/Shipping/Carriers/LixVtpCarrier.php:479
 msgid "Viettel Post chưa được cấu hình đầy đủ."
 msgstr ""
 
-#: app/src/Shop/Shipping/Carriers/LixVtpCarrier.php:446
+#: app/src/Shop/Shipping/Carriers/LixVtpCarrier.php:454
 msgid "Không lấy được mã in nhãn Viettel Post."
 msgstr ""
 
-#: app/src/Shop/Shipping/Carriers/LixVtpCarrier.php:481
+#: app/src/Shop/Shipping/Carriers/LixVtpCarrier.php:489
 msgid "Huỷ vận đơn từ cửa hàng"
 msgstr ""
 
 #. translators: %s: thông báo lỗi từ Viettel Post
-#: app/src/Shop/Shipping/Carriers/LixVtpCarrier.php:488
+#: app/src/Shop/Shipping/Carriers/LixVtpCarrier.php:496
 #, php-format
 msgid "Lỗi huỷ vận đơn Viettel Post: %s"
 msgstr ""
 
-#: app/src/Shop/Shipping/Carriers/LixVtpCarrier.php:504
+#: app/src/Shop/Shipping/Carriers/LixVtpCarrier.php:512
 msgid "Viettel Post không hỗ trợ tra cứu hành trình chủ động qua API; hành trình được cập nhật qua webhook."
 msgstr ""
 
@@ -1347,7 +1440,7 @@ msgstr ""
 msgid "Đơn hàng của bạn đang trên đường giao"
 msgstr ""
 
-#: app/src/Shop/Shipping/LixCarrierRegistry.php:72
+#: app/src/Shop/Shipping/LixCarrierRegistry.php:76
 msgid "Khác"
 msgstr ""
 
@@ -1582,27 +1675,27 @@ msgstr ""
 msgid "Đang tải…"
 msgstr ""
 
-#: app/src/Shop/Shipping/Methods/LixApiShippingMethod.php:51
+#: app/src/Shop/Shipping/Methods/LixApiShippingMethod.php:52
 msgid "Để trống hoặc nhập 0 để không thêm phí dự phòng khi API quốc tế lỗi (tránh thu thiếu cước quốc tế). Chỉ nhập số dương nếu muốn áp dụng phí dự phòng."
 msgstr ""
 
-#: app/src/Shop/Shipping/Methods/LixApiShippingMethod.php:54
+#: app/src/Shop/Shipping/Methods/LixApiShippingMethod.php:55
 msgid "Áp dụng khi API vận chuyển lỗi hoặc quá thời gian chờ để không chặn khách đặt hàng."
 msgstr ""
 
-#: app/src/Shop/Shipping/Methods/LixApiShippingMethod.php:84
+#: app/src/Shop/Shipping/Methods/LixApiShippingMethod.php:85
 msgid "Tiêu đề hiển thị"
 msgstr ""
 
-#: app/src/Shop/Shipping/Methods/LixApiShippingMethod.php:89
+#: app/src/Shop/Shipping/Methods/LixApiShippingMethod.php:90
 msgid "Phí vận chuyển dự phòng (VND)"
 msgstr ""
 
-#: app/src/Shop/Shipping/Methods/LixApiShippingMethod.php:95
+#: app/src/Shop/Shipping/Methods/LixApiShippingMethod.php:96
 msgid "Miễn phí vận chuyển từ (VND)"
 msgstr ""
 
-#: app/src/Shop/Shipping/Methods/LixApiShippingMethod.php:97
+#: app/src/Shop/Shipping/Methods/LixApiShippingMethod.php:98
 msgid "Đơn có tiền hàng từ mức này trở lên được miễn phí ship (nhập 0 để tắt)."
 msgstr ""
 
@@ -1622,6 +1715,10 @@ msgstr ""
 msgid "Áp dụng khi API GHN lỗi hoặc quá thời gian chờ để không chặn khách đặt hàng."
 msgstr ""
 
+#: app/src/Shop/Shipping/Methods/LixUpsShippingMethod.php:41
+msgid "Tính phí vận chuyển quốc tế tự động qua UPS REST API (OAuth2), quy đổi theo tỷ giá VND/USD và phụ phí dự phòng."
+msgstr ""
+
 #: app/src/Shop/Shipping/Methods/LixVtpShippingMethod.php:35
 msgid "Tính phí vận chuyển tự động qua API Viettel Post, có phí dự phòng khi API gián đoạn."
 msgstr ""
@@ -1630,610 +1727,688 @@ msgstr ""
 msgid "Áp dụng khi API Viettel Post lỗi hoặc quá thời gian chờ để không chặn khách đặt hàng."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:760
-#: app/src/Shop/Support/LixShopSettings.php:780
+#: app/src/Shop/Support/LixShopSettings.php:979
+#: app/src/Shop/Support/LixShopSettings.php:999
 msgid "Lix – Tự động hoá đơn hàng"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:782
+#: app/src/Shop/Support/LixShopSettings.php:1001
 msgid "Cấu hình phí PayPal, mã chuyển khoản VietQR và thời hạn tự huỷ đơn chuyển khoản chưa thanh toán."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:786
+#: app/src/Shop/Support/LixShopSettings.php:1005
 msgid "Phí giao dịch PayPal (%)"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:787
+#: app/src/Shop/Support/LixShopSettings.php:1006
 msgid "Phần trăm phụ phí cộng thêm khi khách chọn thanh toán qua PayPal (nhập 0 để tắt)."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:799
+#: app/src/Shop/Support/LixShopSettings.php:1018
 msgid "Danh sách ID cổng PayPal"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:800
+#: app/src/Shop/Support/LixShopSettings.php:1019
 msgid "Các payment gateway ID chịu phí PayPal, phân tách bằng dấu phẩy."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:807
+#: app/src/Shop/Support/LixShopSettings.php:1026
 msgid "Thu PayPal bằng USD"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:808
+#: app/src/Shop/Support/LixShopSettings.php:1027
 msgid "Quy đổi tổng đơn VND sang USD khi khách thanh toán qua PayPal (PayPal không nhận VND). Chỉ bật sau khi đã thử trên PayPal Sandbox. Hoàn tiền PayPal phải làm tay."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:814
+#: app/src/Shop/Support/LixShopSettings.php:1033
 msgid "Tỷ giá VND/USD"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:815
+#: app/src/Shop/Support/LixShopSettings.php:1034
 msgid "Số VND cho 1 USD dùng để quy đổi khi thu PayPal (nên cộng thêm biên an toàn so với tỷ giá ngân hàng)."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:826
+#: app/src/Shop/Support/LixShopSettings.php:1045
 msgid "Thời hạn tự huỷ đơn chuyển khoản (giờ)"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:827
+#: app/src/Shop/Support/LixShopSettings.php:1046
 msgid "Tự huỷ đơn chuyển khoản ngân hàng ở trạng thái Tạm giữ sau số giờ này (nhập 0 để tắt). Hệ thống gửi 1 email nhắc ở mốc nửa thời hạn."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:838
+#: app/src/Shop/Support/LixShopSettings.php:1057
 msgid "Tiền tố mã nội dung chuyển khoản"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:839
+#: app/src/Shop/Support/LixShopSettings.php:1058
 msgid "Chỉ dùng chữ in hoa và số (A–Z, 0–9), không dấu. Ví dụ: LIX → LIX10235."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:846
+#: app/src/Shop/Support/LixShopSettings.php:1065
 msgid "Mã BIN ngân hàng (VietQR)"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:847
+#: app/src/Shop/Support/LixShopSettings.php:1066
 msgid "Mã BIN 6 chữ số theo chuẩn Napas/VietQR (ví dụ Vietcombank: 970436, Techcombank: 970407, MB: 970422)."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:854
+#: app/src/Shop/Support/LixShopSettings.php:1073
 msgid "Số tài khoản ngân hàng (VietQR)"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:855
+#: app/src/Shop/Support/LixShopSettings.php:1074
 msgid "Số tài khoản nhận chuyển khoản VND."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:862
+#: app/src/Shop/Support/LixShopSettings.php:1081
 msgid "Tên chủ tài khoản (VietQR)"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:863
+#: app/src/Shop/Support/LixShopSettings.php:1082
 msgid "Viết IN HOA không dấu, đúng theo tên tài khoản ngân hàng."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:870
+#: app/src/Shop/Support/LixShopSettings.php:1089
 msgid "Mẫu hình ảnh VietQR"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:871
+#: app/src/Shop/Support/LixShopSettings.php:1090
 msgid "Chọn bố cục ảnh mã QR hiển thị trên trang cảm ơn, tài khoản khách và email."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:876
+#: app/src/Shop/Support/LixShopSettings.php:1095
 msgid "Compact 2 (mặc định)"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:877
+#: app/src/Shop/Support/LixShopSettings.php:1096
 msgid "Compact"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:878
+#: app/src/Shop/Support/LixShopSettings.php:1097
 msgid "Chỉ mã QR"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:879
+#: app/src/Shop/Support/LixShopSettings.php:1098
 msgid "Bản in"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:888
+#: app/src/Shop/Support/LixShopSettings.php:1107
 msgid "Tự xác nhận chuyển khoản qua SePay"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:889
+#: app/src/Shop/Support/LixShopSettings.php:1108
 msgid "Bật nhận webhook từ SePay để tự động chuyển đơn chuyển khoản sang Đang xử lý khi nhận đủ tiền."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:918
+#: app/src/Shop/Support/LixShopSettings.php:1138
 msgid "Vận chuyển – kho & gói hàng"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:920
+#: app/src/Shop/Support/LixShopSettings.php:1140
 msgid "Thông tin kho gửi hàng (lấy mã địa chỉ từ hệ thống GHN) và quy cách đóng gói mặc định."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:924
+#: app/src/Shop/Support/LixShopSettings.php:1144
 msgid "Tên người gửi / kho"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:931
+#: app/src/Shop/Support/LixShopSettings.php:1151
 msgid "Số điện thoại kho gửi"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:938
+#: app/src/Shop/Support/LixShopSettings.php:1158
 msgid "Địa chỉ kho gửi"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:945
+#: app/src/Shop/Support/LixShopSettings.php:1165
 msgid "Mã Tỉnh/Thành kho gửi (GHN)"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:946
+#: app/src/Shop/Support/LixShopSettings.php:1166
 msgid "Nhập ProvinceID lấy từ trang quản trị hoặc API master-data của GHN."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:956
+#: app/src/Shop/Support/LixShopSettings.php:1176
 msgid "Mã Quận/Huyện kho gửi (GHN)"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:957
+#: app/src/Shop/Support/LixShopSettings.php:1177
 msgid "Nhập DistrictID lấy từ trang quản trị hoặc API master-data của GHN."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:967
+#: app/src/Shop/Support/LixShopSettings.php:1187
 msgid "Mã Phường/Xã kho gửi (GHN)"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:968
+#: app/src/Shop/Support/LixShopSettings.php:1188
 msgid "Nhập WardCode lấy từ trang quản trị hoặc API master-data của GHN."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:975
+#: app/src/Shop/Support/LixShopSettings.php:1195
 msgid "Khối lượng bao bì (gram)"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:976
+#: app/src/Shop/Support/LixShopSettings.php:1196
 msgid "Cộng thêm vào tổng cân nặng sản phẩm của mỗi đơn hàng."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:987
+#: app/src/Shop/Support/LixShopSettings.php:1207
 msgid "Cân nặng mặc định mỗi sản phẩm (gram)"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:988
+#: app/src/Shop/Support/LixShopSettings.php:1208
 msgid "Dùng khi sản phẩm chưa nhập cân nặng trong WooCommerce."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:999
+#: app/src/Shop/Support/LixShopSettings.php:1219
 msgid "Chiều dài hộp mặc định (cm)"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1010
+#: app/src/Shop/Support/LixShopSettings.php:1230
 msgid "Chiều rộng hộp mặc định (cm)"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1021
+#: app/src/Shop/Support/LixShopSettings.php:1241
 msgid "Chiều cao hộp mặc định (cm)"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1032
+#: app/src/Shop/Support/LixShopSettings.php:1252
 msgid "Khai giá bảo hiểm hàng hoá"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1033
+#: app/src/Shop/Support/LixShopSettings.php:1253
 msgid "Bật để gửi giá trị khai báo bằng tổng tiền hàng sau giảm giá lên đơn vị vận chuyển."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1039
+#: app/src/Shop/Support/LixShopSettings.php:1259
 msgid "Lưu ý giao hàng GHN (required_note)"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1044
+#: app/src/Shop/Support/LixShopSettings.php:1264
 msgid "Cho thử hàng"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1045
+#: app/src/Shop/Support/LixShopSettings.php:1265
 msgid "Cho xem hàng không cho thử"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1046
+#: app/src/Shop/Support/LixShopSettings.php:1266
 msgid "Không cho xem hàng"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1050
+#: app/src/Shop/Support/LixShopSettings.php:1270
 msgid "Tự tạo vận đơn khi chuyển sang Đang đóng gói"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1051
+#: app/src/Shop/Support/LixShopSettings.php:1271
 msgid "Chỉ áp dụng cho đơn đã chọn phương thức vận chuyển API hợp lệ; chạy nền qua Action Scheduler."
 msgstr ""
 
 #. translators: %s: URL webhook GHN đầy đủ có kèm token
-#: app/src/Shop/Support/LixShopSettings.php:1074
+#: app/src/Shop/Support/LixShopSettings.php:1294
 #, php-format
 msgid "Kết nối API Giao Hàng Nhanh (GHN). URL webhook để dán vào GHN: %s"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1080
+#: app/src/Shop/Support/LixShopSettings.php:1300
 msgid "GHN (Giao Hàng Nhanh)"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1086
+#: app/src/Shop/Support/LixShopSettings.php:1306
 msgid "Bật tích hợp GHN"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1087
+#: app/src/Shop/Support/LixShopSettings.php:1307
 msgid "Kích hoạt báo giá GHN, chọn địa chỉ hành chính VN ở checkout và tạo vận đơn GHN."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1093
-#: app/src/Shop/Support/LixShopSettings.php:1146
-#: app/src/Shop/Support/LixShopSettings.php:1345
+#: app/src/Shop/Support/LixShopSettings.php:1313
+#: app/src/Shop/Support/LixShopSettings.php:1366
+#: app/src/Shop/Support/LixShopSettings.php:1565
 msgid "Chế độ Sandbox (thử nghiệm)"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1094
+#: app/src/Shop/Support/LixShopSettings.php:1314
 msgid "Gọi môi trường thử nghiệm dev-online-gateway.ghn.vn thay vì môi trường thật."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1102
+#: app/src/Shop/Support/LixShopSettings.php:1322
 msgid "Khoá bí mật webhook GHN"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1103
+#: app/src/Shop/Support/LixShopSettings.php:1323
 msgid "Tự sinh lần đầu; dùng làm tham số ?token= khi cấu hình webhook trên cổng GHN."
 msgstr ""
 
 #. translators: %s: URL webhook Viettel Post
-#: app/src/Shop/Support/LixShopSettings.php:1127
+#: app/src/Shop/Support/LixShopSettings.php:1347
 #, php-format
 msgid "Kết nối API Viettel Post. Cần nhập token + ShopID GHN để có danh sách Tỉnh/Quận/Phường (dù không bật giao GHN). URL webhook: %s — Khai báo URL này ở trang đối tác Viettel Post và nhập chuỗi bí mật bên dưới vào ô Token webhook."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1133
+#: app/src/Shop/Support/LixShopSettings.php:1353
 msgid "Viettel Post"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1139
+#: app/src/Shop/Support/LixShopSettings.php:1359
 msgid "Bật tích hợp Viettel Post"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1140
+#: app/src/Shop/Support/LixShopSettings.php:1360
 msgid "Kích hoạt báo giá Viettel Post ở checkout và tạo vận đơn Viettel Post."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1147
+#: app/src/Shop/Support/LixShopSettings.php:1367
 msgid "Gọi môi trường thử nghiệm partnerdev.viettelpost.vn thay vì partner.viettelpost.vn."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1157
+#: app/src/Shop/Support/LixShopSettings.php:1377
 msgid "Mã dịch vụ Viettel Post cho phép"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1158
+#: app/src/Shop/Support/LixShopSettings.php:1378
 msgid "Tuỳ chọn, phân cách bằng dấu phẩy (VD: VCN,VTK). Để trống để hiển thị tất cả dịch vụ Viettel Post trả về."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1166
+#: app/src/Shop/Support/LixShopSettings.php:1386
 msgid "Ghi chú giao hàng Viettel Post"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1167
+#: app/src/Shop/Support/LixShopSettings.php:1387
 msgid "Tuỳ chọn — gửi kèm trường ORDER_NOTE khi tạo vận đơn Viettel Post."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1174
+#: app/src/Shop/Support/LixShopSettings.php:1394
 msgid "Khoá bí mật webhook Viettel Post"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1175
+#: app/src/Shop/Support/LixShopSettings.php:1395
 msgid "Khai báo URL ở trên tại trang đối tác Viettel Post và nhập chuỗi bí mật này vào ô Token webhook."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1201
+#: app/src/Shop/Support/LixShopSettings.php:1421
 msgid "Vận chuyển quốc tế – người gửi & hải quan"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1203
+#: app/src/Shop/Support/LixShopSettings.php:1423
 msgid "Nhập thông tin người gửi bằng tiếng Anh không dấu để in lên nhãn và hoá đơn thương mại (quốc gia xuất khẩu cố định là VN). Tỷ giá quy đổi dùng chung ô \"Tỷ giá VND/USD\" ở nhóm trên — nếu để trống tỷ giá sẽ không thể báo giá quốc tế."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1207
+#: app/src/Shop/Support/LixShopSettings.php:1427
 msgid "Tên công ty gửi hàng (EN)"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1215
+#: app/src/Shop/Support/LixShopSettings.php:1435
 msgid "Người liên hệ (EN)"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1223
+#: app/src/Shop/Support/LixShopSettings.php:1443
 msgid "Số điện thoại quốc tế"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1224
+#: app/src/Shop/Support/LixShopSettings.php:1444
 msgid "Gồm mã vùng quốc tế, ví dụ: +84901234567."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1232
+#: app/src/Shop/Support/LixShopSettings.php:1452
 msgid "Email người gửi"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1239
+#: app/src/Shop/Support/LixShopSettings.php:1459
 msgid "Địa chỉ dòng 1 (EN)"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1247
+#: app/src/Shop/Support/LixShopSettings.php:1467
 msgid "Địa chỉ dòng 2 (EN, tuỳ chọn)"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1254
+#: app/src/Shop/Support/LixShopSettings.php:1474
 msgid "Thành phố (EN)"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1262
+#: app/src/Shop/Support/LixShopSettings.php:1482
 msgid "Mã bưu chính (Postcode)"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1270
+#: app/src/Shop/Support/LixShopSettings.php:1490
 msgid "Tỉnh/Bang (EN, tuỳ chọn)"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1271
+#: app/src/Shop/Support/LixShopSettings.php:1491
 msgid "Quốc gia xuất khẩu cố định là Việt Nam (VN)."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1278
+#: app/src/Shop/Support/LixShopSettings.php:1498
 msgid "Mã số thuế người xuất khẩu (Tax ID / VAT)"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1279
+#: app/src/Shop/Support/LixShopSettings.php:1499
 msgid "Tuỳ chọn — in lên hoá đơn thương mại khi khai báo hải quan."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1286
+#: app/src/Shop/Support/LixShopSettings.php:1506
 msgid "Điều kiện giao hàng (Incoterm)"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1287
+#: app/src/Shop/Support/LixShopSettings.php:1507
 msgid "DAP: người nhận trả thuế nhập khẩu tại nước đến. DDP: người gửi trả thuế nhập khẩu (DHL tính thêm dịch vụ DD)."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1292
+#: app/src/Shop/Support/LixShopSettings.php:1512
 msgid "DAP – Người nhận chịu thuế nhập khẩu (mặc định)"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1293
+#: app/src/Shop/Support/LixShopSettings.php:1513
 msgid "DDP – Người gửi chịu thuế nhập khẩu"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1297
+#: app/src/Shop/Support/LixShopSettings.php:1517
 msgid "Phụ phí dự phòng cước quốc tế (%)"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1298
+#: app/src/Shop/Support/LixShopSettings.php:1518
 msgid "Cộng thêm vào cước hãng quy đổi sang VND để dự phòng biến động tỷ giá/phụ phí nhiên liệu (0–100%)."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1310
+#: app/src/Shop/Support/LixShopSettings.php:1530
 msgid "Quốc gia chặn giao hàng quốc tế"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1311
+#: app/src/Shop/Support/LixShopSettings.php:1531
 msgid "Không hiển thị phương thức vận chuyển quốc tế cho các quốc gia được chọn."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1332
+#: app/src/Shop/Support/LixShopSettings.php:1552
 msgid "DHL Express (MyDHL API)"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1334
+#: app/src/Shop/Support/LixShopSettings.php:1554
 msgid "Kết nối MyDHL API để báo giá quốc tế, tạo vận đơn kèm nhãn PDF / hoá đơn thương mại và tự động theo dõi hành trình định kỳ mỗi 6 giờ (MyDHL không có webhook đẩy)."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1338
+#: app/src/Shop/Support/LixShopSettings.php:1558
 msgid "Bật tích hợp DHL Express"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1339
+#: app/src/Shop/Support/LixShopSettings.php:1559
 msgid "Kích hoạt báo giá DHL Express ở checkout quốc tế và tạo vận đơn DHL trong quản trị đơn hàng."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1346
+#: app/src/Shop/Support/LixShopSettings.php:1566
 msgid "Gọi môi trường thử nghiệm express.api.dhl.com/mydhlapi/test thay vì môi trường thật."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1354
+#: app/src/Shop/Support/LixShopSettings.php:1574
 msgid "Số tài khoản DHL Express (Account Number)"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1355
+#: app/src/Shop/Support/LixShopSettings.php:1575
 msgid "Mã tài khoản shipper 9 chữ số do DHL Express cấp."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1363
+#: app/src/Shop/Support/LixShopSettings.php:1583
 msgid "Mã sản phẩm DHL cho phép"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1364
+#: app/src/Shop/Support/LixShopSettings.php:1584
 msgid "Tuỳ chọn, phân cách bằng dấu phẩy (VD: P = Express Worldwide). Để trống để hiển thị tất cả gói dịch vụ DHL trả về."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1372
+#: app/src/Shop/Support/LixShopSettings.php:1592
 msgid "Sinh hoá đơn thương mại (Commercial Invoice)"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1373
+#: app/src/Shop/Support/LixShopSettings.php:1593
 msgid "Yêu cầu DHL Express tự tạo file PDF hoá đơn thương mại kèm theo nhãn vận đơn."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1394
-#: app/src/Shop/Support/LixShopSettings.php:1408
+#: app/src/Shop/Support/LixShopSettings.php:1614
+msgid "UPS (OAuth2 REST API)"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopSettings.php:1616
+msgid "Kết nối UPS REST API (OAuth2 Client Credentials) để báo giá quốc tế, tạo vận đơn kèm nhãn GIF 4×6 / hoá đơn thương mại PDF, huỷ vận đơn trước khi quét và tự động cập nhật hành trình định kỳ mỗi 6 giờ. Tạo ứng dụng lấy Client ID và Client Secret tại developer.ups.com › Apps."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopSettings.php:1620
+msgid "Bật tích hợp UPS"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopSettings.php:1621
+msgid "Kích hoạt báo giá UPS ở checkout quốc tế và tạo vận đơn UPS trong quản trị đơn hàng."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopSettings.php:1627
+msgid "Chế độ Sandbox (CIE)"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopSettings.php:1628
+msgid "Gọi môi trường thử nghiệm wwwcie.ups.com thay vì onlinetools.ups.com."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopSettings.php:1636
+msgid "Mã tài khoản gửi hàng UPS (Shipper Number)"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopSettings.php:1637
+msgid "Mã tài khoản UPS gồm 6 ký tự chữ và số (tự động chuyển in hoa)."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopSettings.php:1648
+msgid "Mã dịch vụ UPS cho phép"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopSettings.php:1649
+msgid "Tuỳ chọn, phân cách bằng dấu phẩy (VD: 65,07). Để trống để hiển thị tất cả gói dịch vụ UPS trả về."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopSettings.php:1657
+msgid "Dùng giá thoả thuận (Negotiated Rates)"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopSettings.php:1658
+msgid "Yêu cầu và áp dụng mức cước thoả thuận theo hợp đồng nếu tài khoản UPS có hỗ trợ."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopSettings.php:1679
+#: app/src/Shop/Support/LixShopSettings.php:1693
+msgid "UPS Client ID"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopSettings.php:1680
+msgid "Đang dùng hằng số LIX_UPS_CLIENT_ID trong wp-config.php (ưu tiên hơn ô này)."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopSettings.php:1694
+msgid "Lấy tại developer.ups.com › Apps (hoặc khai báo hằng số LIX_UPS_CLIENT_ID trong wp-config.php)."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopSettings.php:1711
+#: app/src/Shop/Support/LixShopSettings.php:1731
+msgid "UPS Client Secret"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopSettings.php:1712
+msgid "Đang dùng hằng số LIX_UPS_CLIENT_SECRET trong wp-config.php (ưu tiên hơn ô này)."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopSettings.php:1727
+msgid "Đã lưu Client Secret. Để trống nếu không muốn thay đổi; có thể khai báo hằng số LIX_UPS_CLIENT_SECRET trong wp-config.php."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopSettings.php:1728
+msgid "Lấy tại developer.ups.com › Apps (hoặc khai báo hằng số LIX_UPS_CLIENT_SECRET trong wp-config.php)."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopSettings.php:1754
+#: app/src/Shop/Support/LixShopSettings.php:1768
 msgid "DHL API Key"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1395
+#: app/src/Shop/Support/LixShopSettings.php:1755
 msgid "Đang dùng hằng số LIX_DHL_API_KEY trong wp-config.php (ưu tiên hơn ô này)."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1409
+#: app/src/Shop/Support/LixShopSettings.php:1769
 msgid "API Key cấp trên DHL Developer Portal cho ứng dụng MyDHL API (hoặc khai báo hằng số LIX_DHL_API_KEY trong wp-config.php)."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1426
-#: app/src/Shop/Support/LixShopSettings.php:1446
+#: app/src/Shop/Support/LixShopSettings.php:1786
+#: app/src/Shop/Support/LixShopSettings.php:1806
 msgid "DHL API Secret"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1427
+#: app/src/Shop/Support/LixShopSettings.php:1787
 msgid "Đang dùng hằng số LIX_DHL_API_SECRET trong wp-config.php (ưu tiên hơn ô này)."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1442
+#: app/src/Shop/Support/LixShopSettings.php:1802
 msgid "Đã lưu API Secret. Để trống nếu không muốn thay đổi; có thể khai báo hằng số LIX_DHL_API_SECRET trong wp-config.php."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1443
+#: app/src/Shop/Support/LixShopSettings.php:1803
 msgid "API Secret đi kèm API Key trên DHL Developer Portal (hoặc khai báo hằng số LIX_DHL_API_SECRET trong wp-config.php)."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1469
-#: app/src/Shop/Support/LixShopSettings.php:1494
+#: app/src/Shop/Support/LixShopSettings.php:1829
+#: app/src/Shop/Support/LixShopSettings.php:1854
 msgid "Viettel Post Token dài hạn"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1470
+#: app/src/Shop/Support/LixShopSettings.php:1830
 msgid "Đang dùng hằng số LIX_VTP_TOKEN trong wp-config.php (ưu tiên hơn ô này và tài khoản/mật khẩu)."
 msgstr ""
 
 #. translators: %s: 4 ký tự cuối đã che của Viettel Post token
-#: app/src/Shop/Support/LixShopSettings.php:1488
+#: app/src/Shop/Support/LixShopSettings.php:1848
 #, php-format
 msgid "Đã lưu token (%s). Để trống nếu không muốn thay đổi; ưu tiên hằng số LIX_VTP_TOKEN trong wp-config.php."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1491
+#: app/src/Shop/Support/LixShopSettings.php:1851
 msgid "Tuỳ chọn — nếu đã có token dài hạn từ đối tác Viettel Post (ưu tiên hơn tài khoản/mật khẩu)."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1517
-#: app/src/Shop/Support/LixShopSettings.php:1531
+#: app/src/Shop/Support/LixShopSettings.php:1877
+#: app/src/Shop/Support/LixShopSettings.php:1891
 msgid "Tài khoản Viettel Post"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1518
+#: app/src/Shop/Support/LixShopSettings.php:1878
 msgid "Đang dùng hằng số LIX_VTP_USERNAME trong wp-config.php (ưu tiên hơn ô này)."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1532
+#: app/src/Shop/Support/LixShopSettings.php:1892
 msgid "Email / số điện thoại đăng nhập cổng đối tác Viettel Post (chỉ dùng khi không cấu hình token dài hạn)."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1549
-#: app/src/Shop/Support/LixShopSettings.php:1569
+#: app/src/Shop/Support/LixShopSettings.php:1909
+#: app/src/Shop/Support/LixShopSettings.php:1929
 msgid "Mật khẩu Viettel Post"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1550
+#: app/src/Shop/Support/LixShopSettings.php:1910
 msgid "Đang dùng hằng số LIX_VTP_PASSWORD trong wp-config.php (ưu tiên hơn ô này)."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1565
+#: app/src/Shop/Support/LixShopSettings.php:1925
 msgid "Đã lưu mật khẩu. Để trống nếu không muốn thay đổi; có thể khai báo hằng số LIX_VTP_PASSWORD trong wp-config.php."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1566
+#: app/src/Shop/Support/LixShopSettings.php:1926
 msgid "Mật khẩu tài khoản đối tác Viettel Post (hoặc khai báo hằng số LIX_VTP_PASSWORD trong wp-config.php)."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1591
+#: app/src/Shop/Support/LixShopSettings.php:1951
 msgid "— Chọn kho gửi Viettel Post —"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1592
+#: app/src/Shop/Support/LixShopSettings.php:1952
 msgid "Danh sách kho lấy từ API Viettel Post (cache 1 ngày). Lưu thông tin xác thực trước rồi tải lại trang để chọn kho."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1605
+#: app/src/Shop/Support/LixShopSettings.php:1965
 msgid "Kho Viettel Post"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1608
+#: app/src/Shop/Support/LixShopSettings.php:1968
 msgid "— Không tải được danh sách kho —"
 msgstr ""
 
 #. translators: %s: nội dung lỗi khi tải danh sách kho Viettel Post
-#: app/src/Shop/Support/LixShopSettings.php:1611
+#: app/src/Shop/Support/LixShopSettings.php:1971
 #, php-format
 msgid "Không tải được danh sách kho Viettel Post: %s"
 msgstr ""
 
 #. translators: %d: mã kho Viettel Post đã lưu
-#: app/src/Shop/Support/LixShopSettings.php:1620
+#: app/src/Shop/Support/LixShopSettings.php:1980
 #, php-format
 msgid "Kho đã lưu (#%d)"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1626
+#: app/src/Shop/Support/LixShopSettings.php:1986
 msgid "Kho gửi hàng Viettel Post"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1662
-#: app/src/Shop/Support/LixShopSettings.php:1687
+#: app/src/Shop/Support/LixShopSettings.php:2022
+#: app/src/Shop/Support/LixShopSettings.php:2047
 msgid "GHN API Token"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1663
+#: app/src/Shop/Support/LixShopSettings.php:2023
 msgid "Đang dùng hằng số LIX_GHN_TOKEN trong wp-config.php (ưu tiên hơn ô này)."
 msgstr ""
 
 #. translators: %s: 4 ký tự cuối đã che của GHN token
-#: app/src/Shop/Support/LixShopSettings.php:1681
+#: app/src/Shop/Support/LixShopSettings.php:2041
 #, php-format
 msgid "Đã lưu token (%s). Để trống nếu không muốn thay đổi; có thể khai báo hằng số LIX_GHN_TOKEN trong wp-config.php."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1684
+#: app/src/Shop/Support/LixShopSettings.php:2044
 msgid "Nhập API Token lấy từ tài khoản GHN (hoặc khai báo hằng số LIX_GHN_TOKEN trong wp-config.php)."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1710
-#: app/src/Shop/Support/LixShopSettings.php:1724
+#: app/src/Shop/Support/LixShopSettings.php:2070
+#: app/src/Shop/Support/LixShopSettings.php:2084
 msgid "GHN Shop ID"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1711
+#: app/src/Shop/Support/LixShopSettings.php:2071
 msgid "Đang dùng hằng số LIX_GHN_SHOP_ID trong wp-config.php (ưu tiên hơn ô này)."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1725
+#: app/src/Shop/Support/LixShopSettings.php:2085
 msgid "Mã cửa hàng (số nguyên) trên hệ thống GHN (hoặc khai báo hằng số LIX_GHN_SHOP_ID trong wp-config.php)."
 msgstr ""
 
 #. translators: %s: URL webhook SePay
-#: app/src/Shop/Support/LixShopSettings.php:1743
+#: app/src/Shop/Support/LixShopSettings.php:2103
 #, php-format
 msgid "URL webhook để dán vào SePay: %s — chọn kiểu chứng thực \"API Key\" và nhập cùng khoá ở bên dưới."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1748
+#: app/src/Shop/Support/LixShopSettings.php:2108
 msgid "SePay – Tự xác nhận chuyển khoản"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1764
-#: app/src/Shop/Support/LixShopSettings.php:1789
+#: app/src/Shop/Support/LixShopSettings.php:2124
+#: app/src/Shop/Support/LixShopSettings.php:2149
 msgid "SePay API Key"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1765
+#: app/src/Shop/Support/LixShopSettings.php:2125
 msgid "Đang dùng hằng số LIX_SEPAY_API_KEY trong wp-config.php (ưu tiên hơn ô này)."
 msgstr ""
 
 #. translators: %s: 4 ký tự cuối đã che của API key
-#: app/src/Shop/Support/LixShopSettings.php:1783
+#: app/src/Shop/Support/LixShopSettings.php:2143
 #, php-format
 msgid "Đã lưu khoá (%s). Để trống nếu không muốn thay đổi; có thể khai báo hằng số LIX_SEPAY_API_KEY trong wp-config.php để ghi đè."
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1786
+#: app/src/Shop/Support/LixShopSettings.php:2146
 msgid "Nhập API Key đã thiết lập trong cấu hình webhook SePay (hoặc khai báo hằng số LIX_SEPAY_API_KEY trong wp-config.php)."
 msgstr ""
 

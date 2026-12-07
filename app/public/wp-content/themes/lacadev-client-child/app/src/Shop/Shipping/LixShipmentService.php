@@ -886,6 +886,8 @@ class LixShipmentService
                     $carrier = 'viettelpost';
                 } elseif ($method_id === 'lix_dhl') {
                     $carrier = 'dhl';
+                } elseif ($method_id === 'lix_ups') {
+                    $carrier = 'ups';
                 }
             }
 
