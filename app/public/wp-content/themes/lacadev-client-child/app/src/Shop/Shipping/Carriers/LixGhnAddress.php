@@ -37,7 +37,7 @@ class LixGhnAddress
      *
      * @return array<int, array{id: int, name: string}>
      */
-    public static function provinces(): array
+    public static function provinces(int $timeout = 8): array
     {
         $token = LixShopSettings::ghnToken();
         if ($token === '') {
@@ -51,7 +51,7 @@ class LixGhnAddress
         }
 
         $url = LixShopSettings::ghnBaseUrl() . 'master-data/province';
-        $res = LixHttp::request('GET', $url, ['Token' => $token], null, 8);
+        $res = LixHttp::request('GET', $url, ['Token' => $token], null, $timeout);
         if (!$res['ok'] || !is_array($res['body']) || (int) ($res['body']['code'] ?? 0) !== 200 || empty($res['body']['data']) || !is_array($res['body']['data'])) {
             return [];
         }
@@ -81,7 +81,7 @@ class LixGhnAddress
      *
      * @return array<int, array{id: int, name: string}>
      */
-    public static function districts(int $province_id): array
+    public static function districts(int $province_id, int $timeout = 8): array
     {
         if (self::isNewMode() || $province_id <= 0) {
             return [];
@@ -99,7 +99,7 @@ class LixGhnAddress
         }
 
         $url = LixShopSettings::ghnBaseUrl() . 'master-data/district';
-        $res = LixHttp::request('POST', $url, ['Token' => $token], ['province_id' => $province_id], 8);
+        $res = LixHttp::request('POST', $url, ['Token' => $token], ['province_id' => $province_id], $timeout);
         if (!$res['ok'] || !is_array($res['body']) || (int) ($res['body']['code'] ?? 0) !== 200 || empty($res['body']['data']) || !is_array($res['body']['data'])) {
             return [];
         }
@@ -129,7 +129,7 @@ class LixGhnAddress
      *
      * @return array<int, array{id: string, name: string}>
      */
-    public static function wards(int $parent_id): array
+    public static function wards(int $parent_id, int $timeout = 8): array
     {
         if ($parent_id <= 0) {
             return [];
@@ -151,7 +151,7 @@ class LixGhnAddress
             ? ['province_id' => $parent_id]
             : ['district_id' => $parent_id];
 
-        $res = LixHttp::request('POST', $url, ['Token' => $token], $payload, 8);
+        $res = LixHttp::request('POST', $url, ['Token' => $token], $payload, $timeout);
         if (!$res['ok'] || !is_array($res['body']) || (int) ($res['body']['code'] ?? 0) !== 200 || empty($res['body']['data']) || !is_array($res['body']['data'])) {
             return [];
         }
@@ -179,11 +179,47 @@ class LixGhnAddress
     /**
      * Tìm tên Tỉnh/Thành theo ID.
      */
-    public static function provinceName(int $province_id): string
+    public static function provinceName(int $province_id, int $timeout = 8): string
     {
-        foreach (self::provinces() as $p) {
+        foreach (self::provinces($timeout) as $p) {
             if ($p['id'] === $province_id) {
                 return $p['name'];
+            }
+        }
+
+        return '';
+    }
+
+    /**
+     * Tìm tên Quận/Huyện theo ProvinceID + DistrictID (dùng cache sẵn của GHN).
+     */
+    public static function districtName(int $province_id, int $district_id, int $timeout = 8): string
+    {
+        if ($province_id <= 0 || $district_id <= 0) {
+            return '';
+        }
+
+        foreach (self::districts($province_id, $timeout) as $d) {
+            if ($d['id'] === $district_id) {
+                return $d['name'];
+            }
+        }
+
+        return '';
+    }
+
+    /**
+     * Tìm tên Phường/Xã theo parent_id (DistrictID ở chế độ 'old') + WardCode.
+     */
+    public static function wardName(int $parent_id, string $ward_code, int $timeout = 8): string
+    {
+        if ($parent_id <= 0 || $ward_code === '') {
+            return '';
+        }
+
+        foreach (self::wards($parent_id, $timeout) as $w) {
+            if ((string) $w['id'] === $ward_code) {
+                return $w['name'];
             }
         }
 

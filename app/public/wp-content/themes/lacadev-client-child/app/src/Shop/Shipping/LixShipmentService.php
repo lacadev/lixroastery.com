@@ -30,7 +30,7 @@ class LixShipmentService
     public const ERR_ALREADY_NOTED = 1001;
 
     public const ACTION_AUTO_CREATE = 'lix_ship_auto_create';
-    public const BULK_ACTION_CREATE_GHN = 'lix_ship_create_ghn';
+    public const BULK_ACTION_CREATE_API = 'lix_ship_create_api';
     public const GROUP = 'lix-shop';
     public const LOCK_PREFIX = 'lix_ship_lock_';
 
@@ -441,7 +441,8 @@ class LixShipmentService
     }
 
     /**
-     * Khi đơn chuyển sang `lix-packing`, xếp Action Scheduler tạo vận đơn GHN nếu admin bật tự động.
+     * Khi đơn chuyển sang `lix-packing`, xếp Action Scheduler tạo vận đơn nếu admin bật tự động
+     * và đơn sử dụng hãng vận chuyển API đang sẵn sàng.
      *
      * @param int           $order_id
      * @param WC_Order|null $order
@@ -452,10 +453,6 @@ class LixShipmentService
             return;
         }
 
-        if (!LixShopSettings::isGhnReady()) {
-            return;
-        }
-
         if (!$order instanceof WC_Order) {
             $order = wc_get_order((int) $order_id);
         }
@@ -463,7 +460,7 @@ class LixShipmentService
             return;
         }
 
-        if (!self::orderUsesGhnMethod($order)) {
+        if (!self::orderApiCarrier($order) instanceof LixCarrier) {
             return;
         }
 
@@ -488,7 +485,7 @@ class LixShipmentService
     }
 
     /**
-     * Handler Action Scheduler tạo vận đơn GHN nền cho 1 đơn hàng.
+     * Handler Action Scheduler tạo vận đơn API nền cho 1 đơn hàng theo hãng đã chọn ở checkout.
      *
      * @param int $order_id
      */
@@ -499,36 +496,54 @@ class LixShipmentService
             return;
         }
 
-        $service_code = self::extractGhnServiceCode($order);
+        $choice = self::extractShippingChoice($order);
+        $carrier_id = $choice['carrier'];
+        $service_code = $choice['service'];
+        $carrier = $carrier_id !== '' ? LixCarrierRegistry::getApiCarrier($carrier_id) : null;
 
         try {
+            if (!$order->is_paid()) {
+                throw new RuntimeException(__('Chỉ có thể tạo vận đơn cho đơn hàng đã thanh toán.', 'laca'));
+            }
+
+            if (!$carrier instanceof LixCarrier || !$carrier->isReady()) {
+                throw new RuntimeException(__('Đơn hàng không có hãng vận chuyển API hợp lệ hoặc hãng chưa cấu hình đầy đủ.', 'laca'));
+            }
+
             if ($service_code === '') {
-                $carrier = LixCarrierRegistry::getApiCarrier('ghn');
-                if ($carrier instanceof LixCarrier && $carrier->isReady()) {
-                    $rates = $carrier->quote(LixPackageBuilder::fromOrder($order));
-                    if (!empty($rates)) {
-                        $service_code = $rates[0]->service_code;
-                    }
+                $rates = $carrier->quote(LixPackageBuilder::fromOrder($order));
+                if (!empty($rates)) {
+                    usort($rates, static fn (LixRate $a, LixRate $b): int => $a->cost <=> $b->cost);
+                    $service_code = $rates[0]->service_code;
                 }
             }
 
             if ($service_code === '') {
-                throw new RuntimeException(__('Không xác định được gói dịch vụ GHN cho đơn hàng.', 'laca'));
+                throw new RuntimeException(sprintf(
+                    /* translators: %s: tên hãng vận chuyển */
+                    __('Không xác định được gói dịch vụ %s cho đơn hàng.', 'laca'),
+                    $carrier->label()
+                ));
             }
 
-            self::createViaApi($order, 'ghn', $service_code);
+            self::createViaApi($order, $carrier->id(), $service_code);
         } catch (Throwable $e) {
+            $carrier_label = $carrier instanceof LixCarrier
+                ? $carrier->label()
+                : ($carrier_id !== '' ? LixCarrierRegistry::label($carrier_id) : __('vận chuyển', 'laca'));
+
             if ($e->getCode() !== self::ERR_ALREADY_NOTED) {
                 $order->add_order_note(sprintf(
-                    /* translators: %s: nội dung lỗi tạo vận đơn tự động */
-                    __('Tạo vận đơn GHN tự động thất bại: %s', 'laca'),
+                    /* translators: 1: tên hãng vận chuyển, 2: nội dung lỗi tạo vận đơn tự động */
+                    __('Tạo vận đơn %1$s tự động thất bại: %2$s', 'laca'),
+                    $carrier_label,
                     $e->getMessage()
                 ));
             }
 
             if (function_exists('wc_get_logger')) {
                 wc_get_logger()->error(
-                    sprintf('Auto-create GHN shipment failed for order #%d: %s', $order->get_id(), $e->getMessage()),
+                    sprintf('Auto-create shipment (%s) failed for order #%d: %s', $carrier_id !== '' ? $carrier_id : 'unknown', $order->get_id(), $e->getMessage()),
                     ['source' => self::GROUP]
                 );
             }
@@ -536,20 +551,20 @@ class LixShipmentService
     }
 
     /**
-     * Thêm bulk action "Tạo vận đơn GHN" trên trang danh sách đơn hàng (HPOS + legacy).
+     * Thêm bulk action "Tạo vận đơn theo phương thức giao hàng đã chọn" (HPOS + legacy).
      *
      * @param array<string, string> $actions
      * @return array<string, string>
      */
     public function addBulkActions(array $actions): array
     {
-        $actions[self::BULK_ACTION_CREATE_GHN] = __('Tạo vận đơn GHN', 'laca');
+        $actions[self::BULK_ACTION_CREATE_API] = __('Tạo vận đơn theo phương thức giao hàng đã chọn', 'laca');
 
         return $actions;
     }
 
     /**
-     * Xử lý bulk action "Tạo vận đơn GHN": mỗi đơn xếp 1 job Action Scheduler.
+     * Xử lý bulk action tạo vận đơn: mỗi đơn có carrier API ready xếp 1 job AS, đơn khác bỏ qua.
      *
      * @param string   $redirect_to
      * @param string   $action
@@ -557,47 +572,74 @@ class LixShipmentService
      */
     public function handleBulkActions(string $redirect_to, string $action, array $order_ids): string
     {
-        if ($action !== self::BULK_ACTION_CREATE_GHN) {
+        if ($action !== self::BULK_ACTION_CREATE_API) {
             return $redirect_to;
         }
 
         $queued = 0;
+        $skipped = 0;
         foreach ($order_ids as $raw_id) {
             $oid = absint($raw_id);
-            if ($oid > 0 && self::queueAutoCreate($oid)) {
+            $order = $oid > 0 ? wc_get_order($oid) : false;
+            if (!$order instanceof WC_Order || !self::orderApiCarrier($order) instanceof LixCarrier) {
+                $skipped++;
+                continue;
+            }
+
+            if (self::queueAutoCreate($oid)) {
                 $queued++;
+            } else {
+                $skipped++;
             }
         }
 
-        return add_query_arg('lix_ship_queued', $queued, $redirect_to);
+        return add_query_arg(
+            [
+                'lix_ship_queued'  => $queued,
+                'lix_ship_skipped' => $skipped,
+            ],
+            $redirect_to
+        );
     }
 
     /**
-     * Thông báo admin số đơn vừa xếp vào hàng đợi tạo vận đơn GHN.
+     * Thông báo admin số đơn vừa xếp vào hàng đợi tạo vận đơn và số đơn bỏ qua.
      */
     public function renderBulkActionNotice(): void
     {
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Chỉ đọc tham số hiển thị thông báo sau redirect bulk action của WP/WC.
-        if (!isset($_GET['lix_ship_queued'])) {
+        if (!isset($_GET['lix_ship_queued']) && !isset($_GET['lix_ship_skipped'])) {
             return;
         }
 
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-        $queued = absint(wp_unslash($_GET['lix_ship_queued']));
-        if ($queued <= 0) {
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended
+        $queued = isset($_GET['lix_ship_queued']) ? absint(wp_unslash($_GET['lix_ship_queued'])) : 0;
+        $skipped = isset($_GET['lix_ship_skipped']) ? absint(wp_unslash($_GET['lix_ship_skipped'])) : 0;
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
+
+        if ($queued <= 0 && $skipped <= 0) {
             return;
         }
 
-        $message = sprintf(
-            /* translators: %d: số đơn hàng đã xếp hàng đợi */
-            _n(
-                'Đã xếp %d đơn vào hàng đợi tạo vận đơn GHN.',
-                'Đã xếp %d đơn vào hàng đợi tạo vận đơn GHN.',
+        if ($skipped > 0) {
+            $message = sprintf(
+                /* translators: 1: số đơn đã xếp hàng đợi, 2: số đơn bị bỏ qua do không có hãng vận chuyển API */
+                __('Đã xếp %1$d đơn vào hàng đợi tạo vận đơn (bỏ qua %2$d đơn không có hãng vận chuyển API hợp lệ).', 'laca'),
                 $queued,
-                'laca'
-            ),
-            $queued
-        );
+                $skipped
+            );
+        } else {
+            $message = sprintf(
+                /* translators: %d: số đơn hàng đã xếp hàng đợi */
+                _n(
+                    'Đã xếp %d đơn vào hàng đợi tạo vận đơn.',
+                    'Đã xếp %d đơn vào hàng đợi tạo vận đơn.',
+                    $queued,
+                    'laca'
+                ),
+                $queued
+            );
+        }
 
         echo '<div class="notice notice-success is-dismissible"><p>' . esc_html($message) . '</p></div>';
     }
@@ -680,34 +722,52 @@ class LixShipmentService
     }
 
     /**
-     * Kiểm tra đơn hàng có chọn phương thức vận chuyển GHN (`lix_ghn`) không.
+     * Trích xuất hãng vận chuyển (`lix_carrier`) và mã dịch vụ (`lix_service`) từ shipping item của đơn.
+     *
+     * @return array{carrier: string, service: string}
      */
-    private static function orderUsesGhnMethod(WC_Order $order): bool
+    public static function extractShippingChoice(WC_Order $order): array
     {
         foreach ($order->get_shipping_methods() as $shipping_item) {
-            if ($shipping_item->get_method_id() === 'lix_ghn') {
-                return true;
+            $carrier = sanitize_key((string) $shipping_item->get_meta('lix_carrier'));
+            $service = sanitize_text_field((string) $shipping_item->get_meta('lix_service'));
+
+            if ($carrier === '') {
+                $method_id = sanitize_key((string) $shipping_item->get_method_id());
+                if ($method_id === 'lix_ghn') {
+                    $carrier = 'ghn';
+                } elseif ($method_id === 'lix_viettelpost') {
+                    $carrier = 'viettelpost';
+                }
+            }
+
+            if ($carrier !== '') {
+                return [
+                    'carrier' => $carrier,
+                    'service' => $service,
+                ];
             }
         }
 
-        return false;
+        return [
+            'carrier' => '',
+            'service' => '',
+        ];
     }
 
     /**
-     * Lấy mã dịch vụ GHN (`lix_service`) đã lưu trên shipping item của đơn hàng.
+     * Trả về carrier API đang sẵn sàng ứng với phương thức vận chuyển của đơn hàng (null nếu không có).
      */
-    public static function extractGhnServiceCode(WC_Order $order): string
+    public static function orderApiCarrier(WC_Order $order): ?LixCarrier
     {
-        foreach ($order->get_shipping_methods() as $shipping_item) {
-            if ($shipping_item->get_method_id() === 'lix_ghn') {
-                $code = sanitize_text_field((string) $shipping_item->get_meta('lix_service'));
-                if ($code !== '') {
-                    return $code;
-                }
-            }
+        $choice = self::extractShippingChoice($order);
+        if ($choice['carrier'] === '') {
+            return null;
         }
 
-        return '';
+        $carrier = LixCarrierRegistry::getApiCarrier($choice['carrier']);
+
+        return ($carrier instanceof LixCarrier && $carrier->isReady()) ? $carrier : null;
     }
 
     /**

@@ -25,10 +25,13 @@ class LixShopSettings
         add_filter('woocommerce_get_settings_advanced', [$this, 'addSettings'], 10, 2);
         add_filter('woocommerce_admin_settings_sanitize_option_lix_shop_sepay_api_key', [$this, 'sanitizeSepayApiKey'], 10, 3);
         add_filter('woocommerce_admin_settings_sanitize_option_lix_ghn_token', [$this, 'sanitizeGhnToken'], 10, 3);
+        add_filter('woocommerce_admin_settings_sanitize_option_lix_vtp_token', [$this, 'sanitizeVtpToken'], 10, 3);
+        add_filter('woocommerce_admin_settings_sanitize_option_lix_vtp_password', [$this, 'sanitizeVtpPassword'], 10, 3);
+        add_filter('woocommerce_admin_settings_sanitize_option_lix_vtp_services', [$this, 'sanitizeVtpServices'], 10, 3);
     }
 
     /**
-     * Đọc option có prefix `lix_shop_`, `lix_ship_` hoặc `lix_ghn_`.
+     * Đọc option có prefix `lix_shop_`, `lix_ship_`, `lix_ghn_` hoặc `lix_vtp_`.
      *
      * @param string $key     Tên option (tự thêm `lix_shop_` nếu chưa có tiền tố).
      * @param mixed  $default Giá trị mặc định khi chưa lưu trong DB.
@@ -38,7 +41,9 @@ class LixShopSettings
     {
         $has_prefix = strpos($key, 'lix_shop_') === 0
             || strpos($key, 'lix_ship_') === 0
-            || strpos($key, 'lix_ghn_') === 0;
+            || strpos($key, 'lix_ghn_') === 0
+            || strpos($key, 'lix_vtp_') === 0
+            || strpos($key, 'lix_viettelpost_') === 0;
         $option_name = $has_prefix ? $key : 'lix_shop_' . $key;
         $value = get_option($option_name, false);
 
@@ -105,11 +110,20 @@ class LixShopSettings
     }
 
     /**
+     * Dữ liệu địa chỉ hành chính VN ở checkout dùng master-data GHN nên sẵn sàng
+     * khi đã có GHN Token + Shop ID (KHÔNG phụ thuộc cờ bật giao GHN).
+     */
+    public static function isVnAddressReady(): bool
+    {
+        return self::ghnToken() !== '' && self::ghnShopId() > 0;
+    }
+
+    /**
      * GHN chỉ sẵn sàng khi đã bật, có token, shop_id và địa chỉ kho gửi hợp lệ.
      */
     public static function isGhnReady(): bool
     {
-        if (!self::isGhnEnabled() || self::ghnToken() === '' || self::ghnShopId() <= 0) {
+        if (!self::isGhnEnabled() || !self::isVnAddressReady()) {
             return false;
         }
 
@@ -147,17 +161,31 @@ class LixShopSettings
     }
 
     /**
-     * Secret webhook GHN (tự sinh 32 ký tự lần đầu nếu trống).
+     * Secret webhook dùng chung theo mã hãng (`lix_{carrier}_webhook_secret`, tự sinh 32 ký tự lần đầu).
      */
-    public static function ghnWebhookSecret(): string
+    public static function webhookSecret(string $carrier_id): string
     {
-        $secret = trim((string) get_option('lix_ghn_webhook_secret', ''));
+        $slug = sanitize_key($carrier_id);
+        if ($slug === '') {
+            return '';
+        }
+
+        $option_key = 'lix_' . $slug . '_webhook_secret';
+        $secret = trim((string) get_option($option_key, ''));
         if ($secret === '') {
             $secret = wp_generate_password(32, false);
-            update_option('lix_ghn_webhook_secret', $secret, false);
+            update_option($option_key, $secret, false);
         }
 
         return $secret;
+    }
+
+    /**
+     * Secret webhook GHN (giữ tương thích, gọi lại `webhookSecret('ghn')`).
+     */
+    public static function ghnWebhookSecret(): string
+    {
+        return self::webhookSecret('ghn');
     }
 
     /**
@@ -179,6 +207,228 @@ class LixShopSettings
         }
 
         return sanitize_text_field($trimmed);
+    }
+
+    /**
+     * Kiểm tra đã bật tích hợp Viettel Post chưa.
+     */
+    public static function isVtpEnabled(): bool
+    {
+        return self::get('lix_vtp_enabled', 'no') === 'yes';
+    }
+
+    /**
+     * Kiểm tra Viettel Post đang ở chế độ sandbox (mặc định có).
+     */
+    public static function isVtpSandbox(): bool
+    {
+        return self::get('lix_vtp_sandbox', 'yes') === 'yes';
+    }
+
+    /**
+     * URL API gốc của Viettel Post theo chế độ sandbox/live.
+     */
+    public static function vtpBaseUrl(): string
+    {
+        return self::isVtpSandbox()
+            ? 'https://partnerdev.viettelpost.vn/v2/'
+            : 'https://partner.viettelpost.vn/v2/';
+    }
+
+    /**
+     * Kiểm tra hằng số `LIX_VTP_TOKEN` có được khai báo hợp lệ trong wp-config.php không.
+     */
+    public static function hasVtpTokenConstant(): bool
+    {
+        return defined('LIX_VTP_TOKEN')
+            && is_string(constant('LIX_VTP_TOKEN'))
+            && trim((string) constant('LIX_VTP_TOKEN')) !== '';
+    }
+
+    /**
+     * Lấy Viettel Post Token dài hạn (ưu tiên hằng số `LIX_VTP_TOKEN`).
+     */
+    public static function vtpToken(): string
+    {
+        if (self::hasVtpTokenConstant()) {
+            return trim((string) constant('LIX_VTP_TOKEN'));
+        }
+
+        return trim((string) self::get('lix_vtp_token', ''));
+    }
+
+    /**
+     * Kiểm tra hằng số `LIX_VTP_USERNAME` có được khai báo hợp lệ trong wp-config.php không.
+     */
+    public static function hasVtpUsernameConstant(): bool
+    {
+        return defined('LIX_VTP_USERNAME')
+            && is_string(constant('LIX_VTP_USERNAME'))
+            && trim((string) constant('LIX_VTP_USERNAME')) !== '';
+    }
+
+    /**
+     * Lấy tài khoản đăng nhập Viettel Post (ưu tiên hằng số `LIX_VTP_USERNAME`).
+     */
+    public static function vtpUsername(): string
+    {
+        if (self::hasVtpUsernameConstant()) {
+            return trim((string) constant('LIX_VTP_USERNAME'));
+        }
+
+        return trim((string) self::get('lix_vtp_username', ''));
+    }
+
+    /**
+     * Kiểm tra hằng số `LIX_VTP_PASSWORD` có được khai báo hợp lệ trong wp-config.php không.
+     */
+    public static function hasVtpPasswordConstant(): bool
+    {
+        return defined('LIX_VTP_PASSWORD')
+            && is_string(constant('LIX_VTP_PASSWORD'))
+            && trim((string) constant('LIX_VTP_PASSWORD')) !== '';
+    }
+
+    /**
+     * Lấy mật khẩu đăng nhập Viettel Post (ưu tiên hằng số `LIX_VTP_PASSWORD`).
+     */
+    public static function vtpPassword(): string
+    {
+        if (self::hasVtpPasswordConstant()) {
+            return trim((string) constant('LIX_VTP_PASSWORD'));
+        }
+
+        return trim((string) self::get('lix_vtp_password', ''));
+    }
+
+    /**
+     * Kiểm tra đã cấu hình ít nhất 1 cách xác thực Viettel Post (token dài hạn hoặc user + pass).
+     */
+    public static function hasVtpAuth(): bool
+    {
+        return self::vtpToken() !== ''
+            || (self::vtpUsername() !== '' && self::vtpPassword() !== '');
+    }
+
+    /**
+     * Lấy mã kho gửi Viettel Post (`GROUPADDRESS_ID`).
+     */
+    public static function vtpInventoryId(): int
+    {
+        return absint(self::get('lix_vtp_inventory_id', 0));
+    }
+
+    /**
+     * Danh sách mã dịch vụ Viettel Post cho phép (mảng rỗng = hiển thị tất cả).
+     *
+     * @return string[]
+     */
+    public static function vtpAllowedServices(): array
+    {
+        $raw = (string) self::get('lix_vtp_services', '');
+        if (trim($raw) === '') {
+            return [];
+        }
+
+        $codes = [];
+        foreach (explode(',', $raw) as $part) {
+            $clean = (string) preg_replace('/[^A-Z0-9_]/', '', strtoupper(trim($part)));
+            if ($clean !== '') {
+                $codes[] = $clean;
+            }
+        }
+
+        return array_values(array_unique($codes));
+    }
+
+    /**
+     * Ghi chú giao hàng gửi kèm vận đơn Viettel Post.
+     */
+    public static function vtpOrderNote(): string
+    {
+        return sanitize_text_field((string) self::get('lix_vtp_order_note', ''));
+    }
+
+    /**
+     * Secret webhook Viettel Post (dùng chung `webhookSecret('viettelpost')`).
+     */
+    public static function vtpWebhookSecret(): string
+    {
+        return self::webhookSecret('viettelpost');
+    }
+
+    /**
+     * Viettel Post sẵn sàng khi đã bật, có xác thực, có mã kho và nguồn địa chỉ VN sẵn sàng.
+     */
+    public static function isVtpReady(): bool
+    {
+        return self::isVtpEnabled()
+            && self::hasVtpAuth()
+            && self::vtpInventoryId() > 0
+            && self::isVnAddressReady();
+    }
+
+    /**
+     * Giữ nguyên Viettel Post token cũ khi admin lưu trang cài đặt mà để trống ô password.
+     *
+     * @param mixed                $value
+     * @param array<string, mixed> $option
+     * @param mixed                $raw_value
+     */
+    public function sanitizeVtpToken($value, $option, $raw_value): string
+    {
+        if (self::hasVtpTokenConstant()) {
+            return (string) get_option('lix_vtp_token', '');
+        }
+
+        $trimmed = trim((string) $raw_value);
+        if ($trimmed === '') {
+            return (string) get_option('lix_vtp_token', '');
+        }
+
+        return sanitize_text_field($trimmed);
+    }
+
+    /**
+     * Giữ nguyên mật khẩu Viettel Post cũ khi admin lưu trang cài đặt mà để trống ô password.
+     *
+     * @param mixed                $value
+     * @param array<string, mixed> $option
+     * @param mixed                $raw_value
+     */
+    public function sanitizeVtpPassword($value, $option, $raw_value): string
+    {
+        if (self::hasVtpPasswordConstant()) {
+            return (string) get_option('lix_vtp_password', '');
+        }
+
+        $trimmed = trim((string) $raw_value);
+        if ($trimmed === '') {
+            return (string) get_option('lix_vtp_password', '');
+        }
+
+        return $trimmed;
+    }
+
+    /**
+     * Chuẩn hoá danh sách mã dịch vụ Viettel Post: in hoa, chỉ `[A-Z0-9_]`, bỏ trùng.
+     *
+     * @param mixed                $value
+     * @param array<string, mixed> $option
+     * @param mixed                $raw_value
+     */
+    public function sanitizeVtpServices($value, $option, $raw_value): string
+    {
+        $parts = explode(',', (string) $raw_value);
+        $clean = [];
+        foreach ($parts as $part) {
+            $code = (string) preg_replace('/[^A-Z0-9_]/', '', strtoupper(trim($part)));
+            if ($code !== '') {
+                $clean[] = $code;
+            }
+        }
+
+        return implode(',', array_values(array_unique($clean)));
     }
 
     /**
@@ -382,6 +632,7 @@ class LixShopSettings
             ],
             ...$this->shippingWarehouseSettings(),
             ...$this->ghnSettings(),
+            ...$this->vtpSettings(),
         ];
     }
 
@@ -529,7 +780,7 @@ class LixShopSettings
             ],
             [
                 'title'   => __('Tự tạo vận đơn khi chuyển sang Đang đóng gói', 'laca'),
-                'desc'    => __('Chỉ áp dụng cho đơn đã chọn phương thức vận chuyển GHN; chạy nền qua Action Scheduler.', 'laca'),
+                'desc'    => __('Chỉ áp dụng cho đơn đã chọn phương thức vận chuyển API hợp lệ; chạy nền qua Action Scheduler.', 'laca'),
                 'id'      => 'lix_ship_auto_create_on_packing',
                 'type'    => 'checkbox',
                 'default' => 'no',
@@ -592,6 +843,275 @@ class LixShopSettings
                 'id'   => 'lix_ghn_section_end',
             ],
         ];
+    }
+
+    /**
+     * Nhóm cài đặt "Viettel Post".
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function vtpSettings(): array
+    {
+        $secret = self::vtpWebhookSecret();
+        $webhook_url = esc_html(rest_url('lix/v1/webhook/viettelpost'));
+        $vtp_desc = sprintf(
+            /* translators: %s: URL webhook Viettel Post */
+            __('Kết nối API Viettel Post. Cần nhập token + ShopID GHN để có danh sách Tỉnh/Quận/Phường (dù không bật giao GHN). URL webhook: %s — Khai báo URL này ở trang đối tác Viettel Post và nhập chuỗi bí mật bên dưới vào ô Token webhook.', 'laca'),
+            '<code>' . $webhook_url . '</code>'
+        );
+
+        return [
+            [
+                'title' => __('Viettel Post', 'laca'),
+                'type'  => 'title',
+                'desc'  => $vtp_desc,
+                'id'    => 'lix_vtp_section_title',
+            ],
+            [
+                'title'   => __('Bật tích hợp Viettel Post', 'laca'),
+                'desc'    => __('Kích hoạt báo giá Viettel Post ở checkout và tạo vận đơn Viettel Post.', 'laca'),
+                'id'      => 'lix_vtp_enabled',
+                'type'    => 'checkbox',
+                'default' => 'no',
+            ],
+            [
+                'title'   => __('Chế độ Sandbox (thử nghiệm)', 'laca'),
+                'desc'    => __('Gọi môi trường thử nghiệm partnerdev.viettelpost.vn thay vì partner.viettelpost.vn.', 'laca'),
+                'id'      => 'lix_vtp_sandbox',
+                'type'    => 'checkbox',
+                'default' => 'yes',
+            ],
+            $this->vtpTokenField(),
+            $this->vtpUsernameField(),
+            $this->vtpPasswordField(),
+            $this->vtpInventoryField(),
+            [
+                'title'       => __('Mã dịch vụ Viettel Post cho phép', 'laca'),
+                'desc'        => __('Tuỳ chọn, phân cách bằng dấu phẩy (VD: VCN,VTK). Để trống để hiển thị tất cả dịch vụ Viettel Post trả về.', 'laca'),
+                'id'          => 'lix_vtp_services',
+                'type'        => 'text',
+                'default'     => '',
+                'placeholder' => 'VCN,VTK',
+                'css'         => 'min-width: 240px;',
+            ],
+            [
+                'title'   => __('Ghi chú giao hàng Viettel Post', 'laca'),
+                'desc'    => __('Tuỳ chọn — gửi kèm trường ORDER_NOTE khi tạo vận đơn Viettel Post.', 'laca'),
+                'id'      => 'lix_vtp_order_note',
+                'type'    => 'text',
+                'default' => '',
+                'css'     => 'min-width: 320px;',
+            ],
+            [
+                'title'             => __('Khoá bí mật webhook Viettel Post', 'laca'),
+                'desc'              => __('Khai báo URL ở trên tại trang đối tác Viettel Post và nhập chuỗi bí mật này vào ô Token webhook.', 'laca'),
+                'id'                => 'lix_viettelpost_webhook_secret',
+                'type'              => 'text',
+                'value'             => $secret,
+                'default'           => $secret,
+                'css'               => 'min-width: 320px;',
+                'custom_attributes' => [
+                    'readonly' => 'readonly',
+                ],
+            ],
+            [
+                'type' => 'sectionend',
+                'id'   => 'lix_vtp_section_end',
+            ],
+        ];
+    }
+
+    /**
+     * Trường nhập Viettel Post Token dài hạn (không in giá trị thật ra HTML; ưu tiên LIX_VTP_TOKEN).
+     *
+     * @return array<string, mixed>
+     */
+    private function vtpTokenField(): array
+    {
+        if (self::hasVtpTokenConstant()) {
+            return [
+                'title'             => __('Viettel Post Token dài hạn', 'laca'),
+                'desc'              => __('Đang dùng hằng số LIX_VTP_TOKEN trong wp-config.php (ưu tiên hơn ô này và tài khoản/mật khẩu).', 'laca'),
+                'id'                => 'lix_vtp_token',
+                'type'              => 'password',
+                'value'             => '',
+                'default'           => '',
+                'css'               => 'min-width: 320px;',
+                'custom_attributes' => [
+                    'disabled'     => 'disabled',
+                    'autocomplete' => 'off',
+                ],
+            ];
+        }
+
+        $saved = trim((string) get_option('lix_vtp_token', ''));
+        $masked = $saved !== '' ? '••••' . substr($saved, -4) : '';
+        $desc = $masked !== ''
+            ? sprintf(
+                /* translators: %s: 4 ký tự cuối đã che của Viettel Post token */
+                __('Đã lưu token (%s). Để trống nếu không muốn thay đổi; ưu tiên hằng số LIX_VTP_TOKEN trong wp-config.php.', 'laca'),
+                $masked
+            )
+            : __('Tuỳ chọn — nếu đã có token dài hạn từ đối tác Viettel Post (ưu tiên hơn tài khoản/mật khẩu).', 'laca');
+
+        return [
+            'title'             => __('Viettel Post Token dài hạn', 'laca'),
+            'desc'              => $desc,
+            'id'                => 'lix_vtp_token',
+            'type'              => 'password',
+            'value'             => '',
+            'default'           => '',
+            'placeholder'       => $masked,
+            'css'               => 'min-width: 320px;',
+            'custom_attributes' => [
+                'autocomplete' => 'new-password',
+            ],
+        ];
+    }
+
+    /**
+     * Trường nhập tài khoản đăng nhập Viettel Post (ưu tiên LIX_VTP_USERNAME).
+     *
+     * @return array<string, mixed>
+     */
+    private function vtpUsernameField(): array
+    {
+        if (self::hasVtpUsernameConstant()) {
+            return [
+                'title'             => __('Tài khoản Viettel Post', 'laca'),
+                'desc'              => __('Đang dùng hằng số LIX_VTP_USERNAME trong wp-config.php (ưu tiên hơn ô này).', 'laca'),
+                'id'                => 'lix_vtp_username',
+                'type'              => 'text',
+                'value'             => '',
+                'default'           => '',
+                'css'               => 'min-width: 260px;',
+                'custom_attributes' => [
+                    'disabled' => 'disabled',
+                ],
+            ];
+        }
+
+        return [
+            'title'   => __('Tài khoản Viettel Post', 'laca'),
+            'desc'    => __('Email / số điện thoại đăng nhập cổng đối tác Viettel Post (chỉ dùng khi không cấu hình token dài hạn).', 'laca'),
+            'id'      => 'lix_vtp_username',
+            'type'    => 'text',
+            'default' => '',
+            'css'     => 'min-width: 260px;',
+        ];
+    }
+
+    /**
+     * Trường nhập mật khẩu Viettel Post (KHÔNG BAO GIỜ in giá trị ra HTML; ưu tiên LIX_VTP_PASSWORD).
+     *
+     * @return array<string, mixed>
+     */
+    private function vtpPasswordField(): array
+    {
+        if (self::hasVtpPasswordConstant()) {
+            return [
+                'title'             => __('Mật khẩu Viettel Post', 'laca'),
+                'desc'              => __('Đang dùng hằng số LIX_VTP_PASSWORD trong wp-config.php (ưu tiên hơn ô này).', 'laca'),
+                'id'                => 'lix_vtp_password',
+                'type'              => 'password',
+                'value'             => '',
+                'default'           => '',
+                'css'               => 'min-width: 260px;',
+                'custom_attributes' => [
+                    'disabled'     => 'disabled',
+                    'autocomplete' => 'off',
+                ],
+            ];
+        }
+
+        $has_saved = trim((string) get_option('lix_vtp_password', '')) !== '';
+        $desc = $has_saved
+            ? __('Đã lưu mật khẩu. Để trống nếu không muốn thay đổi; có thể khai báo hằng số LIX_VTP_PASSWORD trong wp-config.php.', 'laca')
+            : __('Mật khẩu tài khoản đối tác Viettel Post (hoặc khai báo hằng số LIX_VTP_PASSWORD trong wp-config.php).', 'laca');
+
+        return [
+            'title'             => __('Mật khẩu Viettel Post', 'laca'),
+            'desc'              => $desc,
+            'id'                => 'lix_vtp_password',
+            'type'              => 'password',
+            'value'             => '',
+            'default'           => '',
+            'placeholder'       => $has_saved ? '••••••••' : '',
+            'css'               => 'min-width: 260px;',
+            'custom_attributes' => [
+                'autocomplete' => 'new-password',
+            ],
+        ];
+    }
+
+    /**
+     * Select kho gửi hàng Viettel Post (`GROUPADDRESS_ID`), chỉ gọi API khi đang ở trang cài đặt và đã có xác thực.
+     *
+     * @return array<string, mixed>
+     */
+    private function vtpInventoryField(): array
+    {
+        $saved_id = self::vtpInventoryId();
+        $options = ['' => __('— Chọn kho gửi Viettel Post —', 'laca')];
+        $desc = __('Danh sách kho lấy từ API Viettel Post (cache 1 ngày). Lưu thông tin xác thực trước rồi tải lại trang để chọn kho.', 'laca');
+
+        if ($this->isOnSettingsPage() && self::hasVtpAuth() && class_exists('LixVtpClient')) {
+            try {
+                $inventories = LixVtpClient::listInventories();
+                foreach ($inventories as $inv) {
+                    $gid = absint($inv['GROUPADDRESS_ID'] ?? 0);
+                    if ($gid <= 0) {
+                        continue;
+                    }
+                    $name = sanitize_text_field((string) ($inv['NAME'] ?? ''));
+                    $addr = sanitize_text_field((string) ($inv['ADDRESS'] ?? ''));
+                    $label = trim($name . ($addr !== '' ? ' – ' . $addr : ''));
+                    $options[(string) $gid] = ($label !== '' ? $label : __('Kho Viettel Post', 'laca')) . ' (#' . $gid . ')';
+                }
+            } catch (Throwable $e) {
+                $options = ['' => __('— Không tải được danh sách kho —', 'laca')];
+                $desc = sprintf(
+                    /* translators: %s: nội dung lỗi khi tải danh sách kho Viettel Post */
+                    __('Không tải được danh sách kho Viettel Post: %s', 'laca'),
+                    $e->getMessage()
+                );
+            }
+        }
+
+        if ($saved_id > 0 && !isset($options[(string) $saved_id])) {
+            $options[(string) $saved_id] = sprintf(
+                /* translators: %d: mã kho Viettel Post đã lưu */
+                __('Kho đã lưu (#%d)', 'laca'),
+                $saved_id
+            );
+        }
+
+        return [
+            'title'   => __('Kho gửi hàng Viettel Post', 'laca'),
+            'desc'    => $desc,
+            'id'      => 'lix_vtp_inventory_id',
+            'type'    => 'select',
+            'default' => '',
+            'options' => $options,
+            'css'     => 'min-width: 320px;',
+        ];
+    }
+
+    /**
+     * Kiểm tra request hiện tại có đang mở đúng tab cài đặt Lix trong WooCommerce admin không.
+     */
+    private function isOnSettingsPage(): bool
+    {
+        if (!is_admin()) {
+            return false;
+        }
+
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Chỉ kiểm tra tên màn hình admin để quyết định nạp danh sách kho.
+        $page = isset($_GET['page']) ? sanitize_key(wp_unslash((string) $_GET['page'])) : '';
+        $section = isset($_GET['section']) ? sanitize_key(wp_unslash((string) $_GET['section'])) : '';
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
+
+        return $page === 'wc-settings' && $section === self::SECTION_ID;
     }
 
     /**

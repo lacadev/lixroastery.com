@@ -67,6 +67,53 @@ class LixGhnCarrier implements LixCarrier
         return LixShopSettings::isGhnReady();
     }
 
+    public function supportsPolling(): bool
+    {
+        return true;
+    }
+
+    public function authorizeWebhook(WP_REST_Request $request): bool
+    {
+        $expected = LixShopSettings::ghnWebhookSecret();
+        $given = (string) $request->get_param('token');
+
+        return $expected !== '' && $given !== '' && hash_equals($expected, $given);
+    }
+
+    /**
+     * Payload webhook GHN không ký HMAC → chỉ đọc `OrderCode` rồi gọi ngược `track()`.
+     *
+     * @param array<string, mixed> $payload
+     * @return array{tracking_no: string, reference: ?string, events: LixTrackingEvent[]}
+     */
+    public function eventsFromWebhook(array $payload): array
+    {
+        $code = sanitize_text_field((string) ($payload['OrderCode'] ?? ($payload['order_code'] ?? '')));
+        if ($code === '') {
+            return [
+                'tracking_no' => '',
+                'reference'   => null,
+                'events'      => [],
+            ];
+        }
+
+        // Chỉ gọi ngược API GHN khi mã vận đơn thực sự thuộc 1 đơn WooCommerce
+        // (tránh lỗi 500 / gọi thừa cho đơn tạo ngoài WooCommerce).
+        if (!LixShippingWebhook::findOrderByTrackingCode($code) instanceof WC_Order) {
+            return [
+                'tracking_no' => $code,
+                'reference'   => null,
+                'events'      => [],
+            ];
+        }
+
+        return [
+            'tracking_no' => $code,
+            'reference'   => null,
+            'events'      => $this->track($code),
+        ];
+    }
+
     /**
      * Báo giá các dịch vụ GHN khả dụng cho gói hàng (timeout 5s).
      *

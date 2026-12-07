@@ -3,8 +3,8 @@
 /**
  * Trường chọn địa chỉ hành chính VN (Tỉnh/Thành → Quận/Huyện → Phường/Xã) ở checkout.
  *
- * - CHỈ kích hoạt field checkout khi `LixShopSettings::isGhnReady()` là true;
- *   khi chưa cấu hình GHN thì giữ nguyên hoàn toàn các field text mặc định của WC.
+ * - CHỈ kích hoạt field checkout khi `LixShopSettings::isVnAddressReady()` là true;
+ *   khi chưa có nguồn master-data địa chỉ VN thì giữ nguyên hoàn toàn các field text mặc định của WC.
  * - Đăng ký 3 REST endpoint nội bộ (`lix/v1/address/provinces`, `districts`, `wards`)
  *   công khai qua filter `laca_rest_public_routes` kèm `Cache-Control: public, max-age=86400`.
  * - Lưu meta `_lix_ship_province_id`, `_lix_ship_district_id`, `_lix_ship_ward_code`,
@@ -27,7 +27,7 @@ class LixVnAddressFields
         add_action('rest_api_init', [$this, 'registerRestRoutes']);
         add_filter('laca_rest_public_routes', [$this, 'allowPublicRoutes']);
 
-        // Các hook checkout tự kiểm tra LixShopSettings::isGhnReady() tại thời điểm chạy
+        // Các hook checkout tự kiểm tra LixShopSettings::isVnAddressReady() tại thời điểm chạy
         // để hỗ trợ bật/tắt động (và unit test không cần khởi tạo lại class).
         add_filter('woocommerce_checkout_fields', [$this, 'addCheckoutFields'], 20);
         add_action('woocommerce_after_checkout_validation', [$this, 'validateCheckoutFields'], 10, 2);
@@ -125,7 +125,7 @@ class LixVnAddressFields
      */
     public function addCheckoutFields(array $fields): array
     {
-        if (!LixShopSettings::isGhnReady()) {
+        if (!LixShopSettings::isVnAddressReady()) {
             return $fields;
         }
 
@@ -188,7 +188,7 @@ class LixVnAddressFields
      */
     public function validateCheckoutFields($data, $errors): void
     {
-        if (!LixShopSettings::isGhnReady() || !$errors instanceof WP_Error) {
+        if (!LixShopSettings::isVnAddressReady() || !$errors instanceof WP_Error) {
             return;
         }
 
@@ -230,7 +230,7 @@ class LixVnAddressFields
      */
     public function saveOrderAddressMeta($order, $data): void
     {
-        if (!LixShopSettings::isGhnReady() || !$order instanceof WC_Order) {
+        if (!LixShopSettings::isVnAddressReady() || !$order instanceof WC_Order) {
             return;
         }
 
@@ -266,7 +266,7 @@ class LixVnAddressFields
      */
     public function injectShippingPackageDestination(array $packages): array
     {
-        if (!LixShopSettings::isGhnReady()) {
+        if (!LixShopSettings::isVnAddressReady()) {
             return $packages;
         }
 
@@ -299,7 +299,7 @@ class LixVnAddressFields
      */
     public function enqueueCheckoutConfig(): void
     {
-        if (!LixShopSettings::isGhnReady() || !function_exists('is_checkout') || !is_checkout()) {
+        if (!LixShopSettings::isVnAddressReady() || !function_exists('is_checkout') || !is_checkout()) {
             return;
         }
 

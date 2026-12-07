@@ -19,6 +19,25 @@ interface LixCarrier
     public function isReady(): bool;
 
     /**
+     * Hãng có hỗ trợ chủ động truy vấn hành trình định kỳ (`track()`) hay không.
+     */
+    public function supportsPolling(): bool;
+
+    /**
+     * Xác thực request webhook gửi về từ hãng (dùng `hash_equals` với secret của hãng).
+     */
+    public function authorizeWebhook(WP_REST_Request $request): bool;
+
+    /**
+     * Phân tích payload webhook thành mã vận đơn, mã tham chiếu đơn (nếu có) và danh sách mốc hành trình.
+     *
+     * @param array<string, mixed> $payload
+     * @return array{tracking_no: string, reference: ?string, events: LixTrackingEvent[]}
+     * @throws RuntimeException Khi cần gọi ngược API mà gặp lỗi để trả HTTP 500 cho hãng gửi lại.
+     */
+    public function eventsFromWebhook(array $payload): array;
+
+    /**
      * Báo giá các dịch vụ vận chuyển cho gói hàng.
      *
      * @return LixRate[]

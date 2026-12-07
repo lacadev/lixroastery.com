@@ -89,17 +89,50 @@ const initShippingMetaBox = () => {
 		return json.data || {};
 	};
 
+	const apiCarrierSelect = box.querySelector( '#lix-ship-api-carrier' );
 	const quoteBtn = box.querySelector( '.lix-ship-btn-quote' );
-	const serviceSelect = box.querySelector( '#lix-ship-ghn-service' );
+	const serviceSelect = box.querySelector( '#lix-ship-api-service' );
 
-	if ( quoteBtn && serviceSelect ) {
+	const resetServices = () => {
+		if ( ! serviceSelect ) {
+			return;
+		}
+		serviceSelect.innerHTML = '';
+		const opt = document.createElement( 'option' );
+		opt.value = '';
+		opt.textContent = labels.fetchRatesPrompt || '';
+		serviceSelect.appendChild( opt );
+	};
+
+	if ( apiCarrierSelect && serviceSelect ) {
+		apiCarrierSelect.addEventListener( 'change', () => {
+			resetServices();
+			showNotice( '', false );
+		} );
+	}
+
+	if ( quoteBtn && serviceSelect && apiCarrierSelect ) {
 		quoteBtn.addEventListener( 'click', async () => {
+			const carrierId = apiCarrierSelect.value.trim();
+			if ( ! carrierId ) {
+				showNotice( labels.selectCarrier || '', true );
+				return;
+			}
+
 			setBusy( true );
 			showNotice( labels.loading || '', false );
 			try {
-				const data = await postAjax( 'lix_ship_quote', readDims() );
+				const data = await postAjax( 'lix_ship_quote', {
+					...readDims(),
+					carrier: carrierId,
+				} );
 				const rates = Array.isArray( data.rates ) ? data.rates : [];
-				const preferred = serviceSelect.dataset.selectedService || '';
+				const preferredCarrier =
+					serviceSelect.dataset.selectedCarrier || '';
+				const preferredService =
+					preferredCarrier === carrierId
+						? serviceSelect.dataset.selectedService || ''
+						: '';
 
 				serviceSelect.innerHTML = '';
 
@@ -118,7 +151,7 @@ const initShippingMetaBox = () => {
 					opt.textContent = `${ rate.label || '' } — ${
 						rate.cost_text || ''
 					}`;
-					if ( preferred && opt.value === preferred ) {
+					if ( preferredService && opt.value === preferredService ) {
 						opt.selected = true;
 					}
 					serviceSelect.appendChild( opt );
@@ -134,8 +167,14 @@ const initShippingMetaBox = () => {
 	}
 
 	const createBtn = box.querySelector( '.lix-ship-btn-create' );
-	if ( createBtn && serviceSelect ) {
+	if ( createBtn && serviceSelect && apiCarrierSelect ) {
 		createBtn.addEventListener( 'click', async () => {
+			const carrierId = apiCarrierSelect.value.trim();
+			if ( ! carrierId ) {
+				showNotice( labels.selectCarrier || '', true );
+				return;
+			}
+
 			const serviceCode = serviceSelect.value.trim();
 			if ( ! serviceCode ) {
 				showNotice( labels.selectService || '', true );
@@ -147,6 +186,7 @@ const initShippingMetaBox = () => {
 			try {
 				const data = await postAjax( 'lix_ship_create', {
 					...readDims(),
+					carrier: carrierId,
 					service_code: serviceCode,
 				} );
 				showNotice( data.message || '', false );

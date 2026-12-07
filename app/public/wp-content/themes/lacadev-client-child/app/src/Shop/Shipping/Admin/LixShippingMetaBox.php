@@ -103,11 +103,13 @@ class LixShippingMetaBox
                 'labels'  => [
                     'loading'           => __('Đang xử lý…', 'laca'),
                     'networkError'      => __('Không thể kết nối máy chủ. Vui lòng thử lại.', 'laca'),
-                    'selectService'     => __('Vui lòng lấy giá và chọn gói dịch vụ GHN trước.', 'laca'),
+                    'selectCarrier'     => __('Vui lòng chọn hãng vận chuyển.', 'laca'),
+                    'selectService'     => __('Vui lòng lấy giá và chọn gói dịch vụ trước.', 'laca'),
+                    'fetchRatesPrompt'  => __('Bấm "Lấy giá" để chọn dịch vụ', 'laca'),
                     'enterTracking'     => __('Vui lòng nhập mã vận đơn.', 'laca'),
                     'confirmCancel'     => __('Bạn có chắc chắn muốn huỷ vận đơn này không?', 'laca'),
-                    'noRates'           => __('Không có gói dịch vụ GHN khả dụng cho địa chỉ này.', 'laca'),
-                    'ratesLoaded'       => __('Đã tải bảng giá GHN.', 'laca'),
+                    'noRates'           => __('Không có gói dịch vụ khả dụng cho địa chỉ này.', 'laca'),
+                    'ratesLoaded'       => __('Đã tải bảng giá vận chuyển.', 'laca'),
                     'popupBlocked'      => __('Trình duyệt chặn mở tab mới. Hãy cho phép cửa sổ bật lên để in nhãn.', 'laca'),
                 ],
             ]
@@ -135,8 +137,24 @@ class LixShippingMetaBox
         $package = LixPackageBuilder::fromOrder($order);
         $shipments = LixShipmentService::getShipments($order);
         $events = array_slice(array_reverse(LixShipmentService::getTrackingEvents($order)), 0, 5);
-        $ghn_ready = LixShopSettings::isGhnReady();
-        $chosen_service = LixShipmentService::extractGhnServiceCode($order);
+        $ready_carriers = array_values(array_filter(
+            LixCarrierRegistry::apiCarriers(),
+            static fn (LixCarrier $c): bool => $c->isReady()
+        ));
+        $shipping_choice = LixShipmentService::extractShippingChoice($order);
+        $default_carrier_id = '';
+        foreach ($ready_carriers as $rc) {
+            if ($shipping_choice['carrier'] !== '' && $rc->id() === $shipping_choice['carrier']) {
+                $default_carrier_id = $rc->id();
+                break;
+            }
+        }
+        if ($default_carrier_id === '' && !empty($ready_carriers)) {
+            $default_carrier_id = $ready_carriers[0]->id();
+        }
+        $chosen_service = ($default_carrier_id !== '' && $default_carrier_id === $shipping_choice['carrier'])
+            ? $shipping_choice['service']
+            : '';
         $shipping_summary = $this->formatShippingSelection($order);
         $manual_carriers = LixCarrierRegistry::manualCarriers();
         ?>
@@ -261,8 +279,8 @@ class LixShippingMetaBox
 
             <div class="lix-ship-forms">
                 <div class="lix-ship-panel">
-                    <h4 class="lix-ship-section__title"><?php esc_html_e('Tạo vận đơn GHN', 'laca'); ?></h4>
-                    <?php if (!$ghn_ready) : ?>
+                    <h4 class="lix-ship-section__title"><?php esc_html_e('Tạo vận đơn', 'laca'); ?></h4>
+                    <?php if (empty($ready_carriers)) : ?>
                         <?php
                         $settings_url = admin_url('admin.php?page=wc-settings&tab=advanced&section=' . LixShopSettings::SECTION_ID);
                         ?>
@@ -271,7 +289,7 @@ class LixShippingMetaBox
                             echo wp_kses(
                                 sprintf(
                                     /* translators: %s: liên kết tới trang cài đặt Lix – Tự động hoá đơn hàng */
-                                    __('GHN chưa được bật hoặc chưa cấu hình đầy đủ (%s).', 'laca'),
+                                    __('Chưa có hãng vận chuyển API nào được bật hoặc cấu hình đầy đủ (%s).', 'laca'),
                                     '<a href="' . esc_url($settings_url) . '">' . esc_html__('WooCommerce → Cài đặt → Nâng cao → Lix – Tự động hoá đơn hàng', 'laca') . '</a>'
                                 ),
                                 ['a' => ['href' => []]]
@@ -279,34 +297,49 @@ class LixShippingMetaBox
                             ?>
                         </p>
                     <?php elseif (!$order->is_paid()) : ?>
-                        <p class="lix-ship-empty"><?php esc_html_e('Đơn hàng chưa thanh toán — chỉ tạo vận đơn GHN sau khi đơn đã thanh toán.', 'laca'); ?></p>
+                        <p class="lix-ship-empty"><?php esc_html_e('Đơn hàng chưa thanh toán — chỉ tạo vận đơn sau khi đơn đã thanh toán.', 'laca'); ?></p>
                     <?php else : ?>
                         <div class="lix-ship-form-row">
+                            <label for="lix-ship-api-carrier"><?php esc_html_e('Hãng vận chuyển', 'laca'); ?></label>
+                            <select id="lix-ship-api-carrier" class="lix-ship-select">
+                                <?php foreach ($ready_carriers as $api_carrier) : ?>
+                                    <option value="<?php echo esc_attr($api_carrier->id()); ?>" <?php selected($default_carrier_id, $api_carrier->id()); ?>>
+                                        <?php echo esc_html($api_carrier->label()); ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <div class="lix-ship-form-row">
                             <button type="button" class="button lix-ship-btn-quote">
-                                <?php esc_html_e('Lấy giá GHN', 'laca'); ?>
+                                <?php esc_html_e('Lấy giá', 'laca'); ?>
                             </button>
                         </div>
                         <div class="lix-ship-form-row">
-                            <label for="lix-ship-ghn-service"><?php esc_html_e('Gói dịch vụ', 'laca'); ?></label>
-                            <select id="lix-ship-ghn-service" class="lix-ship-select" data-selected-service="<?php echo esc_attr($chosen_service); ?>">
+                            <label for="lix-ship-api-service"><?php esc_html_e('Gói dịch vụ', 'laca'); ?></label>
+                            <select
+                                id="lix-ship-api-service"
+                                class="lix-ship-select"
+                                data-selected-carrier="<?php echo esc_attr($shipping_choice['carrier']); ?>"
+                                data-selected-service="<?php echo esc_attr($chosen_service); ?>"
+                            >
                                 <?php if ($chosen_service !== '') : ?>
                                     <option value="<?php echo esc_attr($chosen_service); ?>">
                                         <?php
                                         echo esc_html(sprintf(
-                                            /* translators: %s: mã dịch vụ GHN */
+                                            /* translators: %s: mã dịch vụ vận chuyển */
                                             __('Dịch vụ đã chọn (%s)', 'laca'),
                                             $chosen_service
                                         ));
                                         ?>
                                     </option>
                                 <?php else : ?>
-                                    <option value=""><?php esc_html_e('Bấm "Lấy giá GHN" để chọn dịch vụ', 'laca'); ?></option>
+                                    <option value=""><?php esc_html_e('Bấm "Lấy giá" để chọn dịch vụ', 'laca'); ?></option>
                                 <?php endif; ?>
                             </select>
                         </div>
                         <div class="lix-ship-form-row">
                             <button type="button" class="button button-primary lix-ship-btn-create">
-                                <?php esc_html_e('Tạo vận đơn GHN', 'laca'); ?>
+                                <?php esc_html_e('Tạo vận đơn', 'laca'); ?>
                             </button>
                         </div>
                     <?php endif; ?>
@@ -344,14 +377,16 @@ class LixShippingMetaBox
     }
 
     /**
-     * AJAX: Lấy bảng giá dịch vụ GHN cho đơn hàng.
+     * AJAX: Lấy bảng giá dịch vụ theo hãng API đã chọn cho đơn hàng.
      */
     public function ajaxQuote(): void
     {
         $order = $this->authorizeAjaxOrder();
-        $carrier = LixCarrierRegistry::getApiCarrier('ghn');
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Đã xác thực trong authorizeAjaxOrder().
+        $carrier_id = isset($_POST['carrier']) ? sanitize_key(wp_unslash((string) $_POST['carrier'])) : '';
+        $carrier = LixCarrierRegistry::getApiCarrier($carrier_id);
         if (!$carrier instanceof LixCarrier || !$carrier->isReady()) {
-            wp_send_json_error(['message' => __('GHN chưa được bật hoặc chưa cấu hình đầy đủ.', 'laca')], 400);
+            wp_send_json_error(['message' => __('Hãng vận chuyển không hợp lệ hoặc chưa cấu hình đầy đủ.', 'laca')], 400);
         }
 
         $override = $this->readDimsOverride();
@@ -375,30 +410,40 @@ class LixShippingMetaBox
     }
 
     /**
-     * AJAX: Tạo vận đơn GHN qua API.
+     * AJAX: Tạo vận đơn qua API theo hãng đã chọn.
      */
     public function ajaxCreate(): void
     {
         $order = $this->authorizeAjaxOrder();
-        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Đã xác thực trong authorizeAjaxOrder().
+        // phpcs:disable WordPress.Security.NonceVerification.Missing -- Đã xác thực trong authorizeAjaxOrder().
+        $carrier_id = isset($_POST['carrier']) ? sanitize_key(wp_unslash((string) $_POST['carrier'])) : '';
         $service_code = isset($_POST['service_code']) ? sanitize_text_field(wp_unslash((string) $_POST['service_code'])) : '';
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
+
+        $carrier = LixCarrierRegistry::getApiCarrier($carrier_id);
+        if (!$carrier instanceof LixCarrier || !$carrier->isReady()) {
+            wp_send_json_error(['message' => __('Hãng vận chuyển không hợp lệ hoặc chưa cấu hình đầy đủ.', 'laca')], 400);
+        }
+
         if ($service_code === '') {
-            wp_send_json_error(['message' => __('Vui lòng chọn gói dịch vụ GHN.', 'laca')], 400);
+            wp_send_json_error(['message' => __('Vui lòng chọn gói dịch vụ vận chuyển.', 'laca')], 400);
         }
 
         try {
-            $shipment = LixShipmentService::createViaApi($order, 'ghn', $service_code, $this->readDimsOverride());
-            wp_send_json_success([
-                'tracking_no' => $shipment->tracking_no,
-                'message'     => sprintf(
-                    /* translators: %s: mã vận đơn GHN */
-                    __('Đã tạo vận đơn GHN %s.', 'laca'),
-                    $shipment->tracking_no
-                ),
-            ]);
+            $shipment = LixShipmentService::createViaApi($order, $carrier->id(), $service_code, $this->readDimsOverride());
         } catch (Throwable $e) {
             wp_send_json_error(['message' => $e->getMessage()], 400);
         }
+
+        wp_send_json_success([
+            'tracking_no' => $shipment->tracking_no,
+            'message'     => sprintf(
+                /* translators: 1: tên hãng vận chuyển, 2: mã vận đơn */
+                __('Đã tạo vận đơn %1$s %2$s.', 'laca'),
+                $carrier->label(),
+                $shipment->tracking_no
+            ),
+        ]);
     }
 
     /**
@@ -414,17 +459,18 @@ class LixShippingMetaBox
 
         try {
             $shipment = LixShipmentService::addManual($order, $carrier_id, $tracking_no);
-            wp_send_json_success([
-                'tracking_no' => $shipment->tracking_no,
-                'message'     => sprintf(
-                    /* translators: %s: mã vận đơn */
-                    __('Đã lưu mã vận đơn %s.', 'laca'),
-                    $shipment->tracking_no
-                ),
-            ]);
         } catch (Throwable $e) {
             wp_send_json_error(['message' => $e->getMessage()], 400);
         }
+
+        wp_send_json_success([
+            'tracking_no' => $shipment->tracking_no,
+            'message'     => sprintf(
+                /* translators: %s: mã vận đơn */
+                __('Đã lưu mã vận đơn %s.', 'laca'),
+                $shipment->tracking_no
+            ),
+        ]);
     }
 
     /**
@@ -441,10 +487,11 @@ class LixShippingMetaBox
 
         try {
             LixShipmentService::cancel($order, $index);
-            wp_send_json_success(['message' => __('Đã huỷ vận đơn.', 'laca')]);
         } catch (Throwable $e) {
             wp_send_json_error(['message' => $e->getMessage()], 400);
         }
+
+        wp_send_json_success(['message' => __('Đã huỷ vận đơn.', 'laca')]);
     }
 
     /**
@@ -469,10 +516,11 @@ class LixShippingMetaBox
 
         try {
             $url = $carrier->printUrl($shipment);
-            wp_send_json_success(['url' => $url]);
         } catch (Throwable $e) {
             wp_send_json_error(['message' => $e->getMessage()], 400);
         }
+
+        wp_send_json_success(['url' => $url]);
     }
 
     /**

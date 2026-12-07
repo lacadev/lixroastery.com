@@ -33,6 +33,10 @@ class LixCarrierRegistry
                 $ghn = new LixGhnCarrier();
                 self::$apiCarriers[$ghn->id()] = $ghn;
             }
+            if (class_exists('LixVtpCarrier')) {
+                $vtp = new LixVtpCarrier();
+                self::$apiCarriers[$vtp->id()] = $vtp;
+            }
         }
 
         return self::$apiCarriers;

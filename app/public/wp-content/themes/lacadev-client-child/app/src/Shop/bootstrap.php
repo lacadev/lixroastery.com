@@ -51,6 +51,9 @@ require_once $lix_shop_dir . 'Shipping/LixPackageBuilder.php';
 // Carriers
 require_once $lix_shop_dir . 'Shipping/Carriers/LixGhnAddress.php';
 require_once $lix_shop_dir . 'Shipping/Carriers/LixGhnCarrier.php';
+require_once $lix_shop_dir . 'Shipping/Carriers/LixVtpClient.php';
+require_once $lix_shop_dir . 'Shipping/Carriers/LixVtpAddress.php';
+require_once $lix_shop_dir . 'Shipping/Carriers/LixVtpCarrier.php';
 
 // Checkout VN Address, Service, Admin Metabox, Webhook
 require_once $lix_shop_dir . 'Shipping/LixVnAddressFields.php';
@@ -72,10 +75,13 @@ new LixShipmentService();
 new LixShippingMetaBox();
 new LixShippingWebhook();
 
-// Đăng ký phương thức vận chuyển GHN khi WooCommerce khởi tạo shipping.
+// Đăng ký các phương thức vận chuyển API khi WooCommerce khởi tạo shipping.
 add_filter('woocommerce_shipping_methods', static function (array $methods) use ($lix_shop_dir): array {
+    require_once $lix_shop_dir . 'Shipping/Methods/LixApiShippingMethod.php';
     require_once $lix_shop_dir . 'Shipping/Methods/LixGhnShippingMethod.php';
+    require_once $lix_shop_dir . 'Shipping/Methods/LixVtpShippingMethod.php';
     $methods[LixGhnShippingMethod::METHOD_ID] = 'LixGhnShippingMethod';
+    $methods[LixVtpShippingMethod::METHOD_ID] = 'LixVtpShippingMethod';
 
     return $methods;
 });
