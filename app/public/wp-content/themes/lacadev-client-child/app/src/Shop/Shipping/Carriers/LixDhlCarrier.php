@@ -54,15 +54,15 @@ class LixDhlCarrier implements LixCarrier
         'NH' => LixTrackingEvent::STATUS_FAILED,
         'CA' => LixTrackingEvent::STATUS_FAILED,
         'BA' => LixTrackingEvent::STATUS_FAILED,
-        'MS' => LixTrackingEvent::STATUS_FAILED,
+        'MS' => LixTrackingEvent::STATUS_EXCEPTION,
         'CM' => LixTrackingEvent::STATUS_FAILED,
-        'OH' => LixTrackingEvent::STATUS_FAILED,
-        'SS' => LixTrackingEvent::STATUS_FAILED,
-        'TD' => LixTrackingEvent::STATUS_FAILED,
-        'UD' => LixTrackingEvent::STATUS_FAILED,
-        'IA' => LixTrackingEvent::STATUS_FAILED,
+        'OH' => LixTrackingEvent::STATUS_EXCEPTION,
+        'SS' => LixTrackingEvent::STATUS_EXCEPTION,
+        'TD' => LixTrackingEvent::STATUS_EXCEPTION,
+        'UD' => LixTrackingEvent::STATUS_EXCEPTION,
+        'IA' => LixTrackingEvent::STATUS_EXCEPTION,
         'MD' => LixTrackingEvent::STATUS_FAILED,
-        'CD' => LixTrackingEvent::STATUS_FAILED,
+        'CD' => LixTrackingEvent::STATUS_EXCEPTION,
     ];
 
     public function id(): string

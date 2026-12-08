@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: La Cà Dev - Client Child 1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/theme/lacadev-client-child\n"
-"POT-Creation-Date: 2026-12-07T14:11:31+00:00\n"
+"POT-Creation-Date: 2026-12-08T01:23:21+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -206,7 +206,7 @@ msgstr ""
 
 #: app/src/Newsletter/NewsletterAdminPage.php:33
 #: app/src/Shop/Shipping/Admin/LixShippingMetaBox.php:237
-#: app/src/Shop/Shipping/Admin/LixShippingMetaBox.php:774
+#: app/src/Shop/Shipping/DTO/LixTrackingEvent.php:87
 msgid "Đã huỷ"
 msgstr ""
 
@@ -604,6 +604,7 @@ msgid "Sao chép"
 msgstr "Copy"
 
 #: app/src/Shop/Payment/LixBankTransfer.php:285
+#: app/src/Shop/Shipping/Front/LixOrderTracking.php:113
 msgid "Đã sao chép"
 msgstr "Copied"
 
@@ -785,12 +786,14 @@ msgstr ""
 
 #. translators: %s: liên kết quản trị đơn hàng
 #: app/src/Shop/Payment/LixSepayWebhook.php:706
-#: app/src/Shop/Shipping/LixShipmentService.php:952
+#: app/src/Shop/Shipping/LixShipmentService.php:963
 #, php-format
 msgid "Xem đơn hàng: %s"
 msgstr "View order: %s"
 
 #: app/src/Shop/Shipping/Admin/LixShippingMetaBox.php:53
+#: app/src/Shop/Shipping/Front/LixOrderTracking.php:196
+#: app/src/Shop/Shipping/Front/LixOrderTracking.php:203
 msgid "Vận chuyển"
 msgstr "Shipping"
 
@@ -1039,30 +1042,6 @@ msgstr "Unable to load document."
 #: app/src/Shop/Shipping/Admin/LixShippingMetaBox.php:762
 msgid "Chưa có phương thức vận chuyển"
 msgstr "No shipping method selected"
-
-#: app/src/Shop/Shipping/Admin/LixShippingMetaBox.php:768
-msgid "Đã tạo đơn"
-msgstr "Created"
-
-#: app/src/Shop/Shipping/Admin/LixShippingMetaBox.php:769
-msgid "Đã lấy hàng"
-msgstr "Picked Up"
-
-#: app/src/Shop/Shipping/Admin/LixShippingMetaBox.php:770
-msgid "Đang giao hàng"
-msgstr "In Transit"
-
-#: app/src/Shop/Shipping/Admin/LixShippingMetaBox.php:771
-msgid "Đã giao thành công"
-msgstr "Delivered"
-
-#: app/src/Shop/Shipping/Admin/LixShippingMetaBox.php:772
-msgid "Giao thất bại / Đang hoàn"
-msgstr "Delivery Failed / Returning"
-
-#: app/src/Shop/Shipping/Admin/LixShippingMetaBox.php:773
-msgid "Đã hoàn về"
-msgstr "Returned"
 
 #: app/src/Shop/Shipping/Carriers/LixDhlCarrier.php:100
 msgid "DHL Express không hỗ trợ webhook; hành trình được cập nhật định kỳ qua API."
@@ -1426,6 +1405,34 @@ msgstr "Viettel Post connection error."
 msgid "Phản hồi Viettel Post không hợp lệ."
 msgstr "Invalid response from Viettel Post."
 
+#: app/src/Shop/Shipping/DTO/LixTrackingEvent.php:80
+msgid "Đã tạo đơn"
+msgstr "Created"
+
+#: app/src/Shop/Shipping/DTO/LixTrackingEvent.php:81
+msgid "Đã lấy hàng"
+msgstr "Picked Up"
+
+#: app/src/Shop/Shipping/DTO/LixTrackingEvent.php:82
+msgid "Đang giao hàng"
+msgstr "In Transit"
+
+#: app/src/Shop/Shipping/DTO/LixTrackingEvent.php:83
+msgid "Đang xử lý sự cố (chậm/giữ hàng)"
+msgstr "Handling delay / customs hold"
+
+#: app/src/Shop/Shipping/DTO/LixTrackingEvent.php:84
+msgid "Đã giao thành công"
+msgstr "Delivered"
+
+#: app/src/Shop/Shipping/DTO/LixTrackingEvent.php:85
+msgid "Giao thất bại / Đang hoàn"
+msgstr "Delivery Failed / Returning"
+
+#: app/src/Shop/Shipping/DTO/LixTrackingEvent.php:86
+msgid "Đã hoàn về"
+msgstr "Returned"
+
 #: app/src/Shop/Shipping/Emails/LixEmailShipped.php:35
 msgid "Đơn hàng đã được gửi đi"
 msgstr "Order Shipped"
@@ -1441,6 +1448,37 @@ msgstr "Your order #{order_number} has been shipped"
 #: app/src/Shop/Shipping/Emails/LixEmailShipped.php:70
 msgid "Đơn hàng của bạn đang trên đường giao"
 msgstr "Your order is on its way"
+
+#: app/src/Shop/Shipping/Front/LixOrderTracking.php:74
+msgid "Theo dõi đơn hàng"
+msgstr "Order Tracking"
+
+#. translators: %s: mã vận đơn
+#: app/src/Shop/Shipping/Front/LixOrderTracking.php:97
+#, php-format
+msgid "Sao chép mã vận đơn %s"
+msgstr "Copy tracking number %s"
+
+#: app/src/Shop/Shipping/Front/LixOrderTracking.php:112
+#: app/src/Shop/Shipping/Front/LixOrderTracking.php:116
+msgid "Sao chép mã"
+msgstr "Copy code"
+
+#: app/src/Shop/Shipping/Front/LixOrderTracking.php:132
+msgid "Tra cứu trên trang hãng"
+msgstr "Track on carrier website"
+
+#. translators: %d: số mốc hành trình cũ hơn đang được thu gọn
+#: app/src/Shop/Shipping/Front/LixOrderTracking.php:152
+#, php-format
+msgid "Xem toàn bộ hành trình (%d)"
+msgstr "View full tracking history (%d)"
+
+#. translators: %s: thời điểm cập nhật hành trình gần nhất
+#: app/src/Shop/Shipping/Front/LixOrderTracking.php:173
+#, php-format
+msgid "Cập nhật lần cuối: %s"
+msgstr "Last updated: %s"
 
 #: app/src/Shop/Shipping/LixCarrierRegistry.php:76
 msgid "Khác"
@@ -1488,7 +1526,7 @@ msgstr "Recipient postal code is missing."
 #: app/src/Shop/Shipping/LixShipmentService.php:151
 #: app/src/Shop/Shipping/LixShipmentService.php:206
 #: app/src/Shop/Shipping/LixShipmentService.php:233
-#: app/src/Shop/Shipping/LixShipmentService.php:527
+#: app/src/Shop/Shipping/LixShipmentService.php:538
 msgid "Chỉ có thể tạo vận đơn cho đơn hàng đã thanh toán."
 msgstr "Shipments can only be created for paid orders."
 
@@ -1558,62 +1596,68 @@ msgstr "No active shipments remaining; order reverted to Packing."
 msgid "Đơn hàng đã giao thành công (cập nhật tự động từ hãng vận chuyển)."
 msgstr "Order delivered successfully (updated automatically from shipping carrier)."
 
+#. translators: 1: mã vận đơn, 2: chi tiết sự cố tạm thời
+#: app/src/Shop/Shipping/LixShipmentService.php:420
+#, php-format
+msgid "Sự cố vận chuyển tạm thời (%1$s): %2$s."
+msgstr "Temporary shipping exception (%1$s): %2$s."
+
 #. translators: 1: mã vận đơn, 2: trạng thái giao hàng
-#: app/src/Shop/Shipping/LixShipmentService.php:428
+#: app/src/Shop/Shipping/LixShipmentService.php:439
 #, php-format
 msgid "Cảnh báo vận chuyển (%1$s): %2$s."
 msgstr "Shipping alert (%1$s): %2$s."
 
 #. translators: %s: số đơn hàng
-#: app/src/Shop/Shipping/LixShipmentService.php:439
+#: app/src/Shop/Shipping/LixShipmentService.php:450
 #, php-format
 msgid "Đơn #%s: kiện hàng đã hoàn về"
 msgstr "Order #%s: package returned to sender"
 
 #. translators: %s: số đơn hàng
-#: app/src/Shop/Shipping/LixShipmentService.php:446
+#: app/src/Shop/Shipping/LixShipmentService.php:457
 #, php-format
 msgid "Đơn #%s: giao hàng thất bại / đang hoàn"
 msgstr "Order #%s: delivery failed / returning"
 
 #. translators: 1: số đơn hàng, 2: mã vận đơn, 3: chi tiết trạng thái
-#: app/src/Shop/Shipping/LixShipmentService.php:453
+#: app/src/Shop/Shipping/LixShipmentService.php:464
 #, php-format
 msgid "Đơn #%1$s (mã vận đơn %2$s) ghi nhận sự cố giao hàng: %3$s. Vui lòng kiểm tra và liên hệ khách hàng."
 msgstr "Order #%1$s (tracking %2$s) reported a delivery issue: %3$s. Please review and contact the customer."
 
-#: app/src/Shop/Shipping/LixShipmentService.php:531
+#: app/src/Shop/Shipping/LixShipmentService.php:542
 msgid "Đơn hàng không có hãng vận chuyển API hợp lệ hoặc hãng chưa cấu hình đầy đủ."
 msgstr "Order does not use a valid API shipping carrier or the carrier is not fully configured."
 
 #. translators: %s: tên hãng vận chuyển
-#: app/src/Shop/Shipping/LixShipmentService.php:545
+#: app/src/Shop/Shipping/LixShipmentService.php:556
 #, php-format
 msgid "Không xác định được gói dịch vụ %s cho đơn hàng."
 msgstr "Could not determine a %s shipping service for this order."
 
-#: app/src/Shop/Shipping/LixShipmentService.php:554
+#: app/src/Shop/Shipping/LixShipmentService.php:565
 msgid "vận chuyển"
 msgstr "shipping"
 
 #. translators: 1: tên hãng vận chuyển, 2: nội dung lỗi tạo vận đơn tự động
-#: app/src/Shop/Shipping/LixShipmentService.php:559
+#: app/src/Shop/Shipping/LixShipmentService.php:570
 #, php-format
 msgid "Tạo vận đơn %1$s tự động thất bại: %2$s"
 msgstr "Automatic %1$s shipment creation failed: %2$s"
 
-#: app/src/Shop/Shipping/LixShipmentService.php:582
+#: app/src/Shop/Shipping/LixShipmentService.php:593
 msgid "Tạo vận đơn theo phương thức giao hàng đã chọn"
 msgstr "Create shipments via selected shipping method"
 
 #. translators: 1: số đơn đã xếp hàng đợi, 2: số đơn bị bỏ qua do không có hãng vận chuyển API
-#: app/src/Shop/Shipping/LixShipmentService.php:648
+#: app/src/Shop/Shipping/LixShipmentService.php:659
 #, php-format
 msgid "Đã xếp %1$d đơn vào hàng đợi tạo vận đơn (bỏ qua %2$d đơn không có hãng vận chuyển API hợp lệ)."
 msgstr "Queued %1$d order(s) for shipment creation (skipped %2$d without a valid API carrier)."
 
 #. translators: %d: số đơn hàng đã xếp hàng đợi
-#: app/src/Shop/Shipping/LixShipmentService.php:655
+#: app/src/Shop/Shipping/LixShipmentService.php:666
 #, php-format
 msgid "Đã xếp %d đơn vào hàng đợi tạo vận đơn."
 msgid_plural "Đã xếp %d đơn vào hàng đợi tạo vận đơn."
@@ -1621,7 +1665,7 @@ msgstr[0] "Queued %d order for shipment creation."
 msgstr[1] "Queued %d orders for shipment creation."
 
 #. translators: 1: loại chứng từ (label/invoice), 2: mã vận đơn
-#: app/src/Shop/Shipping/LixShipmentService.php:736
+#: app/src/Shop/Shipping/LixShipmentService.php:747
 #, php-format
 msgid "Bỏ qua chứng từ %1$s của vận đơn %2$s do vượt quá giới hạn 2 MB."
 msgstr "Skipped %1$s document for shipment %2$s because it exceeds the 2 MB limit."

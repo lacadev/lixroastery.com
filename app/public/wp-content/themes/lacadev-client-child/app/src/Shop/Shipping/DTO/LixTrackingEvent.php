@@ -3,7 +3,7 @@
 /**
  * DTO mốc hành trình vận chuyển chuẩn hoá.
  *
- * Trạng thái chuẩn: `created|picked|in_transit|delivered|failed|returned|cancelled`.
+ * Trạng thái chuẩn: `created|picked|in_transit|exception|delivered|failed|returned|cancelled`.
  *
  * @package LacaDevClientChild
  */
@@ -17,6 +17,7 @@ final class LixTrackingEvent
     public const STATUS_CREATED = 'created';
     public const STATUS_PICKED = 'picked';
     public const STATUS_IN_TRANSIT = 'in_transit';
+    public const STATUS_EXCEPTION = 'exception';
     public const STATUS_DELIVERED = 'delivered';
     public const STATUS_FAILED = 'failed';
     public const STATUS_RETURNED = 'returned';
@@ -68,6 +69,25 @@ final class LixTrackingEvent
             (string) ($data['description'] ?? ''),
             (string) ($data['raw_status'] ?? '')
         );
+    }
+
+    /**
+     * Nhãn hiển thị đã dịch cho 8 trạng thái vận chuyển chuẩn hoá (dùng chung cho admin & phía khách).
+     */
+    public static function statusLabel(string $status): string
+    {
+        $map = [
+            self::STATUS_CREATED    => __('Đã tạo đơn', 'laca'),
+            self::STATUS_PICKED     => __('Đã lấy hàng', 'laca'),
+            self::STATUS_IN_TRANSIT => __('Đang giao hàng', 'laca'),
+            self::STATUS_EXCEPTION  => __('Đang xử lý sự cố (chậm/giữ hàng)', 'laca'),
+            self::STATUS_DELIVERED  => __('Đã giao thành công', 'laca'),
+            self::STATUS_FAILED     => __('Giao thất bại / Đang hoàn', 'laca'),
+            self::STATUS_RETURNED   => __('Đã hoàn về', 'laca'),
+            self::STATUS_CANCELLED  => __('Đã huỷ', 'laca'),
+        ];
+
+        return $map[$status] ?? $status;
     }
 
     /**

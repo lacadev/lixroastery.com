@@ -64,6 +64,7 @@ require_once $lix_shop_dir . 'Shipping/Carriers/LixUpsCarrier.php';
 require_once $lix_shop_dir . 'Shipping/LixVnAddressFields.php';
 require_once $lix_shop_dir . 'Shipping/LixShipmentService.php';
 require_once $lix_shop_dir . 'Shipping/Admin/LixShippingMetaBox.php';
+require_once $lix_shop_dir . 'Shipping/Front/LixOrderTracking.php';
 require_once $lix_shop_dir . 'Shipping/LixShippingWebhook.php';
 
 // Khởi tạo các module chính.
@@ -78,6 +79,7 @@ new LixUnpaidCanceller();
 new LixVnAddressFields();
 new LixShipmentService();
 new LixShippingMetaBox();
+new LixOrderTracking();
 new LixShippingWebhook();
 
 // Đăng ký các phương thức vận chuyển API khi WooCommerce khởi tạo shipping.

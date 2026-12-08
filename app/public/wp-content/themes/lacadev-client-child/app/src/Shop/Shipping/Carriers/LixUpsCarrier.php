@@ -37,7 +37,7 @@ class LixUpsCarrier implements LixCarrier
         'M'  => LixTrackingEvent::STATUS_CREATED,
         'P'  => LixTrackingEvent::STATUS_PICKED,
         'I'  => LixTrackingEvent::STATUS_IN_TRANSIT,
-        'X'  => LixTrackingEvent::STATUS_FAILED,
+        'X'  => LixTrackingEvent::STATUS_EXCEPTION,
         'D'  => LixTrackingEvent::STATUS_DELIVERED,
         'RS' => LixTrackingEvent::STATUS_RETURNED,
         'MV' => LixTrackingEvent::STATUS_CANCELLED,

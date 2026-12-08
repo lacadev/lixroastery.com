@@ -25,12 +25,14 @@ const copyText = async ( value ) => {
 };
 
 document.addEventListener( 'click', ( event ) => {
-	const button = event.target.closest( '.lix-bank-transfer__copy' );
+	const button = event.target.closest(
+		'.lix-bank-transfer__copy, [data-lix-copy]'
+	);
 	if ( ! button ) {
 		return;
 	}
 
-	const value = button.dataset.copyValue || '';
+	const value = button.dataset.copyValue || button.dataset.lixCopy || '';
 	if ( ! value ) {
 		return;
 	}

@@ -413,6 +413,17 @@ class LixShipmentService
             return;
         }
 
+        if ($new_status === LixTrackingEvent::STATUS_EXCEPTION && $prev_status !== LixTrackingEvent::STATUS_EXCEPTION && $latest instanceof LixTrackingEvent) {
+            $desc = $latest->description !== '' ? $latest->description : $latest->raw_status;
+            $order->add_order_note(sprintf(
+                /* translators: 1: mã vận đơn, 2: chi tiết sự cố tạm thời */
+                __('Sự cố vận chuyển tạm thời (%1$s): %2$s.', 'laca'),
+                $latest->tracking_no,
+                $desc
+            ));
+            return;
+        }
+
         $is_problem = in_array(
             $new_status,
             [LixTrackingEvent::STATUS_FAILED, LixTrackingEvent::STATUS_RETURNED],

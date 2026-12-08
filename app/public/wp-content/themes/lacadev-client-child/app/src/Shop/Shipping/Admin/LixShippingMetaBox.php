@@ -764,16 +764,6 @@ class LixShippingMetaBox
 
     private function statusLabel(string $status): string
     {
-        $map = [
-            LixTrackingEvent::STATUS_CREATED    => __('Đã tạo đơn', 'laca'),
-            LixTrackingEvent::STATUS_PICKED     => __('Đã lấy hàng', 'laca'),
-            LixTrackingEvent::STATUS_IN_TRANSIT => __('Đang giao hàng', 'laca'),
-            LixTrackingEvent::STATUS_DELIVERED  => __('Đã giao thành công', 'laca'),
-            LixTrackingEvent::STATUS_FAILED     => __('Giao thất bại / Đang hoàn', 'laca'),
-            LixTrackingEvent::STATUS_RETURNED   => __('Đã hoàn về', 'laca'),
-            LixTrackingEvent::STATUS_CANCELLED  => __('Đã huỷ', 'laca'),
-        ];
-
-        return $map[$status] ?? $status;
+        return LixTrackingEvent::statusLabel($status);
     }
 }
