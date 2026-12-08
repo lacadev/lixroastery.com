@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-08T01:23:21+00:00\n"
+"POT-Creation-Date: 2026-12-08T04:38:52+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: laca\n"
@@ -334,6 +334,8 @@ msgstr ""
 #: app/src/Newsletter/NewsletterAdminPage.php:292
 #: app/src/Newsletter/NewsletterAdminPage.php:311
 #: app/src/Shop/Shipping/Admin/LixShippingMetaBox.php:716
+#: app/src/Shop/Support/LixShopHealthAjax.php:42
+#: app/src/Shop/Support/LixShopHealthPage.php:159
 msgid "Bạn không có quyền thực hiện thao tác này."
 msgstr ""
 
@@ -607,7 +609,7 @@ msgid "Sao chép"
 msgstr ""
 
 #: app/src/Shop/Payment/LixBankTransfer.php:285
-#: app/src/Shop/Shipping/Front/LixOrderTracking.php:113
+#: app/src/Shop/Shipping/Front/LixOrderTracking.php:100
 msgid "Đã sao chép"
 msgstr ""
 
@@ -789,8 +791,8 @@ msgid "Xem đơn hàng: %s"
 msgstr ""
 
 #: app/src/Shop/Shipping/Admin/LixShippingMetaBox.php:53
-#: app/src/Shop/Shipping/Front/LixOrderTracking.php:196
-#: app/src/Shop/Shipping/Front/LixOrderTracking.php:203
+#: app/src/Shop/Shipping/Front/LixOrderTracking.php:183
+#: app/src/Shop/Shipping/Front/LixOrderTracking.php:190
 msgid "Vận chuyển"
 msgstr ""
 
@@ -799,6 +801,7 @@ msgid "Đang xử lý…"
 msgstr ""
 
 #: app/src/Shop/Shipping/Admin/LixShippingMetaBox.php:106
+#: app/src/Shop/Support/LixShopHealthPage.php:413
 msgid "Không thể kết nối máy chủ. Vui lòng thử lại."
 msgstr ""
 
@@ -1447,33 +1450,33 @@ msgstr ""
 msgid "Đơn hàng của bạn đang trên đường giao"
 msgstr ""
 
-#: app/src/Shop/Shipping/Front/LixOrderTracking.php:74
+#: app/src/Shop/Shipping/Front/LixOrderTracking.php:63
 msgid "Theo dõi đơn hàng"
 msgstr ""
 
 #. translators: %s: mã vận đơn
-#: app/src/Shop/Shipping/Front/LixOrderTracking.php:97
+#: app/src/Shop/Shipping/Front/LixOrderTracking.php:84
 #, php-format
 msgid "Sao chép mã vận đơn %s"
 msgstr ""
 
-#: app/src/Shop/Shipping/Front/LixOrderTracking.php:112
-#: app/src/Shop/Shipping/Front/LixOrderTracking.php:116
+#: app/src/Shop/Shipping/Front/LixOrderTracking.php:99
+#: app/src/Shop/Shipping/Front/LixOrderTracking.php:103
 msgid "Sao chép mã"
 msgstr ""
 
-#: app/src/Shop/Shipping/Front/LixOrderTracking.php:132
+#: app/src/Shop/Shipping/Front/LixOrderTracking.php:119
 msgid "Tra cứu trên trang hãng"
 msgstr ""
 
 #. translators: %d: số mốc hành trình cũ hơn đang được thu gọn
-#: app/src/Shop/Shipping/Front/LixOrderTracking.php:152
+#: app/src/Shop/Shipping/Front/LixOrderTracking.php:139
 #, php-format
 msgid "Xem toàn bộ hành trình (%d)"
 msgstr ""
 
 #. translators: %s: thời điểm cập nhật hành trình gần nhất
-#: app/src/Shop/Shipping/Front/LixOrderTracking.php:173
+#: app/src/Shop/Shipping/Front/LixOrderTracking.php:160
 #, php-format
 msgid "Cập nhật lần cuối: %s"
 msgstr ""
@@ -1771,6 +1774,929 @@ msgstr ""
 msgid "Áp dụng khi API Viettel Post lỗi hoặc quá thời gian chờ để không chặn khách đặt hàng."
 msgstr ""
 
+#: app/src/Shop/Support/LixShopHealth.php:89
+msgid "Website"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:90
+msgctxt "health check group"
+msgid "Thanh toán"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:91
+msgid "Kho & đóng gói"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:92
+msgid "Vận chuyển nội địa"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:93
+msgid "Vận chuyển quốc tế"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:94
+msgid "Vùng giao hàng"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:95
+msgid "Tự động hoá"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:349
+msgid "Đã có (từ wp-config)"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:352
+msgid "Đã có (ô cài đặt)"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:355
+msgid "Chưa có"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:375
+#: app/src/Shop/Support/LixShopHealth.php:384
+#: app/src/Shop/Support/LixShopHealth.php:393
+msgid "Kết nối bảo mật HTTPS"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:376
+msgid "Địa chỉ website đã dùng HTTPS."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:385
+msgid "Website chạy thật nhưng chưa dùng HTTPS — webhook vận chuyển, SePay và PayPal cần HTTPS để hoạt động."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:394
+msgid "Đang chạy HTTP ở môi trường thử nghiệm — khi chạy thật bắt buộc bật HTTPS để nhận webhook và PayPal."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:406
+#: app/src/Shop/Support/LixShopHealth.php:415
+msgid "Tiền tệ cửa hàng"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:407
+msgid "Đang dùng Việt Nam Đồng (VND)."
+msgstr ""
+
+#. translators: %s: mã tiền tệ hiện tại của cửa hàng
+#: app/src/Shop/Support/LixShopHealth.php:418
+#, php-format
+msgid "Đang đặt là %s — hệ thống chuyển khoản VietQR, SePay và vận chuyển nội địa yêu cầu VND."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:431
+#: app/src/Shop/Support/LixShopHealth.php:440
+msgid "Lịch chạy nền (WP-Cron)"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:432
+msgid "DISABLE_WP_CRON đang bật — cần chắc chắn hosting đã cài cron thật gọi wp-cron.php định kỳ."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:441
+msgid "WP-Cron đang bật (có thể chuyển sang cron thật của hosting khi lưu lượng lớn)."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:453
+#: app/src/Shop/Support/LixShopHealth.php:462
+msgid "Bản dịch tiếng Anh"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:454
+msgid "Đã có file bản dịch en_US.mo cho giao diện khách."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:463
+msgid "Chưa thấy file bản dịch en_US.mo — khách xem trang tiếng Anh sẽ thấy câu tiếng Việt."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:489
+#: app/src/Shop/Support/LixShopHealth.php:514
+#: app/src/Shop/Support/LixShopHealth.php:527
+msgid "Chuyển khoản ngân hàng (VietQR)"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:490
+msgid "Cổng chuyển khoản ngân hàng đang tắt."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:500
+msgid "mã BIN ngân hàng"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:503
+msgid "số tài khoản"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:506
+msgid "tên chủ tài khoản"
+msgstr ""
+
+#. translators: %s: danh sách thông tin tài khoản VietQR còn thiếu
+#: app/src/Shop/Support/LixShopHealth.php:517
+#, php-format
+msgid "Đang bật chuyển khoản nhưng thiếu thông tin tạo mã VietQR: %s."
+msgstr ""
+
+#. translators: %s: 4 số cuối tài khoản ngân hàng đã che
+#: app/src/Shop/Support/LixShopHealth.php:530
+#, php-format
+msgid "Đã bật và đủ thông tin tài khoản nhận tiền (%s)."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:553
+#: app/src/Shop/Support/LixShopHealth.php:562
+#: app/src/Shop/Support/LixShopHealth.php:571
+msgid "Cổng thanh toán PayPal"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:554
+msgid "Chưa bật cổng thanh toán PayPal nào."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:563
+msgid "PayPal đang bật nhưng phụ phí giao dịch đang là 0%."
+msgstr ""
+
+#. translators: 1: số cổng PayPal đang bật, 2: phần trăm phụ phí PayPal
+#: app/src/Shop/Support/LixShopHealth.php:574
+#, php-format
+msgid "Đang bật %1$d cổng PayPal, phụ phí giao dịch %2$s%%."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:590
+#: app/src/Shop/Support/LixShopHealth.php:599
+#: app/src/Shop/Support/LixShopHealth.php:608
+msgid "PayPal thu USD & tỷ giá"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:591
+msgid "Chưa bật quy đổi PayPal sang USD."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:600
+msgid "Đã bật PayPal thu USD nhưng chưa nhập tỷ giá VND/USD lớn hơn 0."
+msgstr ""
+
+#. translators: %s: tỷ giá VND cho 1 USD
+#: app/src/Shop/Support/LixShopHealth.php:611
+#, php-format
+msgid "Đang bật quy đổi USD với tỷ giá %s VND/USD."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:624
+#: app/src/Shop/Support/LixShopHealth.php:638
+#: app/src/Shop/Support/LixShopHealth.php:651
+msgid "Tự xác nhận chuyển khoản SePay"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:625
+msgid "Chưa bật tự động xác nhận chuyển khoản qua SePay."
+msgstr ""
+
+#. translators: %s: URL webhook SePay
+#: app/src/Shop/Support/LixShopHealth.php:641
+#, php-format
+msgid "Đang bật SePay nhưng chưa có API Key. URL webhook: %s"
+msgstr ""
+
+#. translators: 1: nguồn khoá API SePay, 2: URL webhook SePay
+#: app/src/Shop/Support/LixShopHealth.php:654
+#, php-format
+msgid "API Key: %1$s · URL webhook: %2$s"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:670
+#: app/src/Shop/Support/LixShopHealth.php:683
+msgid "Tự huỷ đơn chưa thanh toán"
+msgstr ""
+
+#. translators: %s: số giờ tự huỷ đơn chuyển khoản chưa trả
+#: app/src/Shop/Support/LixShopHealth.php:673
+#, php-format
+msgid "Tự huỷ đơn chuyển khoản chưa trả sau %s giờ (có gửi email nhắc ở mốc nửa thời hạn)."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:684
+msgid "Đang tắt tự huỷ đơn quá hạn (0 giờ) — đơn chưa chuyển khoản sẽ giữ tồn kho vô thời hạn."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:706
+msgid "tên người gửi"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:709
+msgid "số điện thoại"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:712
+msgid "địa chỉ kho"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:715
+msgid "mã Tỉnh/Thành"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:718
+msgid "mã Quận/Huyện"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:721
+msgid "mã Phường/Xã"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:729
+#: app/src/Shop/Support/LixShopHealth.php:742
+msgid "Thông tin kho gửi hàng"
+msgstr ""
+
+#. translators: %s: danh sách trường thông tin kho còn thiếu
+#: app/src/Shop/Support/LixShopHealth.php:732
+#, php-format
+msgid "Còn thiếu: %s."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:743
+msgid "Đã đủ tên, số điện thoại, địa chỉ và mã khu vực kho gửi."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:759
+#: app/src/Shop/Support/LixShopHealth.php:768
+#: app/src/Shop/Support/LixShopHealth.php:783
+msgid "Bao bì & kích thước hộp mặc định"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:760
+msgid "Kích thước hộp mặc định (dài, rộng, cao) phải lớn hơn 0 cm để hãng tính cước chính xác."
+msgstr ""
+
+#. translators: 1: chiều dài, 2: chiều rộng, 3: chiều cao hộp (cm)
+#: app/src/Shop/Support/LixShopHealth.php:771
+#, php-format
+msgid "Khối lượng bao bì đang là 0g (hộp %1$d×%2$d×%3$d cm) — nên cộng trọng lượng thùng/đóng gói."
+msgstr ""
+
+#. translators: 1: khối lượng bao bì (g), 2: chiều dài, 3: chiều rộng, 4: chiều cao hộp (cm)
+#: app/src/Shop/Support/LixShopHealth.php:786
+#, php-format
+msgid "Bao bì %1$dg · hộp mặc định %2$d×%3$d×%4$d cm."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:807
+#: app/src/Shop/Support/LixShopHealth.php:845
+#: app/src/Shop/Support/LixShopHealth.php:866
+msgid "Cân nặng sản phẩm"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:808
+msgid "Tất cả sản phẩm đang bán đều đã nhập cân nặng."
+msgstr ""
+
+#. translators: 1: số lượng sản phẩm thiếu cân nặng, 2: cân nặng mặc định (gram), 3: danh sách tên sản phẩm mẫu
+#: app/src/Shop/Support/LixShopHealth.php:831
+#, php-format
+msgid "Có %1$d sản phẩm chưa nhập cân nặng (đang tạm dùng mặc định %2$dg): %3$s"
+msgid_plural "Có %1$d sản phẩm chưa nhập cân nặng (đang tạm dùng mặc định %2$dg): %3$s"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: số lượng sản phẩm thiếu cân nặng, 2: danh sách tên sản phẩm mẫu
+#: app/src/Shop/Support/LixShopHealth.php:853
+#, php-format
+msgid "Có %1$d sản phẩm chưa nhập cân nặng và chưa đặt cân nặng mặc định: %2$s"
+msgid_plural "Có %1$d sản phẩm chưa nhập cân nặng và chưa đặt cân nặng mặc định: %2$s"
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/src/Shop/Support/LixShopHealth.php:894
+#: app/src/Shop/Support/LixShopHealth.php:976
+#: app/src/Shop/Support/LixShopSettings.php:1300
+msgid "GHN (Giao Hàng Nhanh)"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:895
+msgid "GHN đang tắt."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:902
+msgid "API Token"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:905
+msgid "Shop ID"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:910
+msgid "mã Tỉnh/Thành kho gửi"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:913
+msgid "mã Quận/Huyện kho gửi"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:916
+msgid "mã Phường/Xã kho gửi"
+msgstr ""
+
+#. translators: %s: URL webhook GHN không chứa token
+#. translators: %s: URL webhook Viettel Post
+#: app/src/Shop/Support/LixShopHealth.php:925
+#: app/src/Shop/Support/LixShopHealth.php:1017
+#, php-format
+msgid "Webhook secret: đã có · URL: %s"
+msgstr ""
+
+#. translators: %s: URL webhook GHN không chứa token
+#: app/src/Shop/Support/LixShopHealth.php:930
+#, php-format
+msgid "Webhook secret: chưa sinh (mở cài đặt Lix để tự sinh) · URL: %s"
+msgstr ""
+
+#. translators: 1: danh sách mục cấu hình GHN còn thiếu, 2: nguồn token GHN, 3: thông tin webhook GHN
+#: app/src/Shop/Support/LixShopHealth.php:941
+#, php-format
+msgid "Chưa sẵn sàng — thiếu: %1$s. Token: %2$s. %3$s"
+msgstr ""
+
+#. translators: 1: nguồn token GHN, 2: thông tin webhook GHN
+#: app/src/Shop/Support/LixShopHealth.php:950
+#, php-format
+msgid "Đang bật chế độ Sandbox trên môi trường chạy thật — cần tắt Sandbox. Token: %1$s. %2$s"
+msgstr ""
+
+#. translators: 1: nguồn token GHN, 2: thông tin webhook GHN
+#: app/src/Shop/Support/LixShopHealth.php:958
+#, php-format
+msgid "Đang ở chế độ Sandbox (thử nghiệm). Token: %1$s. %2$s"
+msgstr ""
+
+#. translators: 1: nguồn token GHN, 2: thông tin webhook GHN
+#: app/src/Shop/Support/LixShopHealth.php:966
+#, php-format
+msgid "Sẵn sàng (chế độ thật). Token: %1$s. %2$s"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:989
+#: app/src/Shop/Support/LixShopHealth.php:1069
+#: app/src/Shop/Support/LixShopSettings.php:1353
+msgid "Viettel Post"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:990
+msgid "Viettel Post đang tắt."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:997
+msgid "Token dài hạn hoặc Tài khoản + Mật khẩu"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:1000
+msgid "kho gửi Viettel Post"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:1003
+msgid "Token + Shop ID GHN (nguồn danh sách Tỉnh/Quận/Phường)"
+msgstr ""
+
+#. translators: %s: URL webhook Viettel Post
+#: app/src/Shop/Support/LixShopHealth.php:1022
+#, php-format
+msgid "Webhook secret: chưa sinh · URL: %s"
+msgstr ""
+
+#. translators: %s: danh sách mục cấu hình Viettel Post còn thiếu
+#. translators: %s: danh sách mục cấu hình DHL còn thiếu
+#. translators: %s: danh sách mục cấu hình UPS còn thiếu
+#: app/src/Shop/Support/LixShopHealth.php:1035
+#: app/src/Shop/Support/LixShopHealth.php:1224
+#: app/src/Shop/Support/LixShopHealth.php:1309
+#, php-format
+msgid "Chưa sẵn sàng — thiếu: %s."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:1040
+#: app/src/Shop/Support/LixShopHealth.php:1229
+msgid "Đang bật chế độ Sandbox trên môi trường chạy thật — cần tắt Sandbox."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:1042
+#: app/src/Shop/Support/LixShopHealth.php:1046
+#: app/src/Shop/Support/LixShopHealth.php:1231
+#: app/src/Shop/Support/LixShopHealth.php:1235
+#: app/src/Shop/Support/LixShopHealth.php:1316
+#: app/src/Shop/Support/LixShopHealth.php:1320
+msgid "Hãng đang lỗi kết nối, tự thử lại sau 5 phút."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:1048
+#: app/src/Shop/Support/LixShopHealth.php:1052
+#: app/src/Shop/Support/LixShopHealth.php:1237
+#: app/src/Shop/Support/LixShopHealth.php:1241
+msgid "Đang ở chế độ Sandbox (thử nghiệm)."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:1055
+msgid "Sẵn sàng (chế độ thật)."
+msgstr ""
+
+#. translators: %s: nguồn thông tin xác thực Viettel Post
+#: app/src/Shop/Support/LixShopHealth.php:1060
+#, php-format
+msgid "Xác thực: %s."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:1081
+msgid "VNPost"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:1082
+msgid "Hỗ trợ nhập mã vận đơn tay trong màn chi tiết đơn hàng."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:1110
+#: app/src/Shop/Support/LixShopHealth.php:1146
+#: app/src/Shop/Support/LixShopHealth.php:1173
+msgid "Người gửi quốc tế & hải quan"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:1111
+msgid "Chưa bật hãng vận chuyển quốc tế (DHL Express / UPS)."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:1118
+msgid "tên công ty (EN)"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:1121
+msgid "số điện thoại quốc tế"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:1124
+msgid "địa chỉ dòng 1 (EN)"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:1127
+msgid "thành phố (EN)"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:1130
+msgid "mã bưu chính (Postcode)"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:1135
+#: app/src/Shop/Support/LixShopHealth.php:1210
+#: app/src/Shop/Support/LixShopHealth.php:1295
+msgid "tỷ giá VND/USD"
+msgstr ""
+
+#. translators: %s: danh sách thông tin người gửi quốc tế còn thiếu
+#: app/src/Shop/Support/LixShopHealth.php:1149
+#, php-format
+msgid "Thiếu thông tin bắt buộc: %s."
+msgstr ""
+
+#. translators: 1: Incoterm, 2: phần trăm phụ phí, 3: tỷ giá VND/USD
+#: app/src/Shop/Support/LixShopHealth.php:1158
+#, php-format
+msgid "Đủ người gửi · Incoterm %1$s · phụ phí %2$s%% · tỷ giá %3$s VND/USD."
+msgstr ""
+
+#. translators: 1: Incoterm, 2: phần trăm phụ phí
+#: app/src/Shop/Support/LixShopHealth.php:1165
+#, php-format
+msgid "Đủ người gửi · Incoterm %1$s · phụ phí %2$s%%."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:1186
+#: app/src/Shop/Support/LixShopHealth.php:1258
+msgid "DHL Express"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:1187
+msgid "DHL Express đang tắt."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:1194
+msgid "API Key"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:1197
+msgid "API Secret"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:1200
+msgid "số tài khoản DHL"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:1205
+#: app/src/Shop/Support/LixShopHealth.php:1290
+msgid "thông tin người gửi quốc tế"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:1244
+#: app/src/Shop/Support/LixShopHealth.php:1329
+msgid "Sẵn sàng (chế độ thật, tự cập nhật hành trình mỗi 6 giờ)."
+msgstr ""
+
+#. translators: 1: nguồn API Key DHL, 2: nguồn API Secret DHL
+#: app/src/Shop/Support/LixShopHealth.php:1249
+#, php-format
+msgid "API Key: %1$s · Secret: %2$s."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:1271
+#: app/src/Shop/Support/LixShopHealth.php:1343
+msgid "UPS"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:1272
+msgid "UPS đang tắt."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:1279
+msgid "Client ID"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:1282
+msgid "Client Secret"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:1285
+msgid "Shipper Number (6 ký tự)"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:1314
+msgid "Đang bật chế độ Sandbox (CIE) trên môi trường chạy thật — cần tắt Sandbox."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:1322
+#: app/src/Shop/Support/LixShopHealth.php:1326
+msgid "Đang ở chế độ Sandbox (CIE)."
+msgstr ""
+
+#. translators: 1: nguồn Client ID UPS, 2: nguồn Client Secret UPS
+#: app/src/Shop/Support/LixShopHealth.php:1334
+#, php-format
+msgid "Client ID: %1$s · Secret: %2$s."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:1356
+#: app/src/Shop/Support/LixShopHealth.php:1367
+#: app/src/Shop/Support/LixShopHealth.php:1386
+msgid "Mã hải quan (HS code) sản phẩm"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:1357
+msgid "Chỉ kiểm tra khi bật vận chuyển quốc tế (DHL Express / UPS)."
+msgstr ""
+
+#. translators: 1: số sản phẩm thiếu mã HS, 2: mã HS mặc định
+#: app/src/Shop/Support/LixShopHealth.php:1370
+#, php-format
+msgid "Có %1$d sản phẩm chưa nhập mã HS — đang dùng mã mặc định %2$s."
+msgid_plural "Có %1$d sản phẩm chưa nhập mã HS — đang dùng mã mặc định %2$s."
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/src/Shop/Support/LixShopHealth.php:1387
+msgid "Tất cả sản phẩm đang bán đều đã nhập mã HS."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:1434
+msgid "Vùng: Các nơi khác"
+msgstr ""
+
+#. translators: %s: tên vùng giao hàng WooCommerce
+#: app/src/Shop/Support/LixShopHealth.php:1437
+#, php-format
+msgid "Vùng: %s"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:1450
+msgid "Khách ở quốc gia ngoài các vùng đã khai báo sẽ không đặt được — bỏ qua nếu cố ý không bán tới đó."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:1459
+msgid "Chưa có phương thức giao hàng nào đang bật — khách ở vùng này sẽ không đặt hàng được."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:1494
+msgid "Chỉ có phương thức API nhưng chưa đặt phí dự phòng — khi API hãng lỗi khách sẽ không thấy phí ship."
+msgstr ""
+
+#. translators: %d: số phương thức giao hàng đang bật
+#: app/src/Shop/Support/LixShopHealth.php:1507
+#, php-format
+msgid "Có %d phương thức API đang bật (đã có phí dự phòng khi hãng lỗi)."
+msgid_plural "Có %d phương thức API đang bật (đã có phí dự phòng khi hãng lỗi)."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: số phương thức giao hàng đang bật
+#: app/src/Shop/Support/LixShopHealth.php:1527
+#, php-format
+msgid "Có %d phương thức giao hàng đang bật."
+msgid_plural "Có %d phương thức giao hàng đang bật."
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/src/Shop/Support/LixShopHealth.php:1558
+#: app/src/Shop/Support/LixShopHealth.php:1575
+#: app/src/Shop/Support/LixShopHealth.php:1588
+msgid "Lịch cập nhật hành trình (lix_ship_poll)"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:1559
+msgid "Chưa bật hãng nào cần cập nhật hành trình."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:1570
+#: app/src/Shop/Support/LixShopHealth.php:1613
+msgid "đang chạy"
+msgstr ""
+
+#. translators: %s: thời điểm chạy kế tiếp của tác vụ cập nhật hành trình
+#: app/src/Shop/Support/LixShopHealth.php:1578
+#, php-format
+msgid "Đang lên lịch định kỳ mỗi 6 giờ (lần tới: %s)."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:1589
+msgid "Chưa có lịch định kỳ — lịch tự tạo khi vào quản trị sau khi bật ít nhất 1 hãng hỗ trợ tra cứu (GHN/DHL/UPS)."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:1601
+#: app/src/Shop/Support/LixShopHealth.php:1618
+#: app/src/Shop/Support/LixShopHealth.php:1631
+msgid "Lịch dọn dữ liệu giao dịch SePay"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:1602
+msgid "SePay đang tắt nên không cần lịch dọn dữ liệu."
+msgstr ""
+
+#. translators: %s: thời điểm chạy kế tiếp của tác vụ dọn dữ liệu SePay
+#: app/src/Shop/Support/LixShopHealth.php:1621
+#, php-format
+msgid "Đang lên lịch định kỳ hằng ngày (lần tới: %s)."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:1632
+msgid "SePay đang bật nhưng chưa có lịch dọn dữ liệu cũ (lix_shop_sepay_cleanup)."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:1663
+#: app/src/Shop/Support/LixShopHealth.php:1676
+msgid "Tác vụ nền thất bại (7 ngày qua)"
+msgstr ""
+
+#. translators: %s: số tác vụ nền bị lỗi trong 7 ngày qua
+#: app/src/Shop/Support/LixShopHealth.php:1666
+#, php-format
+msgid "Có %s tác vụ thuộc nhóm lix-shop bị lỗi trong 7 ngày qua — nên mở Scheduled Actions kiểm tra."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:1677
+msgid "Không có tác vụ nền nào bị lỗi trong 7 ngày qua."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:1696
+#: app/src/Shop/Support/LixShopHealth.php:1705
+msgid "Email \"Đơn hàng đã được gửi đi\""
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:1697
+msgid "Email tự động gửi mã vận đơn cho khách đang bật."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealth.php:1706
+msgid "Email gửi mã vận đơn đang tắt — khách sẽ không nhận thông báo khi gửi hàng."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealthAjax.php:53
+msgid "Phiên làm việc đã hết hạn, vui lòng tải lại trang rồi thử lại."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealthAjax.php:86
+msgid "Hãng vận chuyển không hợp lệ hoặc không hỗ trợ kiểm tra kết nối."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealthAjax.php:95
+msgid "Hãng vận chuyển này đang tắt trong cài đặt."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealthAjax.php:105
+msgid "Vui lòng đợi 30 giây trước khi thử kết nối lại hãng này."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealthAjax.php:114
+msgid "Cầu dao kết nối của hãng đang bật do lỗi mạng/máy chủ gần đây — hệ thống sẽ tự thử lại sau tối đa 5 phút."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealthAjax.php:126
+msgid "Hãng chưa cấu hình đủ thông tin (khoá API, kho gửi hoặc tỷ giá) nên chưa thể thử kết nối."
+msgstr ""
+
+#. translators: 1: số gói cước trả về, 2: giá cước thấp nhất đã định dạng
+#: app/src/Shop/Support/LixShopHealthAjax.php:189
+#, php-format
+msgid "Trả về %1$d gói cước (thấp nhất: %2$s)."
+msgid_plural "Trả về %1$d gói cước (thấp nhất: %2$s)."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: mã lỗi HTTP từ máy chủ hãng
+#: app/src/Shop/Support/LixShopHealthAjax.php:220
+#, php-format
+msgid "Máy chủ hãng trả về lỗi HTTP %d; cầu dao tạm ngắt 5 phút đã bật."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealthAjax.php:223
+msgid "Không kết nối được tới máy chủ hãng; cầu dao tạm ngắt 5 phút đã bật."
+msgstr ""
+
+#. translators: 1: mã lỗi HTTP, 2: mô tả ngắn từ HTTP
+#: app/src/Shop/Support/LixShopHealthAjax.php:229
+#, php-format
+msgid "API hãng trả về lỗi HTTP %1$d %2$s."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealthAjax.php:236
+msgid "Không nhận được gói cước nào từ hãng cho tuyến mẫu (kiểm tra khoá API, chế độ Sandbox và địa chỉ kho)."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealthAjax.php:294
+msgid "Không thể kết nối tới hãng vận chuyển."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealthPage.php:61
+#: app/src/Shop/Support/LixShopHealthPage.php:229
+#: app/src/Shop/Support/LixShopHealthPage.php:417
+msgid "Kiểm tra trước khi bán"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealthPage.php:163
+msgid "Phiên làm việc đã hết hạn."
+msgstr ""
+
+#. translators: %d: số mục lỗi cần sửa trước khi bán
+#: app/src/Shop/Support/LixShopHealthPage.php:218
+#, php-format
+msgid "Cửa hàng còn %d mục cần sửa trước khi bán."
+msgid_plural "Cửa hàng còn %d mục cần sửa trước khi bán."
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/src/Shop/Support/LixShopHealthPage.php:234
+msgid "Xem danh sách kiểm tra →"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealthPage.php:244
+msgid "Ẩn 24 giờ"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealthPage.php:412
+msgid "Đang thử kết nối…"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealthPage.php:414
+msgid "ms"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealthPage.php:419
+msgid "Rà soát các hạng mục bắt buộc trước khi mở bán và thử kết nối báo giá từng hãng vận chuyển."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealthPage.php:428
+msgid "lỗi"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealthPage.php:434
+msgid "cảnh báo"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealthPage.php:440
+msgid "đạt"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealthPage.php:446
+msgid "tắt"
+msgstr ""
+
+#. translators: %d: tổng số mục lỗi và cảnh báo cần làm
+#: app/src/Shop/Support/LixShopHealthPage.php:458
+#, php-format
+msgid "Việc cần làm trước khi bán (%d)"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealthPage.php:466
+msgid "Xếp theo thứ tự: lỗi bắt buộc trước, cảnh báo sau"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealthPage.php:475
+msgid "Sẵn sàng"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealthPage.php:477
+msgid "Cửa hàng đã sẵn sàng bán."
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealthPage.php:509
+msgid "Kết nối hãng vận chuyển"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealthPage.php:512
+msgid "Thử báo giá chỉ đọc · không tạo vận đơn"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealthPage.php:520
+msgid "Quốc tế"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealthPage.php:521
+msgid "Nội địa"
+msgstr ""
+
+#. translators: %d: số mục kiểm tra đã đạt khác
+#: app/src/Shop/Support/LixShopHealthPage.php:550
+#, php-format
+msgid "✓ Đã đạt (%d mục khác)"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealthPage.php:556
+#: app/src/Shop/Support/LixShopHealthPage.php:585
+msgid "Bấm để mở"
+msgstr ""
+
+#. translators: %d: số tính năng đang tắt khác
+#: app/src/Shop/Support/LixShopHealthPage.php:579
+#, php-format
+msgid "– Đang tắt (%d tính năng chưa bật)"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealthPage.php:624
+msgid "Lỗi"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealthPage.php:629
+msgid "Cảnh báo"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealthPage.php:634
+msgid "Đạt"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealthPage.php:639
+msgid "Tắt"
+msgstr ""
+
+#. translators: 1: số sản phẩm hiển thị, 2: tổng số sản phẩm thiếu cân nặng
+#: app/src/Shop/Support/LixShopHealthPage.php:670
+#, php-format
+msgid "Xem nhanh %1$d/%2$d sản phẩm cần bổ sung cân nặng"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealthPage.php:729
+#: app/src/Shop/Support/LixShopHealthPage.php:739
+msgid "Thử kết nối"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealthPage.php:737
+msgid "Bật hãng này trước khi thử"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealthPage.php:750
+msgid "Sửa vùng giao hàng →"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealthPage.php:753
+msgid "Sửa sản phẩm →"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealthPage.php:756
+msgid "Mở Scheduled Actions →"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealthPage.php:759
+msgid "Cài đặt email →"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealthPage.php:762
+msgid "Cổng thanh toán →"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealthPage.php:765
+msgid "Cài đặt chung →"
+msgstr ""
+
+#: app/src/Shop/Support/LixShopHealthPage.php:768
+msgid "Mở cài đặt →"
+msgstr ""
+
 #: app/src/Shop/Support/LixShopSettings.php:979
 #: app/src/Shop/Support/LixShopSettings.php:999
 msgid "Lix – Tự động hoá đơn hàng"
@@ -1994,10 +2920,6 @@ msgstr ""
 msgid "Kết nối API Giao Hàng Nhanh (GHN). URL webhook để dán vào GHN: %s"
 msgstr ""
 
-#: app/src/Shop/Support/LixShopSettings.php:1300
-msgid "GHN (Giao Hàng Nhanh)"
-msgstr ""
-
 #: app/src/Shop/Support/LixShopSettings.php:1306
 msgid "Bật tích hợp GHN"
 msgstr ""
@@ -2028,10 +2950,6 @@ msgstr ""
 #: app/src/Shop/Support/LixShopSettings.php:1347
 #, php-format
 msgid "Kết nối API Viettel Post. Cần nhập token + ShopID GHN để có danh sách Tỉnh/Quận/Phường (dù không bật giao GHN). URL webhook: %s — Khai báo URL này ở trang đối tác Viettel Post và nhập chuỗi bí mật bên dưới vào ô Token webhook."
-msgstr ""
-
-#: app/src/Shop/Support/LixShopSettings.php:1353
-msgid "Viettel Post"
 msgstr ""
 
 #: app/src/Shop/Support/LixShopSettings.php:1359

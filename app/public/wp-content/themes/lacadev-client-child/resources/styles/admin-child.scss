@@ -3,6 +3,8 @@
  * Dùng hoàn toàn Chakra CSS tokens từ parent (`resources/styles/admin/_tokens.scss`).
  */
 
+@use "./admin/shop-health";
+
 // Nhãn trạng thái đơn hàng tuỳ biến (đơn sắc xám/đen, không dùng màu xanh).
 .order-status.status-lix-packing {
 	background: var(--laca-bg-muted);

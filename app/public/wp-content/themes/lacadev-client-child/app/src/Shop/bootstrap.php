@@ -27,6 +27,9 @@ $lix_shop_dir = __DIR__ . DIRECTORY_SEPARATOR;
 require_once $lix_shop_dir . 'Support/LixShopSettings.php';
 require_once $lix_shop_dir . 'Support/LixOrderLock.php';
 require_once $lix_shop_dir . 'Support/LixMoney.php';
+require_once $lix_shop_dir . 'Support/LixShopHealth.php';
+require_once $lix_shop_dir . 'Support/LixShopHealthAjax.php';
+require_once $lix_shop_dir . 'Support/LixShopHealthPage.php';
 
 // Order
 require_once $lix_shop_dir . 'Order/LixOrderLocale.php';
@@ -69,6 +72,11 @@ require_once $lix_shop_dir . 'Shipping/LixShippingWebhook.php';
 
 // Khởi tạo các module chính.
 new LixShopSettings();
+LixShopHealth::registerCacheInvalidation();
+new LixShopHealthAjax();
+if (is_admin()) {
+    new LixShopHealthPage();
+}
 new LixOrderLocale();
 new LixOrderStatuses();
 new LixPaypalFee();
