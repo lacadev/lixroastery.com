@@ -239,7 +239,7 @@ add_action('carbon_fields_register_fields', function () {
                 ->set_width(50)
                 ->set_default_value('VN')
                 ->set_attribute('placeholder', 'VN')
-                ->set_attribute('maxlength', '2'),
+                ->set_attribute('maxLength', '2'),
 
             Field::make('text', 'lix_customs_desc_en', __('Mô tả hải quan (tiếng Anh)', 'laca'))
                 ->set_attribute('placeholder', 'Roasted coffee beans, 250g bag')
