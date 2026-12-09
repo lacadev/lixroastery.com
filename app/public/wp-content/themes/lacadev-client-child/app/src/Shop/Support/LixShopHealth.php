@@ -504,7 +504,7 @@ class LixShopHealth
                 self::SEVERITY_WARN,
                 __('Trang tra cứu đơn hàng', 'laca'),
                 __('Chưa có trang tra cứu đơn cho khách không có tài khoản.', 'laca'),
-                self::lixSettingsUrl()
+                self::lixSettingsUrl('orders')
             );
         }
 
@@ -568,7 +568,8 @@ class LixShopHealth
     private static function paymentChecks(): array
     {
         $items = [];
-        $lix_url = self::lixSettingsUrl();
+        $lix_bank_url = self::lixSettingsUrl('bank');
+        $lix_payment_url = self::lixSettingsUrl('payment');
         $gateways = self::paymentGateways();
 
         // 2.1 BACS + VietQR
@@ -609,7 +610,7 @@ class LixShopHealth
                         __('Đang bật chuyển khoản nhưng thiếu thông tin tạo mã VietQR: %s.', 'laca'),
                         implode(', ', $missing)
                     ),
-                    $lix_url
+                    $lix_bank_url
                 );
             } else {
                 $items[] = self::item(
@@ -622,7 +623,7 @@ class LixShopHealth
                         __('Đã bật và đủ thông tin tài khoản nhận tiền (%s).', 'laca'),
                         self::maskAccountLast4($acc_no)
                     ),
-                    $lix_url
+                    $lix_bank_url
                 );
             }
         }
@@ -653,7 +654,7 @@ class LixShopHealth
                 self::SEVERITY_WARN,
                 __('Cổng thanh toán PayPal', 'laca'),
                 __('PayPal đang bật nhưng phụ phí giao dịch đang là 0%.', 'laca'),
-                $lix_url
+                $lix_payment_url
             );
         } else {
             $items[] = self::item(
@@ -667,7 +668,7 @@ class LixShopHealth
                     count($enabled_pp),
                     wc_format_localized_decimal($pp_fee)
                 ),
-                $lix_url
+                $lix_payment_url
             );
         }
 
@@ -681,7 +682,7 @@ class LixShopHealth
                 self::SEVERITY_OFF,
                 __('PayPal thu USD & tỷ giá', 'laca'),
                 __('Chưa bật quy đổi PayPal sang USD.', 'laca'),
-                $lix_url
+                $lix_payment_url
             );
         } elseif ($fx_rate <= 0) {
             $items[] = self::item(
@@ -690,7 +691,7 @@ class LixShopHealth
                 self::SEVERITY_ERROR,
                 __('PayPal thu USD & tỷ giá', 'laca'),
                 __('Đã bật PayPal thu USD nhưng chưa nhập tỷ giá VND/USD lớn hơn 0.', 'laca'),
-                $lix_url
+                $lix_payment_url
             );
         } else {
             $items[] = self::item(
@@ -703,7 +704,7 @@ class LixShopHealth
                     __('Đang bật quy đổi USD với tỷ giá %s VND/USD.', 'laca'),
                     number_format_i18n($fx_rate)
                 ),
-                $lix_url
+                $lix_payment_url
             );
         }
 
@@ -715,7 +716,7 @@ class LixShopHealth
                 self::SEVERITY_OFF,
                 __('Tự xác nhận chuyển khoản SePay', 'laca'),
                 __('Chưa bật tự động xác nhận chuyển khoản qua SePay.', 'laca'),
-                $lix_url
+                $lix_bank_url
             );
         } else {
             $has_key = LixShopSettings::sepayApiKey() !== '';
@@ -733,7 +734,7 @@ class LixShopHealth
                         __('Đang bật SePay nhưng chưa có API Key. URL webhook: %s', 'laca'),
                         $webhook_url
                     ),
-                    $lix_url
+                    $lix_bank_url
                 );
             } else {
                 $items[] = self::item(
@@ -747,12 +748,13 @@ class LixShopHealth
                         $source,
                         $webhook_url
                     ),
-                    $lix_url
+                    $lix_bank_url
                 );
             }
         }
 
         // 2.5 Thời gian tự huỷ đơn chưa thanh toán
+        $lix_orders_url = self::lixSettingsUrl('orders');
         $timeout_h = (float) LixShopSettings::get('lix_shop_unpaid_timeout_hours', 48);
         if ($timeout_h > 0) {
             $items[] = self::item(
@@ -765,7 +767,7 @@ class LixShopHealth
                     __('Tự huỷ đơn chuyển khoản chưa trả sau %s giờ (có gửi email nhắc ở mốc nửa thời hạn).', 'laca'),
                     wc_format_localized_decimal($timeout_h)
                 ),
-                $lix_url
+                $lix_orders_url
             );
         } else {
             $items[] = self::item(
@@ -774,7 +776,7 @@ class LixShopHealth
                 self::SEVERITY_WARN,
                 __('Tự huỷ đơn chưa thanh toán', 'laca'),
                 __('Đang tắt tự huỷ đơn quá hạn (0 giờ) — đơn chưa chuyển khoản sẽ giữ tồn kho vô thời hạn.', 'laca'),
-                $lix_url
+                $lix_orders_url
             );
         }
 
@@ -789,7 +791,7 @@ class LixShopHealth
     private static function warehouseChecks(): array
     {
         $items = [];
-        $lix_url = self::lixSettingsUrl();
+        $lix_url = self::lixSettingsUrl('warehouse');
 
         // 3.1 Thông tin kho gửi hàng
         $is_new_mode = class_exists('LixGhnAddress') && LixGhnAddress::isNewMode();
@@ -974,7 +976,7 @@ class LixShopHealth
     private static function domesticCarrierChecks(): array
     {
         $items = [];
-        $lix_url = self::lixSettingsUrl();
+        $lix_url = self::lixSettingsUrl('domestic');
         $env = self::environmentType();
 
         // 4.1 GHN
@@ -1186,7 +1188,7 @@ class LixShopHealth
     private static function internationalCarrierChecks(): array
     {
         $items = [];
-        $lix_url = self::lixSettingsUrl();
+        $lix_url = self::lixSettingsUrl('intl');
         $env = self::environmentType();
 
         $dhl_on = LixShopSettings::isDhlEnabled();
@@ -1847,10 +1849,14 @@ class LixShopHealth
     }
 
     /**
-     * URL tới section cài đặt `Lix – Tự động hoá đơn hàng`.
+     * URL tới section cài đặt `Lix – Tự động hoá đơn hàng` (có thể trỏ thẳng vào 1 tab).
      */
-    private static function lixSettingsUrl(): string
+    private static function lixSettingsUrl(?string $tab = null): string
     {
+        if ($tab !== null && $tab !== '' && method_exists('LixShopSettings', 'tabUrl')) {
+            return LixShopSettings::tabUrl($tab);
+        }
+
         return admin_url('admin.php?page=wc-settings&tab=advanced&section=' . LixShopSettings::SECTION_ID);
     }
 

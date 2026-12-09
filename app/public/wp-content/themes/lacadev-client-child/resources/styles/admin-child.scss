@@ -4,6 +4,7 @@
  */
 
 @use "./admin/shop-health";
+@use "./admin/shop-settings";
 
 // Nhãn trạng thái đơn hàng tuỳ biến (đơn sắc xám/đen, không dùng màu xanh).
 .order-status.status-lix-packing {

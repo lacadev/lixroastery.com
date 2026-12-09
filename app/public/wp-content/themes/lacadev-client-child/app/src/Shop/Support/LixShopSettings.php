@@ -17,7 +17,29 @@ class LixShopSettings
 {
     public const SECTION_ID = 'lix_shop';
 
+    public const TAB_QUERY_VAR = 'lix_tab';
+
+    public const DEFAULT_TAB = 'payment';
+
+    public const SCRIPT_HANDLE = 'lix-shop-settings';
+
+    /**
+     * Danh sách mã tab hợp lệ (whitelist theo đúng thứ tự hiển thị).
+     *
+     * @var string[]
+     */
+    public const TABS = [
+        'payment',
+        'bank',
+        'orders',
+        'warehouse',
+        'domestic',
+        'intl',
+    ];
+
     public const DEFAULT_PAYPAL_GATEWAY_IDS = 'ppcp-gateway,ppcp-credit-card-gateway,ppcp-card-button-gateway,ppcp-googlepay,ppcp-applepay';
+
+    private static bool $uiHooksRegistered = false;
 
     public function __construct()
     {
@@ -34,6 +56,497 @@ class LixShopSettings
         add_filter('woocommerce_admin_settings_sanitize_option_lix_ups_shipper_number', [$this, 'sanitizeUpsShipperNumber'], 10, 3);
         add_filter('woocommerce_admin_settings_sanitize_option_lix_ups_services', [$this, 'sanitizeUpsServices'], 10, 3);
         add_action('woocommerce_update_options_advanced_' . self::SECTION_ID, [$this, 'afterSaveSettings'], 20);
+
+        if (!self::$uiHooksRegistered) {
+            self::$uiHooksRegistered = true;
+            add_action('woocommerce_settings_advanced', [$this, 'renderLayoutStart'], 5);
+            add_action('woocommerce_settings_advanced', [$this, 'renderLayoutEnd'], 15);
+            add_action('woocommerce_admin_field_lix_card_start', [$this, 'renderCardStart']);
+            add_action('woocommerce_admin_field_lix_card_end', [$this, 'renderCardEnd']);
+            add_action('woocommerce_admin_field_lix_note', [$this, 'renderNoteField']);
+            add_action('admin_enqueue_scripts', [$this, 'enqueueAdminAssets'], 25);
+        }
+    }
+
+    /**
+     * Danh sách nhãn 6 tab cài đặt theo đúng thứ tự.
+     *
+     * @return array<string, string>
+     */
+    public static function tabs(): array
+    {
+        return [
+            'payment'   => _x('Thanh toán', 'shop settings tab', 'laca'),
+            'bank'      => _x('Chuyển khoản', 'shop settings tab', 'laca'),
+            'orders'    => _x('Đơn hàng', 'shop settings tab', 'laca'),
+            'warehouse' => _x('Kho & gói hàng', 'shop settings tab', 'laca'),
+            'domestic'  => _x('Nội địa', 'shop settings tab', 'laca'),
+            'intl'      => _x('Quốc tế', 'shop settings tab', 'laca'),
+        ];
+    }
+
+    /**
+     * Chuẩn hoá mã tab theo whitelist (giá trị lạ/rỗng rơi về `payment`).
+     */
+    public static function normalizeTab(?string $raw): string
+    {
+        $key = sanitize_key((string) $raw);
+
+        return in_array($key, self::TABS, true) ? $key : self::DEFAULT_TAB;
+    }
+
+    /**
+     * Trả mã tab hiện tại từ query `lix_tab` (ưu tiên `$_GET`, fallback `$_POST`).
+     */
+    public static function currentTab(): string
+    {
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended, WordPress.Security.NonceVerification.Missing -- Chỉ đọc tên tab theo whitelist; quyền & nonce do WC_Admin_Settings::save() xác thực.
+        if (isset($_GET[self::TAB_QUERY_VAR]) && is_string($_GET[self::TAB_QUERY_VAR])) {
+            return self::normalizeTab(wp_unslash($_GET[self::TAB_QUERY_VAR]));
+        }
+
+        if (isset($_POST[self::TAB_QUERY_VAR]) && is_string($_POST[self::TAB_QUERY_VAR])) {
+            return self::normalizeTab(wp_unslash($_POST[self::TAB_QUERY_VAR]));
+        }
+        // phpcs:enable
+
+        return self::DEFAULT_TAB;
+    }
+
+    /**
+     * Tạo URL admin tới một tab cụ thể trong section `lix_shop`.
+     */
+    public static function tabUrl(string $tab): string
+    {
+        return admin_url(
+            'admin.php?page=wc-settings&tab=advanced&section=' . self::SECTION_ID . '&' . self::TAB_QUERY_VAR . '=' . self::normalizeTab($tab)
+        );
+    }
+
+    /**
+     * Ánh xạ 1 hạng mục `LixShopHealth` sang mã tab tương ứng (hoặc null nếu không thuộc section `lix_shop`).
+     *
+     * @param array<string, mixed> $check
+     */
+    public static function tabForHealthCheck(array $check): ?string
+    {
+        $id = (string) ($check['id'] ?? '');
+        $group = (string) ($check['group'] ?? '');
+
+        if (in_array($id, ['payment_paypal', 'payment_paypal_usd'], true)) {
+            return 'payment';
+        }
+        if (in_array($id, ['payment_bacs', 'payment_sepay', 'auto_sepay_cleanup'], true)) {
+            return 'bank';
+        }
+        if (in_array($id, ['tracking_page', 'payment_unpaid_timeout', 'auto_shipped_email', 'auto_failed_actions'], true)) {
+            return 'orders';
+        }
+        if ($group === 'warehouse') {
+            return 'warehouse';
+        }
+        if ($group === 'domestic') {
+            return 'domestic';
+        }
+        if ($group === 'international' || $id === 'auto_ship_poll') {
+            return 'intl';
+        }
+
+        return null;
+    }
+
+    /**
+     * Gom số lượng lỗi/cảnh báo từ `LixShopHealth::checks()` theo từng tab (tính 1 lần/request nhờ wp_cache).
+     *
+     * @param array<int, array<string, mixed>>|null $checks
+     * @return array{tabs: array<string, array{error: int, warn: int}>, by_id: array<string, array<string, mixed>>, total_errors: int, total_warns: int}
+     */
+    public static function healthOverview(?array $checks = null): array
+    {
+        $items = is_array($checks)
+            ? $checks
+            : (class_exists('LixShopHealth') ? LixShopHealth::checks() : []);
+
+        $tab_counts = [];
+        foreach (self::TABS as $tab_key) {
+            $tab_counts[$tab_key] = ['error' => 0, 'warn' => 0];
+        }
+
+        $by_id = [];
+        $total_errors = 0;
+        $total_warns = 0;
+
+        foreach ($items as $item) {
+            $id = (string) ($item['id'] ?? '');
+            if ($id !== '') {
+                $by_id[$id] = $item;
+            }
+
+            $sev = (string) ($item['severity'] ?? '');
+            if ($sev === 'error') {
+                $total_errors++;
+            } elseif ($sev === 'warn') {
+                $total_warns++;
+            }
+
+            $mapped_tab = self::tabForHealthCheck($item);
+            if ($mapped_tab === null || !isset($tab_counts[$mapped_tab])) {
+                continue;
+            }
+
+            if ($sev === 'error') {
+                $tab_counts[$mapped_tab]['error']++;
+            } elseif ($sev === 'warn') {
+                $tab_counts[$mapped_tab]['warn']++;
+            }
+        }
+
+        return [
+            'tabs'         => $tab_counts,
+            'by_id'        => $by_id,
+            'total_errors' => $total_errors,
+            'total_warns'  => $total_warns,
+        ];
+    }
+
+    /**
+     * Nạp `dist/admin-child.js` trên trang cài đặt Lix.
+     */
+    public function enqueueAdminAssets(): void
+    {
+        if (!current_user_can('manage_woocommerce') || !$this->isOnSettingsPage()) {
+            return;
+        }
+
+        $js_file = CHILD_DIST_DIR . 'admin-child.js';
+        if (!file_exists($js_file)) {
+            return;
+        }
+
+        $child_dir_uri = dirname(get_stylesheet_directory_uri());
+        wp_enqueue_script(
+            self::SCRIPT_HANDLE,
+            $child_dir_uri . '/dist/admin-child.js',
+            [],
+            filemtime($js_file),
+            true
+        );
+    }
+
+    /**
+     * Dựng HTML menu dọc trái (`<nav aria-label>`) của Phương án B.
+     *
+     * @param array<int, array<string, mixed>>|null $checks
+     */
+    public static function renderNavHtml(string $active_tab, ?array $checks = null): string
+    {
+        $active = self::normalizeTab($active_tab);
+        $tabs = self::tabs();
+        $overview = self::healthOverview($checks);
+        $counts = $overview['tabs'];
+
+        ob_start();
+        ?>
+        <nav class="lix-settings__subnav" aria-label="<?php esc_attr_e('Nhóm cài đặt Lix', 'laca'); ?>">
+            <ul class="lix-settings__subnav-list">
+                <?php foreach ($tabs as $key => $label) : ?>
+                    <?php
+                    $err = (int) ($counts[$key]['error'] ?? 0);
+                    $warn = (int) ($counts[$key]['warn'] ?? 0);
+                    $is_current = $key === $active;
+                    ?>
+                    <li class="lix-settings__subnav-item">
+                        <a
+                            class="lix-settings__subnav-link"
+                            href="<?php echo esc_url(self::tabUrl($key)); ?>"
+                            <?php echo $is_current ? 'aria-current="page"' : ''; ?>
+                        >
+                            <span><?php echo esc_html($label); ?></span>
+                            <?php if ($err > 0) : ?>
+                                <span
+                                    class="lix-settings__badge lix-settings__badge--error"
+                                    title="<?php echo esc_attr(sprintf(
+                                        /* translators: %d: số lỗi trong nhóm cài đặt */
+                                        __('%d lỗi cần xử lý', 'laca'),
+                                        $err
+                                    )); ?>"
+                                ><?php echo esc_html((string) $err); ?></span>
+                            <?php elseif ($warn > 0) : ?>
+                                <span
+                                    class="lix-settings__badge lix-settings__badge--warn"
+                                    title="<?php echo esc_attr(sprintf(
+                                        /* translators: %d: số cảnh báo trong nhóm cài đặt */
+                                        __('%d cảnh báo', 'laca'),
+                                        $warn
+                                    )); ?>"
+                                ><?php echo esc_html((string) $warn); ?></span>
+                            <?php endif; ?>
+                        </a>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        </nav>
+        <?php
+
+        return (string) ob_get_clean();
+    }
+
+    /**
+     * In phần đầu bố cục Phương án B trước khi WooCommerce render bảng field.
+     */
+    public function renderLayoutStart(): void
+    {
+        global $current_section;
+
+        if ($current_section !== self::SECTION_ID) {
+            return;
+        }
+
+        $active_tab = self::currentTab();
+        $tabs = self::tabs();
+        $overview = self::healthOverview();
+        $counts = $overview['tabs'];
+        $total_errors = (int) $overview['total_errors'];
+        $health_url = class_exists('LixShopHealthPage')
+            ? LixShopHealthPage::pageUrl()
+            : admin_url('admin.php?page=wc-settings&tab=advanced&section=lix_shop_health');
+        ?>
+        <div class="lix-settings" data-lix-settings="1">
+            <div class="lix-settings__header">
+                <div>
+                    <h2 class="lix-settings__title"><?php esc_html_e('Lix – Tự động hoá đơn hàng', 'laca'); ?></h2>
+                    <p class="lix-settings__subtitle">
+                        <?php esc_html_e('Chọn nhóm cài đặt cần chỉnh. Các hãng vận chuyển đang tắt tự thu gọn để dễ theo dõi.', 'laca'); ?>
+                    </p>
+                </div>
+                <a class="lix-settings__health-link" href="<?php echo esc_url($health_url); ?>">
+                    <span><?php esc_html_e('Kiểm tra trước khi bán', 'laca'); ?></span>
+                    <?php if ($total_errors > 0) : ?>
+                        <span class="lix-settings__badge lix-settings__badge--error"><?php echo esc_html((string) $total_errors); ?></span>
+                    <?php endif; ?>
+                    <span aria-hidden="true">&rarr;</span>
+                </a>
+            </div>
+
+            <div class="lix-settings__mobile-nav">
+                <label class="lix-settings__mobile-label" for="lix_settings_mobile_tab">
+                    <?php esc_html_e('Nhóm cài đặt', 'laca'); ?>
+                </label>
+                <select class="lix-settings__mobile-select" id="lix_settings_mobile_tab" data-lix-mobile-nav="1">
+                    <?php foreach ($tabs as $key => $label) : ?>
+                        <?php
+                        $err = (int) ($counts[$key]['error'] ?? 0);
+                        $warn = (int) ($counts[$key]['warn'] ?? 0);
+                        $opt_label = $label;
+                        if ($err > 0) {
+                            $opt_label = sprintf(
+                                /* translators: 1: tên nhóm cài đặt, 2: số lỗi */
+                                __('%1$s (%2$d lỗi)', 'laca'),
+                                $label,
+                                $err
+                            );
+                        } elseif ($warn > 0) {
+                            $opt_label = sprintf(
+                                /* translators: 1: tên nhóm cài đặt, 2: số cảnh báo */
+                                __('%1$s (%2$d cảnh báo)', 'laca'),
+                                $label,
+                                $warn
+                            );
+                        }
+                        ?>
+                        <option
+                            value="<?php echo esc_attr($key); ?>"
+                            data-url="<?php echo esc_url(self::tabUrl($key)); ?>"
+                            <?php selected($key, $active_tab); ?>
+                        ><?php echo esc_html($opt_label); ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+
+            <div class="lix-settings__layout">
+                <?php
+                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Toàn bộ HTML đã escape 100% trong renderNavHtml().
+                echo self::renderNavHtml($active_tab);
+                ?>
+                <div class="lix-settings__main">
+                    <input type="hidden" name="<?php echo esc_attr(self::TAB_QUERY_VAR); ?>" value="<?php echo esc_attr($active_tab); ?>">
+        <?php
+    }
+
+    /**
+     * Đóng bố cục Phương án B sau khi WooCommerce render xong bảng field.
+     */
+    public function renderLayoutEnd(): void
+    {
+        global $current_section;
+
+        if ($current_section !== self::SECTION_ID) {
+            return;
+        }
+        ?>
+                    <p class="lix-settings__save-hint">
+                        <?php esc_html_e('Chỉ lưu cài đặt thuộc nhóm đang mở — dữ liệu ở các nhóm khác được giữ nguyên.', 'laca'); ?>
+                    </p>
+                </div>
+            </div>
+        </div>
+        <?php
+    }
+
+    /**
+     * Render phần mở thẻ nhóm / thẻ hãng vận chuyển (`type => lix_card_start`).
+     *
+     * @param array<string, mixed> $field
+     */
+    public function renderCardStart(array $field): void
+    {
+        $title = (string) ($field['title'] ?? '');
+        $desc = (string) ($field['desc'] ?? '');
+        $toggle_id = (string) ($field['toggle_id'] ?? '');
+        $enabled = !empty($field['enabled']);
+        $health_id = (string) ($field['health_id'] ?? '');
+        $webhook_html = (string) ($field['webhook_html'] ?? '');
+
+        $overview = self::healthOverview();
+        $check = ($health_id !== '' && isset($overview['by_id'][$health_id]))
+            ? $overview['by_id'][$health_id]
+            : null;
+
+        $severity = is_array($check) ? (string) ($check['severity'] ?? '') : '';
+        if ($toggle_id !== '' && !$enabled) {
+            $severity = 'off';
+        }
+
+        $status_label = '';
+        $status_line = $desc;
+        if (is_array($check)) {
+            $check_detail = (string) ($check['detail'] ?? '');
+            if ($severity === 'error') {
+                $status_label = __('Chưa sẵn sàng', 'laca');
+                if ($check_detail !== '') {
+                    $status_line = $check_detail;
+                }
+            } elseif ($severity === 'warn') {
+                $status_label = __('Cần kiểm tra', 'laca');
+                if ($check_detail !== '') {
+                    $status_line = $check_detail;
+                }
+            } elseif ($severity === 'ok') {
+                $status_label = __('Sẵn sàng', 'laca');
+                if ($toggle_id !== '' && $check_detail !== '') {
+                    $status_line = $check_detail;
+                }
+            } elseif ($severity === 'off' && $toggle_id !== '') {
+                $status_label = __('Đang tắt', 'laca');
+            }
+        } elseif ($toggle_id !== '') {
+            $status_label = $enabled ? __('Đang bật', 'laca') : __('Đang tắt', 'laca');
+        }
+
+        $card_classes = ['lix-settings__card'];
+        if (in_array($severity, ['error', 'warn', 'off'], true)) {
+            $card_classes[] = 'lix-settings__card--' . $severity;
+        }
+
+        $body_id = 'lix_card_body_' . sanitize_key((string) ($field['id'] ?? $title));
+        $switch_id = $toggle_id !== '' ? 'lix_switch_' . sanitize_key($toggle_id) : '';
+        ?>
+        <section
+            class="<?php echo esc_attr(implode(' ', $card_classes)); ?>"
+            data-lix-card="<?php echo esc_attr((string) ($field['id'] ?? '')); ?>"
+            <?php echo $toggle_id !== '' ? 'data-lix-toggle-target="' . esc_attr($toggle_id) . '"' : ''; ?>
+        >
+            <div class="lix-settings__card-head">
+                <div class="lix-settings__card-meta">
+                    <div class="lix-settings__card-title-row">
+                        <h3 class="lix-settings__card-title"><?php echo esc_html($title); ?></h3>
+                        <?php if ($status_label !== '' && $severity !== '') : ?>
+                            <span class="lix-settings__status lix-settings__status--<?php echo esc_attr($severity); ?>">
+                                <?php echo esc_html($status_label); ?>
+                            </span>
+                        <?php endif; ?>
+                    </div>
+                    <?php if ($status_line !== '') : ?>
+                        <p class="lix-settings__card-status-line<?php echo $severity === 'error' ? ' lix-settings__card-status-line--error' : ''; ?>">
+                            <?php echo esc_html($status_line); ?>
+                        </p>
+                    <?php endif; ?>
+                </div>
+                <?php if ($toggle_id !== '') : ?>
+                    <label class="lix-settings__switch" for="<?php echo esc_attr($switch_id); ?>">
+                        <span
+                            class="lix-settings__switch-label"
+                            data-lix-switch-label="1"
+                            data-on-label="<?php esc_attr_e('Đang bật', 'laca'); ?>"
+                            data-off-label="<?php esc_attr_e('Tắt', 'laca'); ?>"
+                        >
+                            <?php echo esc_html($enabled ? __('Đang bật', 'laca') : __('Tắt', 'laca')); ?>
+                        </span>
+                        <span class="lix-settings__switch-control">
+                            <input
+                                class="lix-settings__switch-input screen-reader-text"
+                                id="<?php echo esc_attr($switch_id); ?>"
+                                type="checkbox"
+                                role="switch"
+                                aria-controls="<?php echo esc_attr($body_id); ?>"
+                                aria-expanded="<?php echo $enabled ? 'true' : 'false'; ?>"
+                                data-lix-switch="1"
+                                <?php checked($enabled); ?>
+                            >
+                            <span class="lix-settings__switch-track" aria-hidden="true">
+                                <span class="lix-settings__switch-thumb"></span>
+                            </span>
+                        </span>
+                    </label>
+                <?php endif; ?>
+            </div>
+            <div class="lix-settings__card-body" id="<?php echo esc_attr($body_id); ?>">
+                <?php if ($webhook_html !== '') : ?>
+                    <p class="lix-settings__webhook"><?php echo wp_kses_post($webhook_html); ?></p>
+                <?php endif; ?>
+                <table class="form-table">
+        <?php
+    }
+
+    /**
+     * Render phần đóng thẻ (`type => lix_card_end`).
+     *
+     * @param array<string, mixed> $field
+     */
+    public function renderCardEnd(array $field): void
+    {
+        unset($field);
+        ?>
+                </table>
+            </div>
+        </section>
+        <?php
+    }
+
+    /**
+     * Render khung ghi chú thông tin (`type => lix_note`, vd VNPost nhập tay).
+     *
+     * @param array<string, mixed> $field
+     */
+    public function renderNoteField(array $field): void
+    {
+        $title = (string) ($field['title'] ?? '');
+        $desc = (string) ($field['desc'] ?? '');
+        ?>
+        <div class="lix-settings__note">
+            <svg class="lix-settings__note-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"></circle>
+                <path d="M12 16v-4"></path>
+                <path d="M12 8h.01"></path>
+            </svg>
+            <p class="lix-settings__note-text">
+                <?php if ($title !== '') : ?>
+                    <strong><?php echo esc_html($title); ?>:</strong>
+                <?php endif; ?>
+                <?php echo esc_html($desc); ?>
+            </p>
+        </div>
+        <?php
     }
 
     /**
@@ -1036,7 +1549,7 @@ class LixShopSettings
     }
 
     /**
-     * Khai báo các trường cài đặt Phase 1.
+     * Khai báo các trường cài đặt theo tab `lix_tab` hiện tại (dùng cho cả render lẫn save).
      *
      * @param array<int, array<string, mixed>> $settings
      * @param string                           $current_section
@@ -1048,12 +1561,71 @@ class LixShopSettings
             return $settings;
         }
 
+        return $this->fieldsForTab(self::currentTab());
+    }
+
+    /**
+     * Trả mảng field WooCommerce cho một tab cụ thể (đã chuẩn hoá theo whitelist).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function fieldsForTab(string $tab): array
+    {
+        switch (self::normalizeTab($tab)) {
+            case 'bank':
+                return $this->bankTabSettings();
+            case 'orders':
+                return $this->ordersTabSettings();
+            case 'warehouse':
+                return $this->warehouseTabSettings();
+            case 'domestic':
+                return $this->domesticTabSettings();
+            case 'intl':
+                return $this->intlTabSettings();
+            case 'payment':
+            default:
+                return $this->paymentTabSettings();
+        }
+    }
+
+    /**
+     * Trả danh sách toàn bộ ID field dữ liệu (không tính thẻ cấu trúc) của tất cả 6 tab.
+     *
+     * @return string[]
+     */
+    public function allDataFieldIds(): array
+    {
+        $structural = ['title', 'sectionend', 'lix_card_start', 'lix_card_end', 'lix_note'];
+        $ids = [];
+        foreach (self::TABS as $tab) {
+            foreach ($this->fieldsForTab($tab) as $field) {
+                $type = (string) ($field['type'] ?? '');
+                $id = (string) ($field['id'] ?? '');
+                if ($id === '' || in_array($type, $structural, true) || (($field['is_option'] ?? true) === false)) {
+                    continue;
+                }
+                $ids[] = $id;
+            }
+        }
+
+        return $ids;
+    }
+
+    /**
+     * Tab 1 — Thanh toán (PayPal & tỷ giá VND/USD).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function paymentTabSettings(): array
+    {
         return [
             [
-                'title' => __('Lix – Tự động hoá đơn hàng', 'laca'),
-                'type'  => 'title',
-                'desc'  => __('Cấu hình phí PayPal, mã chuyển khoản VietQR và thời hạn tự huỷ đơn chuyển khoản chưa thanh toán.', 'laca'),
-                'id'    => 'lix_shop_section_title',
+                'type'      => 'lix_card_start',
+                'is_option' => false,
+                'id'        => 'lix_payment_card',
+                'title'     => __('PayPal & quy đổi tỷ giá', 'laca'),
+                'desc'      => __('Cấu hình phụ phí PayPal và tỷ giá quy đổi VND/USD dùng chung cho PayPal và báo giá vận chuyển quốc tế.', 'laca'),
+                'health_id' => 'payment_paypal_usd',
             ],
             [
                 'title'             => __('Phí giao dịch PayPal (%)', 'laca'),
@@ -1061,7 +1633,6 @@ class LixShopSettings
                 'id'                => 'lix_shop_paypal_fee_percent',
                 'type'              => 'number',
                 'default'           => '5',
-                'css'               => 'width: 100px;',
                 'custom_attributes' => [
                     'min'  => '0',
                     'max'  => '100',
@@ -1069,51 +1640,62 @@ class LixShopSettings
                 ],
             ],
             [
-                'title'   => __('Danh sách ID cổng PayPal', 'laca'),
-                'desc'    => __('Các payment gateway ID chịu phí PayPal, phân tách bằng dấu phẩy.', 'laca'),
-                'id'      => 'lix_shop_paypal_gateway_ids',
-                'type'    => 'text',
-                'default' => self::DEFAULT_PAYPAL_GATEWAY_IDS,
-                'css'     => 'min-width: 420px;',
-            ],
-            [
-                'title'   => __('Thu PayPal bằng USD', 'laca'),
-                'desc'    => __('Quy đổi tổng đơn VND sang USD khi khách thanh toán qua PayPal (PayPal không nhận VND). Chỉ bật sau khi đã thử trên PayPal Sandbox. Hoàn tiền PayPal phải làm tay.', 'laca'),
-                'id'      => 'lix_shop_paypal_usd_enabled',
-                'type'    => 'checkbox',
-                'default' => 'no',
-            ],
-            [
                 'title'             => __('Tỷ giá VND/USD', 'laca'),
                 'desc'              => __('Số VND cho 1 USD dùng để quy đổi khi thu PayPal (nên cộng thêm biên an toàn so với tỷ giá ngân hàng).', 'laca'),
                 'id'                => 'lix_shop_usd_vnd_rate',
                 'type'              => 'number',
                 'default'           => '',
-                'css'               => 'width: 140px;',
                 'custom_attributes' => [
                     'min'  => '1',
                     'step' => '1',
                 ],
             ],
             [
-                'title'             => __('Thời hạn tự huỷ đơn chuyển khoản (giờ)', 'laca'),
-                'desc'              => __('Tự huỷ đơn chuyển khoản ngân hàng ở trạng thái Tạm giữ sau số giờ này (nhập 0 để tắt). Hệ thống gửi 1 email nhắc ở mốc nửa thời hạn.', 'laca'),
-                'id'                => 'lix_shop_unpaid_timeout_hours',
-                'type'              => 'number',
-                'default'           => '48',
-                'css'               => 'width: 100px;',
-                'custom_attributes' => [
-                    'min'  => '0',
-                    'step' => '1',
-                ],
+                'title'     => __('Danh sách ID cổng PayPal', 'laca'),
+                'desc'      => __('Các payment gateway ID chịu phí PayPal, phân tách bằng dấu phẩy.', 'laca'),
+                'id'        => 'lix_shop_paypal_gateway_ids',
+                'type'      => 'text',
+                'default'   => self::DEFAULT_PAYPAL_GATEWAY_IDS,
+                'row_class' => 'lix-full',
             ],
             [
-                'title'   => __('Tiền tố mã nội dung chuyển khoản', 'laca'),
-                'desc'    => __('Chỉ dùng chữ in hoa và số (A–Z, 0–9), không dấu. Ví dụ: LIX → LIX10235.', 'laca'),
-                'id'      => 'lix_shop_order_code_prefix',
-                'type'    => 'text',
-                'default' => 'LIX',
-                'css'     => 'width: 120px;',
+                'title'     => __('Thu PayPal bằng USD', 'laca'),
+                'desc'      => __('Quy đổi tổng đơn VND sang USD khi khách thanh toán qua PayPal (PayPal không nhận VND). Chỉ bật sau khi đã thử trên PayPal Sandbox. Hoàn tiền PayPal phải làm tay.', 'laca'),
+                'id'        => 'lix_shop_paypal_usd_enabled',
+                'type'      => 'checkbox',
+                'default'   => 'no',
+                'row_class' => 'lix-full',
+            ],
+            [
+                'type'      => 'lix_card_end',
+                'is_option' => false,
+                'id'        => 'lix_payment_card_end',
+            ],
+        ];
+    }
+
+    /**
+     * Tab 2 — Chuyển khoản (VietQR + SePay).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function bankTabSettings(): array
+    {
+        $sepay_webhook_url = esc_html(rest_url('lix/v1/webhook/sepay'));
+        $sepay_webhook_html = sprintf(
+            /* translators: %s: URL webhook SePay */
+            __('URL webhook để dán vào SePay: %s — chọn kiểu chứng thực "API Key" và nhập cùng khoá ở bên dưới.', 'laca'),
+            '<code>' . $sepay_webhook_url . '</code>'
+        );
+
+        return [
+            [
+                'type'      => 'lix_card_start',
+                'is_option' => false,
+                'id'        => 'lix_bank_vietqr_card',
+                'title'     => __('Chuyển khoản ngân hàng (VietQR)', 'laca'),
+                'desc'      => __('Thông tin tài khoản nhận chuyển khoản VND và định dạng ảnh mã QR gửi cho khách.', 'laca'),
+                'health_id' => 'payment_bacs',
             ],
             [
                 'title'   => __('Mã BIN ngân hàng (VietQR)', 'laca'),
@@ -1121,7 +1703,6 @@ class LixShopSettings
                 'id'      => 'lix_shop_bank_bin',
                 'type'    => 'text',
                 'default' => '',
-                'css'     => 'width: 180px;',
             ],
             [
                 'title'   => __('Số tài khoản ngân hàng (VietQR)', 'laca'),
@@ -1129,15 +1710,13 @@ class LixShopSettings
                 'id'      => 'lix_shop_bank_account_no',
                 'type'    => 'text',
                 'default' => '',
-                'css'     => 'min-width: 260px;',
             ],
             [
-                'title'   => __('Tên chủ tài khoản (VietQR)', 'laca'),
-                'desc'    => __('Viết IN HOA không dấu, đúng theo tên tài khoản ngân hàng.', 'laca'),
-                'id'      => 'lix_shop_bank_account_name',
+                'title'   => __('Tiền tố mã nội dung chuyển khoản', 'laca'),
+                'desc'    => __('Chỉ dùng chữ in hoa và số (A–Z, 0–9), không dấu. Ví dụ: LIX → LIX10235.', 'laca'),
+                'id'      => 'lix_shop_order_code_prefix',
                 'type'    => 'text',
-                'default' => '',
-                'css'     => 'min-width: 320px;',
+                'default' => 'LIX',
             ],
             [
                 'title'   => __('Mẫu hình ảnh VietQR', 'laca'),
@@ -1153,77 +1732,134 @@ class LixShopSettings
                 ],
             ],
             [
+                'title'     => __('Tên chủ tài khoản (VietQR)', 'laca'),
+                'desc'      => __('Viết IN HOA không dấu, đúng theo tên tài khoản ngân hàng.', 'laca'),
+                'id'        => 'lix_shop_bank_account_name',
+                'type'      => 'text',
+                'default'   => '',
+                'row_class' => 'lix-full',
+            ],
+            [
+                'type'      => 'lix_card_end',
+                'is_option' => false,
+                'id'        => 'lix_bank_vietqr_card_end',
+            ],
+            [
+                'type'         => 'lix_card_start',
+                'is_option'    => false,
+                'id'           => 'lix_sepay_card',
+                'title'        => __('SePay – Tự xác nhận chuyển khoản', 'laca'),
+                'desc'         => __('Bật nhận webhook từ SePay để tự động chuyển đơn chuyển khoản sang Đang xử lý khi nhận đủ tiền.', 'laca'),
+                'toggle_id'    => 'lix_shop_sepay_enabled',
+                'enabled'      => self::isSepayEnabled(),
+                'health_id'    => 'payment_sepay',
+                'webhook_html' => $sepay_webhook_html,
+            ],
+            [
+                'title'     => __('Tự xác nhận chuyển khoản qua SePay', 'laca'),
+                'desc'      => __('Bật nhận webhook từ SePay để tự động chuyển đơn chuyển khoản sang Đang xử lý khi nhận đủ tiền.', 'laca'),
+                'id'        => 'lix_shop_sepay_enabled',
+                'type'      => 'checkbox',
+                'default'   => 'no',
+                'row_class' => 'lix-toggle-row',
+            ],
+            $this->sepayApiKeyField(),
+            [
+                'type'      => 'lix_card_end',
+                'is_option' => false,
+                'id'        => 'lix_sepay_card_end',
+            ],
+        ];
+    }
+
+    /**
+     * Tab 3 — Đơn hàng (tự huỷ, trang tra cứu, tự tạo vận đơn khi đóng gói).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function ordersTabSettings(): array
+    {
+        return [
+            [
+                'type'      => 'lix_card_start',
+                'is_option' => false,
+                'id'        => 'lix_orders_card',
+                'title'     => __('Quy trình xử lý & tra cứu đơn hàng', 'laca'),
+                'desc'      => __('Thời hạn tự huỷ đơn chuyển khoản chưa thanh toán, trang tra cứu cho khách vãng lai và tự động tạo vận đơn.', 'laca'),
+                'health_id' => 'tracking_page',
+            ],
+            [
+                'title'             => __('Thời hạn tự huỷ đơn chuyển khoản (giờ)', 'laca'),
+                'desc'              => __('Tự huỷ đơn chuyển khoản ngân hàng ở trạng thái Tạm giữ sau số giờ này (nhập 0 để tắt). Hệ thống gửi 1 email nhắc ở mốc nửa thời hạn.', 'laca'),
+                'id'                => 'lix_shop_unpaid_timeout_hours',
+                'type'              => 'number',
+                'default'           => '48',
+                'custom_attributes' => [
+                    'min'  => '0',
+                    'step' => '1',
+                ],
+            ],
+            [
                 'title'    => __('Trang tra cứu đơn hàng', 'laca'),
                 'desc'     => __('Trang có shortcode [woocommerce_order_tracking]. Để trống nếu chưa có.', 'laca'),
                 'id'       => 'lix_shop_tracking_page_id',
                 'type'     => 'single_select_page',
                 'default'  => '',
                 'class'    => 'wc-enhanced-select-nostd',
-                'css'      => 'min-width: 300px;',
                 'desc_tip' => false,
             ],
             [
-                'type' => 'sectionend',
-                'id'   => 'lix_shop_section_end',
+                'title'     => __('Tự tạo vận đơn khi chuyển sang Đang đóng gói', 'laca'),
+                'desc'      => __('Chỉ áp dụng cho đơn đã chọn phương thức vận chuyển API hợp lệ; chạy nền qua Action Scheduler.', 'laca'),
+                'id'        => 'lix_ship_auto_create_on_packing',
+                'type'      => 'checkbox',
+                'default'   => 'no',
+                'row_class' => 'lix-full',
             ],
-            $this->sepaySectionTitle(),
             [
-                'title'   => __('Tự xác nhận chuyển khoản qua SePay', 'laca'),
-                'desc'    => __('Bật nhận webhook từ SePay để tự động chuyển đơn chuyển khoản sang Đang xử lý khi nhận đủ tiền.', 'laca'),
-                'id'      => 'lix_shop_sepay_enabled',
-                'type'    => 'checkbox',
-                'default' => 'no',
+                'type'      => 'lix_card_end',
+                'is_option' => false,
+                'id'        => 'lix_orders_card_end',
             ],
-            $this->sepayApiKeyField(),
-            [
-                'type' => 'sectionend',
-                'id'   => 'lix_shop_sepay_section_end',
-            ],
-            ...$this->shippingWarehouseSettings(),
-            ...$this->ghnSettings(),
-            ...$this->vtpSettings(),
-            ...$this->intlShippingSettings(),
-            ...$this->dhlSettings(),
-            ...$this->upsSettings(),
         ];
     }
 
     /**
-     * Nhóm cài đặt "Vận chuyển – kho & gói hàng".
+     * Tab 4 — Kho & gói hàng.
      *
      * @return array<int, array<string, mixed>>
      */
-    private function shippingWarehouseSettings(): array
+    private function warehouseTabSettings(): array
     {
         $is_new_mode = class_exists('LixGhnAddress') && LixGhnAddress::isNewMode();
 
         $fields = [
             [
-                'title' => __('Vận chuyển – kho & gói hàng', 'laca'),
-                'type'  => 'title',
-                'desc'  => __('Thông tin kho gửi hàng (lấy mã địa chỉ từ hệ thống GHN) và quy cách đóng gói mặc định.', 'laca'),
-                'id'    => 'lix_ship_warehouse_section_title',
+                'type'      => 'lix_card_start',
+                'is_option' => false,
+                'id'        => 'lix_warehouse_sender_card',
+                'title'     => __('Thông tin kho gửi hàng (Việt Nam)', 'laca'),
+                'desc'      => __('Người gửi và mã địa chỉ kho lấy từ hệ thống GHN dùng để báo giá và lấy hàng nội địa.', 'laca'),
+                'health_id' => 'warehouse_sender',
             ],
             [
                 'title'   => __('Tên người gửi / kho', 'laca'),
                 'id'      => 'lix_ship_sender_name',
                 'type'    => 'text',
                 'default' => '',
-                'css'     => 'min-width: 280px;',
             ],
             [
                 'title'   => __('Số điện thoại kho gửi', 'laca'),
                 'id'      => 'lix_ship_sender_phone',
                 'type'    => 'text',
                 'default' => '',
-                'css'     => 'width: 200px;',
             ],
             [
-                'title'   => __('Địa chỉ kho gửi', 'laca'),
-                'id'      => 'lix_ship_sender_address',
-                'type'    => 'text',
-                'default' => '',
-                'css'     => 'min-width: 380px;',
+                'title'     => __('Địa chỉ kho gửi', 'laca'),
+                'id'        => 'lix_ship_sender_address',
+                'type'      => 'text',
+                'default'   => '',
+                'row_class' => 'lix-full',
             ],
             [
                 'title'   => __('Mã Tỉnh/Thành kho gửi (GHN)', 'laca'),
@@ -1231,7 +1867,6 @@ class LixShopSettings
                 'id'      => 'lix_ship_sender_province_id',
                 'type'    => 'text',
                 'default' => '',
-                'css'     => 'width: 140px;',
             ],
         ];
 
@@ -1242,7 +1877,6 @@ class LixShopSettings
                 'id'      => 'lix_ship_sender_district_id',
                 'type'    => 'text',
                 'default' => '',
-                'css'     => 'width: 140px;',
             ];
         }
 
@@ -1253,7 +1887,19 @@ class LixShopSettings
                 'id'      => 'lix_ship_sender_ward_code',
                 'type'    => 'text',
                 'default' => '',
-                'css'     => 'width: 160px;',
+            ],
+            [
+                'type'      => 'lix_card_end',
+                'is_option' => false,
+                'id'        => 'lix_warehouse_sender_card_end',
+            ],
+            [
+                'type'      => 'lix_card_start',
+                'is_option' => false,
+                'id'        => 'lix_warehouse_pack_card',
+                'title'     => __('Quy cách đóng gói, bảo hiểm & lưu ý giao hàng', 'laca'),
+                'desc'      => __('Khối lượng bao bì, kích thước hộp mặc định và tuỳ chọn khai giá bảo hiểm.', 'laca'),
+                'health_id' => 'warehouse_dimensions',
             ],
             [
                 'title'             => __('Khối lượng bao bì (gram)', 'laca'),
@@ -1261,7 +1907,6 @@ class LixShopSettings
                 'id'                => 'lix_ship_packaging_weight_g',
                 'type'              => 'number',
                 'default'           => '100',
-                'css'               => 'width: 120px;',
                 'custom_attributes' => [
                     'min'  => '0',
                     'step' => '1',
@@ -1273,7 +1918,6 @@ class LixShopSettings
                 'id'                => 'lix_ship_default_item_weight_g',
                 'type'              => 'number',
                 'default'           => '250',
-                'css'               => 'width: 120px;',
                 'custom_attributes' => [
                     'min'  => '1',
                     'step' => '1',
@@ -1284,7 +1928,6 @@ class LixShopSettings
                 'id'                => 'lix_ship_box_length_cm',
                 'type'              => 'number',
                 'default'           => '20',
-                'css'               => 'width: 100px;',
                 'custom_attributes' => [
                     'min'  => '1',
                     'step' => '1',
@@ -1295,7 +1938,6 @@ class LixShopSettings
                 'id'                => 'lix_ship_box_width_cm',
                 'type'              => 'number',
                 'default'           => '15',
-                'css'               => 'width: 100px;',
                 'custom_attributes' => [
                     'min'  => '1',
                     'step' => '1',
@@ -1306,18 +1948,10 @@ class LixShopSettings
                 'id'                => 'lix_ship_box_height_cm',
                 'type'              => 'number',
                 'default'           => '10',
-                'css'               => 'width: 100px;',
                 'custom_attributes' => [
                     'min'  => '1',
                     'step' => '1',
                 ],
-            ],
-            [
-                'title'   => __('Khai giá bảo hiểm hàng hoá', 'laca'),
-                'desc'    => __('Bật để gửi giá trị khai báo bằng tổng tiền hàng sau giảm giá lên đơn vị vận chuyển.', 'laca'),
-                'id'      => 'lix_ship_insurance',
-                'type'    => 'checkbox',
-                'default' => 'no',
             ],
             [
                 'title'   => __('Lưu ý giao hàng GHN (required_note)', 'laca'),
@@ -1325,23 +1959,61 @@ class LixShopSettings
                 'type'    => 'select',
                 'default' => 'KHONGCHOXEMHANG',
                 'options' => [
-                    'CHOTHUHANG'          => __('Cho thử hàng', 'laca'),
-                    'CHOXEMHANGKHONGTHU'  => __('Cho xem hàng không cho thử', 'laca'),
-                    'KHONGCHOXEMHANG'     => __('Không cho xem hàng', 'laca'),
+                    'CHOTHUHANG'         => __('Cho thử hàng', 'laca'),
+                    'CHOXEMHANGKHONGTHU' => __('Cho xem hàng không cho thử', 'laca'),
+                    'KHONGCHOXEMHANG'    => __('Không cho xem hàng', 'laca'),
                 ],
             ],
             [
-                'title'   => __('Tự tạo vận đơn khi chuyển sang Đang đóng gói', 'laca'),
-                'desc'    => __('Chỉ áp dụng cho đơn đã chọn phương thức vận chuyển API hợp lệ; chạy nền qua Action Scheduler.', 'laca'),
-                'id'      => 'lix_ship_auto_create_on_packing',
-                'type'    => 'checkbox',
-                'default' => 'no',
+                'title'     => __('Khai giá bảo hiểm hàng hoá', 'laca'),
+                'desc'      => __('Bật để gửi giá trị khai báo bằng tổng tiền hàng sau giảm giá lên đơn vị vận chuyển.', 'laca'),
+                'id'        => 'lix_ship_insurance',
+                'type'      => 'checkbox',
+                'default'   => 'no',
+                'row_class' => 'lix-full',
             ],
             [
-                'type' => 'sectionend',
-                'id'   => 'lix_ship_warehouse_section_end',
+                'type'      => 'lix_card_end',
+                'is_option' => false,
+                'id'        => 'lix_warehouse_pack_card_end',
             ],
         ]);
+    }
+
+    /**
+     * Tab 5 — Vận chuyển nội địa (GHN, Viettel Post, ghi chú VNPost).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function domesticTabSettings(): array
+    {
+        return array_merge(
+            $this->ghnSettings(),
+            $this->vtpSettings(),
+            [
+                [
+                    'type'      => 'lix_note',
+                    'is_option' => false,
+                    'id'        => 'lix_vnpost_manual_note',
+                    'title'     => __('VNPost (nhập tay)', 'laca'),
+                    'desc'      => __('Không cần cấu hình API. Chọn hãng VNPost và nhập mã vận đơn thủ công ngay trong trang chi tiết đơn hàng.', 'laca'),
+                ],
+            ]
+        );
+    }
+
+    /**
+     * Tab 6 — Vận chuyển quốc tế (người gửi & hải quan, DHL Express, UPS).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function intlTabSettings(): array
+    {
+        return array_merge(
+            $this->intlShippingSettings(),
+            $this->dhlSettings(),
+            $this->upsSettings()
+        );
     }
 
     /**
@@ -1353,46 +2025,54 @@ class LixShopSettings
     {
         $secret = self::ghnWebhookSecret();
         $webhook_url = esc_html(add_query_arg('token', $secret, rest_url('lix/v1/webhook/ghn')));
-        $ghn_desc = sprintf(
+        $ghn_webhook_html = sprintf(
             /* translators: %s: URL webhook GHN đầy đủ có kèm token */
-            __('Kết nối API Giao Hàng Nhanh (GHN). URL webhook để dán vào GHN: %s', 'laca'),
+            __('URL webhook để dán vào GHN: %s', 'laca'),
             '<code>' . $webhook_url . '</code>'
         );
 
         return [
             [
-                'title' => __('GHN (Giao Hàng Nhanh)', 'laca'),
-                'type'  => 'title',
-                'desc'  => $ghn_desc,
-                'id'    => 'lix_ghn_section_title',
+                'type'         => 'lix_card_start',
+                'is_option'    => false,
+                'id'           => 'lix_ghn_card',
+                'title'        => __('GHN (Giao Hàng Nhanh)', 'laca'),
+                'desc'         => __('Kết nối API Giao Hàng Nhanh để báo giá, chọn địa chỉ hành chính VN và tạo vận đơn.', 'laca'),
+                'toggle_id'    => 'lix_ghn_enabled',
+                'enabled'      => self::isGhnEnabled(),
+                'health_id'    => 'carrier_ghn',
+                'webhook_html' => $ghn_webhook_html,
             ],
             [
-                'title'   => __('Bật tích hợp GHN', 'laca'),
-                'desc'    => __('Kích hoạt báo giá GHN, chọn địa chỉ hành chính VN ở checkout và tạo vận đơn GHN.', 'laca'),
-                'id'      => 'lix_ghn_enabled',
-                'type'    => 'checkbox',
-                'default' => 'no',
-            ],
-            [
-                'title'   => __('Chế độ Sandbox (thử nghiệm)', 'laca'),
-                'desc'    => __('Gọi môi trường thử nghiệm dev-online-gateway.ghn.vn thay vì môi trường thật.', 'laca'),
-                'id'      => 'lix_ghn_sandbox',
-                'type'    => 'checkbox',
-                'default' => 'yes',
+                'title'     => __('Bật tích hợp GHN', 'laca'),
+                'desc'      => __('Kích hoạt báo giá GHN, chọn địa chỉ hành chính VN ở checkout và tạo vận đơn GHN.', 'laca'),
+                'id'        => 'lix_ghn_enabled',
+                'type'      => 'checkbox',
+                'default'   => 'no',
+                'row_class' => 'lix-toggle-row',
             ],
             $this->ghnTokenField(),
             $this->ghnShopIdField(),
             [
-                'title'   => __('Khoá bí mật webhook GHN', 'laca'),
-                'desc'    => __('Tự sinh lần đầu; dùng làm tham số ?token= khi cấu hình webhook trên cổng GHN.', 'laca'),
-                'id'      => 'lix_ghn_webhook_secret',
-                'type'    => 'text',
-                'default' => $secret,
-                'css'     => 'min-width: 320px;',
+                'title'     => __('Chế độ Sandbox (thử nghiệm)', 'laca'),
+                'desc'      => __('Gọi môi trường thử nghiệm dev-online-gateway.ghn.vn thay vì môi trường thật.', 'laca'),
+                'id'        => 'lix_ghn_sandbox',
+                'type'      => 'checkbox',
+                'default'   => 'yes',
+                'row_class' => 'lix-full',
             ],
             [
-                'type' => 'sectionend',
-                'id'   => 'lix_ghn_section_end',
+                'title'     => __('Khoá bí mật webhook GHN', 'laca'),
+                'desc'      => __('Tự sinh lần đầu; dùng làm tham số ?token= khi cấu hình webhook trên cổng GHN.', 'laca'),
+                'id'        => 'lix_ghn_webhook_secret',
+                'type'      => 'text',
+                'default'   => $secret,
+                'row_class' => 'lix-full',
+            ],
+            [
+                'type'      => 'lix_card_end',
+                'is_option' => false,
+                'id'        => 'lix_ghn_card_end',
             ],
         ];
     }
@@ -1406,32 +2086,39 @@ class LixShopSettings
     {
         $secret = self::vtpWebhookSecret();
         $webhook_url = esc_html(rest_url('lix/v1/webhook/viettelpost'));
-        $vtp_desc = sprintf(
+        $vtp_webhook_html = sprintf(
             /* translators: %s: URL webhook Viettel Post */
-            __('Kết nối API Viettel Post. Cần nhập token + ShopID GHN để có danh sách Tỉnh/Quận/Phường (dù không bật giao GHN). URL webhook: %s — Khai báo URL này ở trang đối tác Viettel Post và nhập chuỗi bí mật bên dưới vào ô Token webhook.', 'laca'),
+            __('Cần nhập token + ShopID GHN để có danh sách Tỉnh/Quận/Phường (dù không bật giao GHN). URL webhook: %s — nhập chuỗi bí mật bên dưới vào ô Token webhook.', 'laca'),
             '<code>' . $webhook_url . '</code>'
         );
 
         return [
             [
-                'title' => __('Viettel Post', 'laca'),
-                'type'  => 'title',
-                'desc'  => $vtp_desc,
-                'id'    => 'lix_vtp_section_title',
+                'type'         => 'lix_card_start',
+                'is_option'    => false,
+                'id'           => 'lix_vtp_card',
+                'title'        => __('Viettel Post', 'laca'),
+                'desc'         => __('Bật công tắc để mở biểu mẫu cấu hình tài khoản, kho gửi và mã dịch vụ Viettel Post.', 'laca'),
+                'toggle_id'    => 'lix_vtp_enabled',
+                'enabled'      => self::isVtpEnabled(),
+                'health_id'    => 'carrier_viettelpost',
+                'webhook_html' => $vtp_webhook_html,
             ],
             [
-                'title'   => __('Bật tích hợp Viettel Post', 'laca'),
-                'desc'    => __('Kích hoạt báo giá Viettel Post ở checkout và tạo vận đơn Viettel Post.', 'laca'),
-                'id'      => 'lix_vtp_enabled',
-                'type'    => 'checkbox',
-                'default' => 'no',
+                'title'     => __('Bật tích hợp Viettel Post', 'laca'),
+                'desc'      => __('Kích hoạt báo giá Viettel Post ở checkout và tạo vận đơn Viettel Post.', 'laca'),
+                'id'        => 'lix_vtp_enabled',
+                'type'      => 'checkbox',
+                'default'   => 'no',
+                'row_class' => 'lix-toggle-row',
             ],
             [
-                'title'   => __('Chế độ Sandbox (thử nghiệm)', 'laca'),
-                'desc'    => __('Gọi môi trường thử nghiệm partnerdev.viettelpost.vn thay vì partner.viettelpost.vn.', 'laca'),
-                'id'      => 'lix_vtp_sandbox',
-                'type'    => 'checkbox',
-                'default' => 'yes',
+                'title'     => __('Chế độ Sandbox (thử nghiệm)', 'laca'),
+                'desc'      => __('Gọi môi trường thử nghiệm partnerdev.viettelpost.vn thay vì partner.viettelpost.vn.', 'laca'),
+                'id'        => 'lix_vtp_sandbox',
+                'type'      => 'checkbox',
+                'default'   => 'yes',
+                'row_class' => 'lix-full',
             ],
             $this->vtpTokenField(),
             $this->vtpUsernameField(),
@@ -1444,7 +2131,6 @@ class LixShopSettings
                 'type'        => 'text',
                 'default'     => '',
                 'placeholder' => 'VCN,VTK',
-                'css'         => 'min-width: 240px;',
             ],
             [
                 'title'   => __('Ghi chú giao hàng Viettel Post', 'laca'),
@@ -1452,7 +2138,6 @@ class LixShopSettings
                 'id'      => 'lix_vtp_order_note',
                 'type'    => 'text',
                 'default' => '',
-                'css'     => 'min-width: 320px;',
             ],
             [
                 'title'             => __('Khoá bí mật webhook Viettel Post', 'laca'),
@@ -1461,14 +2146,14 @@ class LixShopSettings
                 'type'              => 'text',
                 'value'             => $secret,
                 'default'           => $secret,
-                'css'               => 'min-width: 320px;',
                 'custom_attributes' => [
                     'readonly' => 'readonly',
                 ],
             ],
             [
-                'type' => 'sectionend',
-                'id'   => 'lix_vtp_section_end',
+                'type'      => 'lix_card_end',
+                'is_option' => false,
+                'id'        => 'lix_vtp_card_end',
             ],
         ];
     }
@@ -1482,10 +2167,12 @@ class LixShopSettings
     {
         return [
             [
-                'title' => __('Vận chuyển quốc tế – người gửi & hải quan', 'laca'),
-                'type'  => 'title',
-                'desc'  => __('Nhập thông tin người gửi bằng tiếng Anh không dấu để in lên nhãn và hoá đơn thương mại (quốc gia xuất khẩu cố định là VN). Tỷ giá quy đổi dùng chung ô "Tỷ giá VND/USD" ở nhóm trên — nếu để trống tỷ giá sẽ không thể báo giá quốc tế.', 'laca'),
-                'id'    => 'lix_ship_intl_section_title',
+                'type'      => 'lix_card_start',
+                'is_option' => false,
+                'id'        => 'lix_intl_shipper_card',
+                'title'     => __('Người gửi quốc tế & hải quan', 'laca'),
+                'desc'      => __('Nhập thông tin người gửi bằng tiếng Anh không dấu để in lên nhãn và hoá đơn thương mại (quốc gia xuất khẩu cố định là VN). Tỷ giá quy đổi dùng chung ô "Tỷ giá VND/USD" ở tab Thanh toán.', 'laca'),
+                'health_id' => 'intl_hs_code',
             ],
             [
                 'title'       => __('Tên công ty gửi hàng (EN)', 'laca'),
@@ -1493,7 +2180,6 @@ class LixShopSettings
                 'type'        => 'text',
                 'default'     => '',
                 'placeholder' => 'Lix Coffee Roastery',
-                'css'         => 'min-width: 300px;',
             ],
             [
                 'title'       => __('Người liên hệ (EN)', 'laca'),
@@ -1501,7 +2187,6 @@ class LixShopSettings
                 'type'        => 'text',
                 'default'     => '',
                 'placeholder' => 'Nguyen Van A',
-                'css'         => 'min-width: 260px;',
             ],
             [
                 'title'       => __('Số điện thoại quốc tế', 'laca'),
@@ -1510,14 +2195,12 @@ class LixShopSettings
                 'type'        => 'text',
                 'default'     => '',
                 'placeholder' => '+84901234567',
-                'css'         => 'width: 220px;',
             ],
             [
                 'title'   => __('Email người gửi', 'laca'),
                 'id'      => 'lix_ship_intl_email',
                 'type'    => 'email',
                 'default' => '',
-                'css'     => 'min-width: 280px;',
             ],
             [
                 'title'       => __('Địa chỉ dòng 1 (EN)', 'laca'),
@@ -1525,14 +2208,14 @@ class LixShopSettings
                 'type'        => 'text',
                 'default'     => '',
                 'placeholder' => '123 Le Loi Street, District 1',
-                'css'         => 'min-width: 380px;',
+                'row_class'   => 'lix-full',
             ],
             [
-                'title'   => __('Địa chỉ dòng 2 (EN, tuỳ chọn)', 'laca'),
-                'id'      => 'lix_ship_intl_address_2',
-                'type'    => 'text',
-                'default' => '',
-                'css'     => 'min-width: 380px;',
+                'title'     => __('Địa chỉ dòng 2 (EN, tuỳ chọn)', 'laca'),
+                'id'        => 'lix_ship_intl_address_2',
+                'type'      => 'text',
+                'default'   => '',
+                'row_class' => 'lix-full',
             ],
             [
                 'title'       => __('Thành phố (EN)', 'laca'),
@@ -1540,7 +2223,6 @@ class LixShopSettings
                 'type'        => 'text',
                 'default'     => '',
                 'placeholder' => 'Ho Chi Minh City',
-                'css'         => 'width: 240px;',
             ],
             [
                 'title'       => __('Mã bưu chính (Postcode)', 'laca'),
@@ -1548,7 +2230,6 @@ class LixShopSettings
                 'type'        => 'text',
                 'default'     => '',
                 'placeholder' => '700000',
-                'css'         => 'width: 140px;',
             ],
             [
                 'title'   => __('Tỉnh/Bang (EN, tuỳ chọn)', 'laca'),
@@ -1556,7 +2237,6 @@ class LixShopSettings
                 'id'      => 'lix_ship_intl_state',
                 'type'    => 'text',
                 'default' => '',
-                'css'     => 'width: 200px;',
             ],
             [
                 'title'   => __('Mã số thuế người xuất khẩu (Tax ID / VAT)', 'laca'),
@@ -1564,7 +2244,6 @@ class LixShopSettings
                 'id'      => 'lix_ship_intl_tax_id',
                 'type'    => 'text',
                 'default' => '',
-                'css'     => 'width: 220px;',
             ],
             [
                 'title'   => __('Điều kiện giao hàng (Incoterm)', 'laca'),
@@ -1583,7 +2262,6 @@ class LixShopSettings
                 'id'                => 'lix_ship_intl_surcharge_pct',
                 'type'              => 'number',
                 'default'           => '10',
-                'css'               => 'width: 100px;',
                 'custom_attributes' => [
                     'min'  => '0',
                     'max'  => '100',
@@ -1591,15 +2269,17 @@ class LixShopSettings
                 ],
             ],
             [
-                'title'   => __('Quốc gia chặn giao hàng quốc tế', 'laca'),
-                'desc'    => __('Không hiển thị phương thức vận chuyển quốc tế cho các quốc gia được chọn.', 'laca'),
-                'id'      => 'lix_ship_intl_blocked_countries',
-                'type'    => 'multi_select_countries',
-                'default' => [],
+                'title'     => __('Quốc gia chặn giao hàng quốc tế', 'laca'),
+                'desc'      => __('Không hiển thị phương thức vận chuyển quốc tế cho các quốc gia được chọn.', 'laca'),
+                'id'        => 'lix_ship_intl_blocked_countries',
+                'type'      => 'multi_select_countries',
+                'default'   => [],
+                'row_class' => 'lix-full',
             ],
             [
-                'type' => 'sectionend',
-                'id'   => 'lix_ship_intl_section_end',
+                'type'      => 'lix_card_end',
+                'is_option' => false,
+                'id'        => 'lix_intl_shipper_card_end',
             ],
         ];
     }
@@ -1613,24 +2293,30 @@ class LixShopSettings
     {
         return [
             [
-                'title' => __('DHL Express (MyDHL API)', 'laca'),
-                'type'  => 'title',
-                'desc'  => __('Kết nối MyDHL API để báo giá quốc tế, tạo vận đơn kèm nhãn PDF / hoá đơn thương mại và tự động theo dõi hành trình định kỳ mỗi 6 giờ (MyDHL không có webhook đẩy).', 'laca'),
-                'id'    => 'lix_dhl_section_title',
+                'type'      => 'lix_card_start',
+                'is_option' => false,
+                'id'        => 'lix_dhl_card',
+                'title'     => __('DHL Express (MyDHL API)', 'laca'),
+                'desc'      => __('Kết nối MyDHL API để báo giá quốc tế, tạo vận đơn kèm nhãn PDF / hoá đơn thương mại và cập nhật hành trình định kỳ mỗi 6 giờ.', 'laca'),
+                'toggle_id' => 'lix_dhl_enabled',
+                'enabled'   => self::isDhlEnabled(),
+                'health_id' => 'carrier_dhl',
             ],
             [
-                'title'   => __('Bật tích hợp DHL Express', 'laca'),
-                'desc'    => __('Kích hoạt báo giá DHL Express ở checkout quốc tế và tạo vận đơn DHL trong quản trị đơn hàng.', 'laca'),
-                'id'      => 'lix_dhl_enabled',
-                'type'    => 'checkbox',
-                'default' => 'no',
+                'title'     => __('Bật tích hợp DHL Express', 'laca'),
+                'desc'      => __('Kích hoạt báo giá DHL Express ở checkout quốc tế và tạo vận đơn DHL trong quản trị đơn hàng.', 'laca'),
+                'id'        => 'lix_dhl_enabled',
+                'type'      => 'checkbox',
+                'default'   => 'no',
+                'row_class' => 'lix-toggle-row',
             ],
             [
-                'title'   => __('Chế độ Sandbox (thử nghiệm)', 'laca'),
-                'desc'    => __('Gọi môi trường thử nghiệm express.api.dhl.com/mydhlapi/test thay vì môi trường thật.', 'laca'),
-                'id'      => 'lix_dhl_sandbox',
-                'type'    => 'checkbox',
-                'default' => 'yes',
+                'title'     => __('Chế độ Sandbox (thử nghiệm)', 'laca'),
+                'desc'      => __('Gọi môi trường thử nghiệm express.api.dhl.com/mydhlapi/test thay vì môi trường thật.', 'laca'),
+                'id'        => 'lix_dhl_sandbox',
+                'type'      => 'checkbox',
+                'default'   => 'yes',
+                'row_class' => 'lix-full',
             ],
             $this->dhlApiKeyField(),
             $this->dhlApiSecretField(),
@@ -1641,7 +2327,6 @@ class LixShopSettings
                 'type'        => 'text',
                 'default'     => '',
                 'placeholder' => '123456789',
-                'css'         => 'width: 180px;',
             ],
             [
                 'title'       => __('Mã sản phẩm DHL cho phép', 'laca'),
@@ -1650,18 +2335,19 @@ class LixShopSettings
                 'type'        => 'text',
                 'default'     => '',
                 'placeholder' => 'P',
-                'css'         => 'min-width: 240px;',
             ],
             [
-                'title'   => __('Sinh hoá đơn thương mại (Commercial Invoice)', 'laca'),
-                'desc'    => __('Yêu cầu DHL Express tự tạo file PDF hoá đơn thương mại kèm theo nhãn vận đơn.', 'laca'),
-                'id'      => 'lix_dhl_invoice',
-                'type'    => 'checkbox',
-                'default' => 'yes',
+                'title'     => __('Sinh hoá đơn thương mại (Commercial Invoice)', 'laca'),
+                'desc'      => __('Yêu cầu DHL Express tự tạo file PDF hoá đơn thương mại kèm theo nhãn vận đơn.', 'laca'),
+                'id'        => 'lix_dhl_invoice',
+                'type'      => 'checkbox',
+                'default'   => 'yes',
+                'row_class' => 'lix-full',
             ],
             [
-                'type' => 'sectionend',
-                'id'   => 'lix_dhl_section_end',
+                'type'      => 'lix_card_end',
+                'is_option' => false,
+                'id'        => 'lix_dhl_card_end',
             ],
         ];
     }
@@ -1675,35 +2361,40 @@ class LixShopSettings
     {
         return [
             [
-                'title' => __('UPS (OAuth2 REST API)', 'laca'),
-                'type'  => 'title',
-                'desc'  => __('Kết nối UPS REST API (OAuth2 Client Credentials) để báo giá quốc tế, tạo vận đơn kèm nhãn GIF 4×6 / hoá đơn thương mại PDF, huỷ vận đơn trước khi quét và tự động cập nhật hành trình định kỳ mỗi 6 giờ. Tạo ứng dụng lấy Client ID và Client Secret tại developer.ups.com › Apps.', 'laca'),
-                'id'    => 'lix_ups_section_title',
+                'type'      => 'lix_card_start',
+                'is_option' => false,
+                'id'        => 'lix_ups_card',
+                'title'     => __('UPS (OAuth2 REST API)', 'laca'),
+                'desc'      => __('Kết nối UPS REST API (OAuth2 Client Credentials) để báo giá quốc tế, tạo vận đơn, huỷ trước khi quét và cập nhật hành trình mỗi 6 giờ.', 'laca'),
+                'toggle_id' => 'lix_ups_enabled',
+                'enabled'   => self::isUpsEnabled(),
+                'health_id' => 'carrier_ups',
             ],
             [
-                'title'   => __('Bật tích hợp UPS', 'laca'),
-                'desc'    => __('Kích hoạt báo giá UPS ở checkout quốc tế và tạo vận đơn UPS trong quản trị đơn hàng.', 'laca'),
-                'id'      => 'lix_ups_enabled',
-                'type'    => 'checkbox',
-                'default' => 'no',
+                'title'     => __('Bật tích hợp UPS', 'laca'),
+                'desc'      => __('Kích hoạt báo giá UPS ở checkout quốc tế và tạo vận đơn UPS trong quản trị đơn hàng.', 'laca'),
+                'id'        => 'lix_ups_enabled',
+                'type'      => 'checkbox',
+                'default'   => 'no',
+                'row_class' => 'lix-toggle-row',
             ],
             [
-                'title'   => __('Chế độ Sandbox (CIE)', 'laca'),
-                'desc'    => __('Gọi môi trường thử nghiệm wwwcie.ups.com thay vì onlinetools.ups.com.', 'laca'),
-                'id'      => 'lix_ups_sandbox',
-                'type'    => 'checkbox',
-                'default' => 'yes',
+                'title'     => __('Chế độ Sandbox (CIE)', 'laca'),
+                'desc'      => __('Gọi môi trường thử nghiệm wwwcie.ups.com thay vì onlinetools.ups.com.', 'laca'),
+                'id'        => 'lix_ups_sandbox',
+                'type'      => 'checkbox',
+                'default'   => 'yes',
+                'row_class' => 'lix-full',
             ],
             $this->upsClientIdField(),
             $this->upsClientSecretField(),
             [
-                'title'       => __('Mã tài khoản gửi hàng UPS (Shipper Number)', 'laca'),
-                'desc'        => __('Mã tài khoản UPS gồm 6 ký tự chữ và số (tự động chuyển in hoa).', 'laca'),
-                'id'          => 'lix_ups_shipper_number',
-                'type'        => 'text',
-                'default'     => '',
-                'placeholder' => 'A12345',
-                'css'         => 'width: 140px;',
+                'title'             => __('Mã tài khoản gửi hàng UPS (Shipper Number)', 'laca'),
+                'desc'              => __('Mã tài khoản UPS gồm 6 ký tự chữ và số (tự động chuyển in hoa).', 'laca'),
+                'id'                => 'lix_ups_shipper_number',
+                'type'              => 'text',
+                'default'           => '',
+                'placeholder'       => 'A12345',
                 'custom_attributes' => [
                     'maxlength' => '6',
                 ],
@@ -1715,18 +2406,19 @@ class LixShopSettings
                 'type'        => 'text',
                 'default'     => '',
                 'placeholder' => '65,07',
-                'css'         => 'min-width: 240px;',
             ],
             [
-                'title'   => __('Dùng giá thoả thuận (Negotiated Rates)', 'laca'),
-                'desc'    => __('Yêu cầu và áp dụng mức cước thoả thuận theo hợp đồng nếu tài khoản UPS có hỗ trợ.', 'laca'),
-                'id'      => 'lix_ups_negotiated',
-                'type'    => 'checkbox',
-                'default' => 'no',
+                'title'     => __('Dùng giá thoả thuận (Negotiated Rates)', 'laca'),
+                'desc'      => __('Yêu cầu và áp dụng mức cước thoả thuận theo hợp đồng nếu tài khoản UPS có hỗ trợ.', 'laca'),
+                'id'        => 'lix_ups_negotiated',
+                'type'      => 'checkbox',
+                'default'   => 'no',
+                'row_class' => 'lix-full',
             ],
             [
-                'type' => 'sectionend',
-                'id'   => 'lix_ups_section_end',
+                'type'      => 'lix_card_end',
+                'is_option' => false,
+                'id'        => 'lix_ups_card_end',
             ],
         ];
     }
@@ -1746,7 +2438,6 @@ class LixShopSettings
                 'type'              => 'text',
                 'value'             => '',
                 'default'           => '',
-                'css'               => 'min-width: 320px;',
                 'custom_attributes' => [
                     'disabled' => 'disabled',
                 ],
@@ -1759,7 +2450,6 @@ class LixShopSettings
             'id'      => 'lix_ups_client_id',
             'type'    => 'text',
             'default' => '',
-            'css'     => 'min-width: 320px;',
         ];
     }
 
@@ -1778,7 +2468,6 @@ class LixShopSettings
                 'type'              => 'password',
                 'value'             => '',
                 'default'           => '',
-                'css'               => 'min-width: 320px;',
                 'custom_attributes' => [
                     'disabled'     => 'disabled',
                     'autocomplete' => 'off',
@@ -1799,7 +2488,6 @@ class LixShopSettings
             'value'             => '',
             'default'           => '',
             'placeholder'       => $has_saved ? '••••••••' : '',
-            'css'               => 'min-width: 320px;',
             'custom_attributes' => [
                 'autocomplete' => 'new-password',
             ],
@@ -1821,7 +2509,6 @@ class LixShopSettings
                 'type'              => 'text',
                 'value'             => '',
                 'default'           => '',
-                'css'               => 'min-width: 320px;',
                 'custom_attributes' => [
                     'disabled' => 'disabled',
                 ],
@@ -1834,7 +2521,6 @@ class LixShopSettings
             'id'      => 'lix_dhl_api_key',
             'type'    => 'text',
             'default' => '',
-            'css'     => 'min-width: 320px;',
         ];
     }
 
@@ -1853,7 +2539,6 @@ class LixShopSettings
                 'type'              => 'password',
                 'value'             => '',
                 'default'           => '',
-                'css'               => 'min-width: 320px;',
                 'custom_attributes' => [
                     'disabled'     => 'disabled',
                     'autocomplete' => 'off',
@@ -1874,7 +2559,6 @@ class LixShopSettings
             'value'             => '',
             'default'           => '',
             'placeholder'       => $has_saved ? '••••••••' : '',
-            'css'               => 'min-width: 320px;',
             'custom_attributes' => [
                 'autocomplete' => 'new-password',
             ],
@@ -1896,7 +2580,7 @@ class LixShopSettings
                 'type'              => 'password',
                 'value'             => '',
                 'default'           => '',
-                'css'               => 'min-width: 320px;',
+                'row_class'         => 'lix-full',
                 'custom_attributes' => [
                     'disabled'     => 'disabled',
                     'autocomplete' => 'off',
@@ -1922,7 +2606,7 @@ class LixShopSettings
             'value'             => '',
             'default'           => '',
             'placeholder'       => $masked,
-            'css'               => 'min-width: 320px;',
+            'row_class'         => 'lix-full',
             'custom_attributes' => [
                 'autocomplete' => 'new-password',
             ],
@@ -1944,7 +2628,6 @@ class LixShopSettings
                 'type'              => 'text',
                 'value'             => '',
                 'default'           => '',
-                'css'               => 'min-width: 260px;',
                 'custom_attributes' => [
                     'disabled' => 'disabled',
                 ],
@@ -1957,7 +2640,6 @@ class LixShopSettings
             'id'      => 'lix_vtp_username',
             'type'    => 'text',
             'default' => '',
-            'css'     => 'min-width: 260px;',
         ];
     }
 
@@ -1976,7 +2658,6 @@ class LixShopSettings
                 'type'              => 'password',
                 'value'             => '',
                 'default'           => '',
-                'css'               => 'min-width: 260px;',
                 'custom_attributes' => [
                     'disabled'     => 'disabled',
                     'autocomplete' => 'off',
@@ -1997,7 +2678,6 @@ class LixShopSettings
             'value'             => '',
             'default'           => '',
             'placeholder'       => $has_saved ? '••••••••' : '',
-            'css'               => 'min-width: 260px;',
             'custom_attributes' => [
                 'autocomplete' => 'new-password',
             ],
@@ -2015,7 +2695,7 @@ class LixShopSettings
         $options = ['' => __('— Chọn kho gửi Viettel Post —', 'laca')];
         $desc = __('Danh sách kho lấy từ API Viettel Post (cache 1 ngày). Lưu thông tin xác thực trước rồi tải lại trang để chọn kho.', 'laca');
 
-        if ($this->isOnSettingsPage() && self::hasVtpAuth() && class_exists('LixVtpClient')) {
+        if ($this->isOnSettingsPage() && self::currentTab() === 'domestic' && self::hasVtpAuth() && class_exists('LixVtpClient')) {
             try {
                 $inventories = LixVtpClient::listInventories();
                 foreach ($inventories as $inv) {
@@ -2053,7 +2733,6 @@ class LixShopSettings
             'type'    => 'select',
             'default' => '',
             'options' => $options,
-            'css'     => 'min-width: 320px;',
         ];
     }
 
@@ -2089,7 +2768,6 @@ class LixShopSettings
                 'type'              => 'password',
                 'value'             => '',
                 'default'           => '',
-                'css'               => 'min-width: 320px;',
                 'custom_attributes' => [
                     'disabled'     => 'disabled',
                     'autocomplete' => 'off',
@@ -2115,7 +2793,6 @@ class LixShopSettings
             'value'             => '',
             'default'           => '',
             'placeholder'       => $masked,
-            'css'               => 'min-width: 320px;',
             'custom_attributes' => [
                 'autocomplete' => 'new-password',
             ],
@@ -2137,7 +2814,6 @@ class LixShopSettings
                 'type'              => 'text',
                 'value'             => '',
                 'default'           => '',
-                'css'               => 'width: 160px;',
                 'custom_attributes' => [
                     'disabled' => 'disabled',
                 ],
@@ -2150,29 +2826,6 @@ class LixShopSettings
             'id'      => 'lix_ghn_shop_id',
             'type'    => 'text',
             'default' => '',
-            'css'     => 'width: 160px;',
-        ];
-    }
-
-    /**
-     * Tiêu đề nhóm SePay kèm URL webhook để dán vào cấu hình SePay.
-     *
-     * @return array<string, mixed>
-     */
-    private function sepaySectionTitle(): array
-    {
-        $webhook_url = esc_html(rest_url('lix/v1/webhook/sepay'));
-        $desc = sprintf(
-            /* translators: %s: URL webhook SePay */
-            __('URL webhook để dán vào SePay: %s — chọn kiểu chứng thực "API Key" và nhập cùng khoá ở bên dưới.', 'laca'),
-            '<code>' . $webhook_url . '</code>'
-        );
-
-        return [
-            'title' => __('SePay – Tự xác nhận chuyển khoản', 'laca'),
-            'type'  => 'title',
-            'desc'  => $desc,
-            'id'    => 'lix_shop_sepay_section_title',
         ];
     }
 
@@ -2191,7 +2844,7 @@ class LixShopSettings
                 'type'              => 'password',
                 'value'             => '',
                 'default'           => '',
-                'css'               => 'min-width: 320px;',
+                'row_class'         => 'lix-full',
                 'custom_attributes' => [
                     'disabled'     => 'disabled',
                     'autocomplete' => 'off',
@@ -2217,7 +2870,7 @@ class LixShopSettings
             'value'             => '',
             'default'           => '',
             'placeholder'       => $masked,
-            'css'               => 'min-width: 320px;',
+            'row_class'         => 'lix-full',
             'custom_attributes' => [
                 'autocomplete' => 'new-password',
             ],

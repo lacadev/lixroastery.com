@@ -9,7 +9,17 @@
 	color: var(--laca-fg);
 
 	&__header {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: var(--laca-space-3);
 		margin-bottom: var(--laca-space-4);
+	}
+
+	&__header-main {
+		min-width: 0;
+		flex: 1;
 	}
 
 	&__title {

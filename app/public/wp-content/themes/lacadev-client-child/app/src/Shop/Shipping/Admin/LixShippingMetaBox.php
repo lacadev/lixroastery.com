@@ -293,7 +293,7 @@ class LixShippingMetaBox
                     <h4 class="lix-ship-section__title"><?php esc_html_e('Tạo vận đơn', 'laca'); ?></h4>
                     <?php if (empty($ready_carriers)) : ?>
                         <?php
-                        $settings_url = admin_url('admin.php?page=wc-settings&tab=advanced&section=' . LixShopSettings::SECTION_ID);
+                        $settings_url = LixShopSettings::tabUrl('domestic');
                         ?>
                         <p class="lix-ship-empty">
                             <?php

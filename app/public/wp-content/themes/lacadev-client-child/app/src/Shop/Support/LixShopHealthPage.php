@@ -414,10 +414,15 @@ class LixShopHealthPage
             data-ms-unit="<?php echo esc_attr__('ms', 'laca'); ?>"
         >
             <div class="lix-health__header">
-                <h2 class="lix-health__title"><?php esc_html_e('Kiểm tra trước khi bán', 'laca'); ?></h2>
-                <p class="lix-health__subtitle">
-                    <?php esc_html_e('Rà soát các hạng mục bắt buộc trước khi mở bán và thử kết nối báo giá từng hãng vận chuyển.', 'laca'); ?>
-                </p>
+                <div class="lix-health__header-main">
+                    <h2 class="lix-health__title"><?php esc_html_e('Kiểm tra trước khi bán', 'laca'); ?></h2>
+                    <p class="lix-health__subtitle">
+                        <?php esc_html_e('Rà soát các hạng mục bắt buộc trước khi mở bán và thử kết nối báo giá từng hãng vận chuyển.', 'laca'); ?>
+                    </p>
+                </div>
+                <a class="lix-health__btn" href="<?php echo esc_url(LixShopSettings::tabUrl(LixShopSettings::DEFAULT_TAB)); ?>">
+                    <?php esc_html_e('Cài đặt Lix', 'laca'); ?> &rarr;
+                </a>
             </div>
 
             <div class="lix-health__summary" role="status">
