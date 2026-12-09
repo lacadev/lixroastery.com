@@ -131,7 +131,14 @@ class SecurityHeaders
             $frameHosts    = apply_filters('laca_csp_frame_src', $defaultFrameHosts);
             $frameSrcStr   = implode(' ', array_unique(array_filter((array) $frameHosts)));
             $csp .= "frame-src 'self' {$frameSrcStr}; ";
-            $csp .= "media-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com; ";
+            $defaultMediaHosts = [
+                'https://www.youtube.com',
+                'https://www.youtube-nocookie.com',
+                'https://player.vimeo.com',
+            ];
+            $mediaHosts    = apply_filters('laca_csp_media_src', $defaultMediaHosts);
+            $mediaSrcStr   = implode(' ', array_unique(array_filter((array) $mediaHosts)));
+            $csp .= "media-src 'self' {$mediaSrcStr}; ";
             $csp .= "img-src 'self' data: https: http:; ";
             $csp .= "worker-src 'self' blob:; ";
             $csp .= "frame-ancestors 'self';";
