@@ -30,6 +30,7 @@ require_once $lix_shop_dir . 'Support/LixMoney.php';
 require_once $lix_shop_dir . 'Support/LixShopHealth.php';
 require_once $lix_shop_dir . 'Support/LixShopHealthAjax.php';
 require_once $lix_shop_dir . 'Support/LixShopHealthPage.php';
+require_once $lix_shop_dir . 'Support/LixShopGuide.php';
 
 // Order
 require_once $lix_shop_dir . 'Order/LixOrderLocale.php';
@@ -77,6 +78,7 @@ LixShopHealth::registerCacheInvalidation();
 new LixShopHealthAjax();
 if (is_admin()) {
     new LixShopHealthPage();
+    new LixShopGuide();
 }
 new LixOrderLocale();
 new LixOrderStatuses();

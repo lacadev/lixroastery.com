@@ -1861,6 +1861,41 @@ class LixShopHealth
     }
 
     /**
+     * Ánh xạ mã hạng mục kiểm tra sang anchor hướng dẫn trong `LixShopGuide`.
+     */
+    public static function guideAnchorForId(string $id): string
+    {
+        if (strpos($id, 'shipping_zone_') === 0) {
+            return 'zones';
+        }
+
+        $map = [
+            'tracking_page'            => 'orders-tracking-page',
+            'payment_bacs'             => 'bank-vietqr',
+            'payment_paypal'           => 'payment-paypal',
+            'payment_paypal_usd'       => 'payment-paypal',
+            'payment_sepay'            => 'bank-sepay',
+            'payment_unpaid_timeout'   => 'orders-timeout',
+            'warehouse_sender'         => 'warehouse-ghn-codes',
+            'warehouse_packaging'      => 'warehouse-sender',
+            'warehouse_missing_weight' => 'warehouse-sender',
+            'carrier_ghn'              => 'ghn',
+            'carrier_viettelpost'      => 'vtp',
+            'carrier_vnpost'           => 'vnpost',
+            'intl_config'              => 'intl-sender',
+            'carrier_dhl'              => 'dhl',
+            'carrier_ups'              => 'ups',
+            'intl_hs_code'             => 'intl-sender',
+            'auto_ship_poll'           => 'dhl',
+            'auto_sepay_cleanup'       => 'bank-sepay',
+            'auto_failed_actions'      => 'start',
+            'auto_shipped_email'       => 'orders-tracking-page',
+        ];
+
+        return $map[$id] ?? '';
+    }
+
+    /**
      * Tạo 1 bản ghi kết quả kiểm tra theo cấu trúc chuẩn.
      *
      * @param array<string, mixed> $extra
@@ -1875,14 +1910,20 @@ class LixShopHealth
         string $fix_url,
         array $extra = []
     ): array {
+        $anchor = self::guideAnchorForId($id);
+        $guide_url = ($anchor !== '' && class_exists('LixShopGuide'))
+            ? LixShopGuide::url($anchor)
+            : '';
+
         return array_merge(
             [
-                'id'       => $id,
-                'group'    => $group,
-                'severity' => $severity,
-                'label'    => $label,
-                'detail'   => $detail,
-                'fix_url'  => $fix_url,
+                'id'        => $id,
+                'group'     => $group,
+                'severity'  => $severity,
+                'label'     => $label,
+                'detail'    => $detail,
+                'fix_url'   => $fix_url,
+                'guide_url' => $guide_url,
             ],
             $extra
         );

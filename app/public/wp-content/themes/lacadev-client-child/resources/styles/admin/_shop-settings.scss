@@ -38,6 +38,13 @@
 		color: var(--laca-fg-muted);
 	}
 
+	&__head-actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--laca-space-2);
+	}
+
 	&__health-link {
 		display: inline-flex;
 		align-items: center;
@@ -221,6 +228,14 @@
 	&__card-meta {
 		min-width: 0;
 		flex: 1;
+	}
+
+	&__card-head-actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--laca-space-3);
+		flex-shrink: 0;
 	}
 
 	&__card-title-row {

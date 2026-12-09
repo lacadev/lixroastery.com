@@ -420,9 +420,16 @@ class LixShopHealthPage
                         <?php esc_html_e('Rà soát các hạng mục bắt buộc trước khi mở bán và thử kết nối báo giá từng hãng vận chuyển.', 'laca'); ?>
                     </p>
                 </div>
-                <a class="lix-health__btn" href="<?php echo esc_url(LixShopSettings::tabUrl(LixShopSettings::DEFAULT_TAB)); ?>">
-                    <?php esc_html_e('Cài đặt Lix', 'laca'); ?> &rarr;
-                </a>
+                <div class="lix-health__header-actions">
+                    <?php if (class_exists('LixShopGuide')) : ?>
+                        <a class="lix-health__btn" href="<?php echo esc_url(LixShopGuide::url('start')); ?>">
+                            <?php esc_html_e('Hướng dẫn cài đặt', 'laca'); ?> &rarr;
+                        </a>
+                    <?php endif; ?>
+                    <a class="lix-health__btn" href="<?php echo esc_url(LixShopSettings::tabUrl(LixShopSettings::DEFAULT_TAB)); ?>">
+                        <?php esc_html_e('Cài đặt Lix', 'laca'); ?> &rarr;
+                    </a>
+                </div>
             </div>
 
             <div class="lix-health__summary" role="status">
@@ -709,10 +716,12 @@ class LixShopHealthPage
     private static function echoActions(array $item, bool $include_test_button): void
     {
         $fix_url = trim((string) ($item['fix_url'] ?? ''));
+        $guide_url = trim((string) ($item['guide_url'] ?? ''));
+        $label = (string) ($item['label'] ?? '');
         $carrier = $include_test_button && !empty($item['carrier']) ? sanitize_key((string) $item['carrier']) : '';
         $can_test = !empty($item['can_test']);
 
-        if ($fix_url === '' && $carrier === '') {
+        if ($fix_url === '' && $guide_url === '' && $carrier === '') {
             echo '<span class="lix-health__muted">—</span>';
             return;
         }
@@ -721,6 +730,22 @@ class LixShopHealthPage
             <?php if ($fix_url !== '') : ?>
                 <a class="lix-health__link" href="<?php echo esc_url($fix_url); ?>">
                     <?php echo esc_html(self::fixLinkLabel($fix_url)); ?>
+                </a>
+            <?php endif; ?>
+
+            <?php if ($guide_url !== '') : ?>
+                <a
+                    class="lix-health__link lix-health__link--guide"
+                    href="<?php echo esc_url($guide_url); ?>"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="<?php echo esc_attr(sprintf(
+                        /* translators: %s: tên hạng mục kiểm tra */
+                        __('Xem hướng dẫn: %s', 'laca'),
+                        $label
+                    )); ?>"
+                >
+                    <?php esc_html_e('Hướng dẫn', 'laca'); ?> <span aria-hidden="true">&#8599;</span>
                 </a>
             <?php endif; ?>
 

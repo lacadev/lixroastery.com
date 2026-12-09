@@ -32,6 +32,7 @@ module.exports = {
     path.join(childSrc, 'admin/shipping-metabox.js'),
     path.join(childSrc, 'admin/shop-health.js'),
     path.join(childSrc, 'admin/shop-settings.js'),
+    path.join(childSrc, 'admin/shop-guide.js'),
   ],
   // Laca SEO Admin Bundle (Phase 0 & 1)
   'laca-seo': [
