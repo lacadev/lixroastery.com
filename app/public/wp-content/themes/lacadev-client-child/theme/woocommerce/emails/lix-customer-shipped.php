@@ -41,6 +41,22 @@ do_action('woocommerce_email_header', $email_heading, $email);
     ?>
 </p>
 
+<?php
+$order_tracking_link = ($order instanceof WC_Order && class_exists('LixEmailShipped'))
+    ? LixEmailShipped::orderTrackingLink($order)
+    : '';
+?>
+<?php if ($order_tracking_link !== '') : ?>
+    <p style="margin: 16px 0;">
+        <a
+            href="<?php echo esc_url($order_tracking_link); ?>"
+            style="display: inline-block; padding: 10px 18px; background: #18181b; color: #ffffff; text-decoration: none; font-weight: 600;"
+        >
+            <?php esc_html_e('Xem đơn hàng và hành trình', 'laca'); ?>
+        </a>
+    </p>
+<?php endif; ?>
+
 <?php if (!empty($shipments)) : ?>
     <div style="margin: 16px 0; padding: 14px 16px; border: 1px solid #e4e4e7; background: #fafafa;">
         <h2 style="margin: 0 0 10px; font-size: 15px;">
@@ -63,9 +79,9 @@ do_action('woocommerce_email_header', $email_heading, $email);
                         href="<?php echo esc_url($track_url); ?>"
                         target="_blank"
                         rel="noopener noreferrer"
-                        style="display: inline-block; padding: 8px 14px; background: #18181b; color: #ffffff; text-decoration: none; font-weight: 600;"
+                        style="display: inline-block; padding: 8px 14px; background: #ffffff; color: #18181b; border: 1px solid #18181b; text-decoration: none; font-weight: 600;"
                     >
-                        <?php esc_html_e('Tra cứu hành trình đơn hàng', 'laca'); ?>
+                        <?php esc_html_e('Tra cứu trên trang hãng', 'laca'); ?>
                     </a>
                 </p>
             <?php endif; ?>

@@ -69,6 +69,60 @@ class LixShopSettings
     }
 
     /**
+     * ID trang tra cứu đơn hàng (chứa shortcode `[woocommerce_order_tracking]`).
+     */
+    public static function trackingPageId(): int
+    {
+        return absint(self::get('lix_shop_tracking_page_id', 0));
+    }
+
+    /**
+     * Lấy URL trang tra cứu đơn hàng theo ngôn ngữ (hỗ trợ Polylang).
+     *
+     * - Trang chưa chọn, không tồn tại hoặc không ở trạng thái `publish` → trả rỗng.
+     * - Khi có Polylang: dùng `pll_get_post($id, $slug)` theo `$lang` (chấp nhận cả slug `en`/`vi`
+     *   lẫn locale `en_US`/`vi_VN`), nếu chưa có bản dịch publish thì rơi về trang gốc.
+     * - Trang thiếu shortcode `[woocommerce_order_tracking]` vẫn trả URL (health check sẽ cảnh báo riêng).
+     */
+    public static function trackingPageUrl(?string $lang = null): string
+    {
+        $id = self::trackingPageId();
+        if ($id <= 0) {
+            return '';
+        }
+
+        if (function_exists('pll_get_post')) {
+            $slug = '';
+            if ($lang !== null && trim($lang) !== '') {
+                $clean = strtolower(trim($lang));
+                $slug = strpos($clean, '_') !== false ? explode('_', $clean)[0] : $clean;
+                $slug = sanitize_key($slug);
+            } elseif (function_exists('pll_current_language')) {
+                $cur = pll_current_language('slug');
+                if (is_string($cur) && $cur !== '') {
+                    $slug = sanitize_key($cur);
+                }
+            }
+
+            if ($slug !== '') {
+                $translated_id = absint(pll_get_post($id, $slug));
+                if ($translated_id > 0 && get_post_status($translated_id) === 'publish') {
+                    $id = $translated_id;
+                }
+            }
+        }
+
+        $post = get_post($id);
+        if (!$post instanceof WP_Post || $post->post_status !== 'publish') {
+            return '';
+        }
+
+        $url = get_permalink($post);
+
+        return is_string($url) ? $url : '';
+    }
+
+    /**
      * Thông tin người gửi quốc tế (tiếng Anh không dấu, quốc gia cố định VN).
      *
      * @return array{
@@ -1097,6 +1151,16 @@ class LixShopSettings
                     'qr_only'  => __('Chỉ mã QR', 'laca'),
                     'print'    => __('Bản in', 'laca'),
                 ],
+            ],
+            [
+                'title'    => __('Trang tra cứu đơn hàng', 'laca'),
+                'desc'     => __('Trang có shortcode [woocommerce_order_tracking]. Để trống nếu chưa có.', 'laca'),
+                'id'       => 'lix_shop_tracking_page_id',
+                'type'     => 'single_select_page',
+                'default'  => '',
+                'class'    => 'wc-enhanced-select-nostd',
+                'css'      => 'min-width: 300px;',
+                'desc_tip' => false,
             ],
             [
                 'type' => 'sectionend',

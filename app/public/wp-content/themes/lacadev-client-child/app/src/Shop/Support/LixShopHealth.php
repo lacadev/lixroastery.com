@@ -72,6 +72,7 @@ class LixShopHealth
 
         add_action('save_post_product', [__CLASS__, 'clearCache']);
         add_action('save_post_product_variation', [__CLASS__, 'clearCache']);
+        add_action('save_post_page', [__CLASS__, 'clearCache']);
         add_action('woocommerce_shipping_zone_method_added', [__CLASS__, 'clearCache']);
         add_action('woocommerce_shipping_zone_method_deleted', [__CLASS__, 'clearCache']);
         add_action('woocommerce_shipping_zone_method_status_toggled', [__CLASS__, 'clearCache']);
@@ -480,7 +481,83 @@ class LixShopHealth
             );
         }
 
+        // 1.5 Trang tra cứu đơn cho khách không có tài khoản
+        $items[] = self::trackingPageCheck();
+
         return $items;
+    }
+
+    /**
+     * Kiểm tra trang tra cứu đơn hàng (`[woocommerce_order_tracking]`) và bản dịch tiếng Anh (nếu có Polylang).
+     *
+     * @return array<string, mixed>
+     */
+    private static function trackingPageCheck(): array
+    {
+        $page_id = LixShopSettings::trackingPageId();
+        $page = $page_id > 0 ? get_post($page_id) : null;
+
+        if (!$page instanceof WP_Post || $page->post_type !== 'page' || $page->post_status !== 'publish') {
+            return self::item(
+                'tracking_page',
+                'website',
+                self::SEVERITY_WARN,
+                __('Trang tra cứu đơn hàng', 'laca'),
+                __('Chưa có trang tra cứu đơn cho khách không có tài khoản.', 'laca'),
+                self::lixSettingsUrl()
+            );
+        }
+
+        $edit_url = admin_url('post.php?post=' . $page->ID . '&action=edit');
+        $title = sanitize_text_field((string) $page->post_title);
+        if ($title === '') {
+            $title = sprintf('#%d', $page->ID);
+        }
+
+        if (!has_shortcode((string) $page->post_content, 'woocommerce_order_tracking')) {
+            return self::item(
+                'tracking_page',
+                'website',
+                self::SEVERITY_WARN,
+                __('Trang tra cứu đơn hàng', 'laca'),
+                sprintf(
+                    /* translators: %s: tiêu đề trang tra cứu đơn đã chọn */
+                    __('Trang "%s" chưa gắn shortcode [woocommerce_order_tracking].', 'laca'),
+                    $title
+                ),
+                $edit_url
+            );
+        }
+
+        if (function_exists('pll_get_post') && function_exists('pll_languages_list')) {
+            $langs = pll_languages_list(['fields' => 'slug']);
+            if (is_array($langs) && in_array('en', $langs, true)) {
+                $en_id = absint(pll_get_post($page->ID, 'en'));
+                if ($en_id <= 0 || get_post_status($en_id) !== 'publish') {
+                    return self::item(
+                        'tracking_page',
+                        'website',
+                        self::SEVERITY_WARN,
+                        __('Trang tra cứu đơn hàng', 'laca'),
+                        __('Trang tra cứu chưa có bản tiếng Anh.', 'laca'),
+                        $edit_url
+                    );
+                }
+            }
+        }
+
+        return self::item(
+            'tracking_page',
+            'website',
+            self::SEVERITY_OK,
+            __('Trang tra cứu đơn hàng', 'laca'),
+            sprintf(
+                /* translators: %s: tiêu đề trang tra cứu đơn đã cấu hình */
+                __('Đã cấu hình trang "%s" có shortcode tra cứu đơn.', 'laca'),
+                $title
+            ),
+            $edit_url
+        );
     }
 
     /**

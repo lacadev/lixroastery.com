@@ -35,6 +35,7 @@ require_once $lix_shop_dir . 'Support/LixShopHealthPage.php';
 require_once $lix_shop_dir . 'Order/LixOrderLocale.php';
 require_once $lix_shop_dir . 'Order/LixOrderStatuses.php';
 require_once $lix_shop_dir . 'Order/LixUnpaidCanceller.php';
+require_once $lix_shop_dir . 'Order/LixOrderTrackingGuard.php';
 
 // Checkout & Payment
 require_once $lix_shop_dir . 'Checkout/LixPaypalFee.php';
@@ -84,6 +85,7 @@ new LixPaypalUsd();
 new LixBankTransfer();
 new LixSepayWebhook();
 new LixUnpaidCanceller();
+new LixOrderTrackingGuard();
 new LixVnAddressFields();
 new LixShipmentService();
 new LixShippingMetaBox();

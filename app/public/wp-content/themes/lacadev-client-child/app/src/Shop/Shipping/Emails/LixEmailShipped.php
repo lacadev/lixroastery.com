@@ -138,6 +138,34 @@ class LixEmailShipped extends WC_Email
         $this->restore_locale();
     }
 
+    /**
+     * Trả liên kết "Xem hành trình đơn hàng" cho email gửi khách:
+     * - Khách có tài khoản (`customer_id > 0`): trang Xem đơn trong My Account.
+     * - Khách vãng lai: trang tra cứu đơn theo ngôn ngữ đơn hàng kèm `?lix_order=ID` (KHÔNG đưa email lên URL).
+     * - Không có trang tra cứu phù hợp → trả rỗng.
+     */
+    public static function orderTrackingLink(WC_Order $order): string
+    {
+        if ($order->get_customer_id() > 0) {
+            $view_url = $order->get_view_order_url();
+
+            return is_string($view_url) ? $view_url : '';
+        }
+
+        if (!class_exists('LixShopSettings')) {
+            return '';
+        }
+
+        $order_locale = class_exists('LixOrderLocale') ? LixOrderLocale::getLocale($order) : '';
+        $lang = $order_locale !== '' ? $order_locale : determine_locale();
+        $page_url = LixShopSettings::trackingPageUrl($lang);
+        if ($page_url === '') {
+            return '';
+        }
+
+        return add_query_arg('lix_order', $order->get_id(), $page_url);
+    }
+
     public function get_content_html(): string
     {
         return wc_get_template_html(

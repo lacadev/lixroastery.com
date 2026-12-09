@@ -347,3 +347,355 @@ section.lix-order-tracking {
         color: $errorColor;
     }
 }
+
+// === Trang tra cứu đơn cho khách vãng lai ([woocommerce_order_tracking]) ===
+section.lix-track-form,
+section.lix-track-result {
+    padding: rem(48) 0 !important;
+
+    @include maxWidth($sm) {
+        padding: rem(28) 0 !important;
+    }
+}
+
+.woocommerce:has(.lix-track-form) > .woocommerce-notices-wrapper {
+    max-width: rem(620);
+    margin: rem(24) auto rem(-24);
+
+    .woocommerce-error {
+        margin: 0;
+        padding: rem(14) rem(18);
+        list-style: none;
+        background: rgba($errorColor, 0.06);
+        border: 1px solid rgba($errorColor, 0.35);
+        border-left: rem(3) solid $errorColor;
+        border-radius: rem(4);
+        color: $errorColor;
+        font-family: $mainFont;
+
+        &::before {
+            display: none;
+        }
+
+        @include resFont(rem(13), rem(14));
+    }
+}
+
+.lix-track-form {
+    font-family: $mainFont;
+    color: $darkColor;
+
+    &__card {
+        max-width: rem(620);
+        margin-inline: auto;
+        padding: rem(32);
+        background: $lightColor;
+        border: 1px solid rgba($darkColor, 0.12);
+        border-top: rem(3) solid $darkColor;
+        border-radius: rem(6);
+    }
+
+    &__header {
+        margin-bottom: rem(24);
+    }
+
+    &__title {
+        margin: 0 0 rem(10);
+        font-family: $subFont;
+        font-weight: $medium;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        color: $darkColor;
+
+        @include resFont(rem(20), rem(24));
+    }
+
+    &__intro {
+        margin: 0;
+        color: rgba($darkColor, 0.72);
+        line-height: 1.55;
+
+        @include resFont(rem(14), rem(15));
+    }
+
+    &__notices {
+        margin-bottom: rem(20);
+
+        .woocommerce-error {
+            margin: 0;
+            padding: rem(14) rem(18);
+            list-style: none;
+            background: rgba($errorColor, 0.06);
+            border: 1px solid rgba($errorColor, 0.35);
+            border-left: rem(3) solid $errorColor;
+            border-radius: rem(4);
+            color: $errorColor;
+
+            &::before {
+                display: none;
+            }
+
+            @include resFont(rem(13), rem(14));
+        }
+    }
+
+    &__fields {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: rem(16);
+    }
+
+    &__field {
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: rem(6);
+    }
+
+    &__label {
+        font-weight: $medium;
+        color: $darkColor;
+
+        @include resFont(rem(13), rem(14));
+    }
+
+    &__input.input-text {
+        width: 100%;
+        padding: rem(12) rem(14);
+        background: $lightColor;
+        border: 1px solid rgba($darkColor, 0.22);
+        border-radius: rem(4);
+        color: $darkColor;
+        font-family: $mainFont;
+        transition: border-color 0.2s ease;
+
+        &:focus {
+            outline: none;
+            border-color: $darkColor;
+        }
+
+        @include resFont(rem(14), rem(15));
+    }
+
+    &__submit-row {
+        margin: rem(20) 0 0;
+    }
+
+    &__submit.button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: rem(44);
+        padding: rem(10) rem(26);
+        background: $darkColor;
+        border: 1px solid $darkColor;
+        border-radius: rem(4);
+        color: $lightColor;
+        font-family: $subFont;
+        font-weight: $medium;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        cursor: pointer;
+        transition: opacity 0.2s ease;
+
+        &:hover,
+        &:focus-visible {
+            background: $darkColor;
+            color: $lightColor;
+            opacity: 0.86;
+        }
+
+        @include resFont(rem(13), rem(14));
+    }
+
+    &__footer {
+        margin-top: rem(22);
+        padding-top: rem(18);
+        border-top: 1px solid rgba($darkColor, 0.1);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: rem(10);
+    }
+
+    &__hint,
+    &__account {
+        margin: 0;
+        color: rgba($darkColor, 0.65);
+
+        @include resFont(rem(13), rem(14));
+    }
+
+    &__account-link {
+        color: $darkColor;
+        font-weight: $medium;
+        text-decoration: underline;
+        text-underline-offset: rem(3);
+
+        &:hover {
+            opacity: 0.75;
+        }
+    }
+
+    @include maxWidth($sm) {
+        &__card {
+            padding: rem(20);
+        }
+
+        &__fields {
+            grid-template-columns: 1fr;
+        }
+
+        &__submit.button {
+            width: 100%;
+        }
+
+        &__footer {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+    }
+}
+
+.lix-track-result {
+    font-family: $mainFont;
+    color: $darkColor;
+
+    &__inner {
+        max-width: rem(960);
+        margin-inline: auto;
+    }
+
+    &__top {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: rem(12);
+        margin-bottom: rem(16);
+    }
+
+    &__title {
+        margin: 0;
+        font-family: $subFont;
+        font-weight: $medium;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        color: $darkColor;
+
+        @include resFont(rem(20), rem(24));
+    }
+
+    &__back {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: rem(8) rem(16);
+        border: 1px solid rgba($darkColor, 0.35);
+        border-radius: rem(4);
+        background: transparent;
+        color: $darkColor;
+        font-family: $mainFont;
+        font-weight: $medium;
+        text-decoration: none;
+        transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+
+        &:hover,
+        &:focus-visible {
+            background: $darkColor;
+            border-color: $darkColor;
+            color: $lightColor;
+        }
+
+        @include resFont(rem(13), rem(14));
+    }
+
+    &__status {
+        margin: 0 0 rem(24);
+        padding: rem(16) rem(20);
+        background: rgba($darkColor, 0.03);
+        border: 1px solid rgba($darkColor, 0.12);
+        border-radius: rem(6);
+        color: $darkColor;
+        line-height: 1.55;
+
+        mark {
+            background: transparent;
+            color: $darkColor;
+            font-weight: $semiBold;
+        }
+
+        @include resFont(rem(14), rem(15));
+    }
+
+    &__notes {
+        margin-bottom: rem(24);
+        padding: rem(18) rem(20);
+        background: $lightColor;
+        border: 1px solid rgba($darkColor, 0.1);
+        border-radius: rem(6);
+    }
+
+    &__notes-title {
+        margin: 0 0 rem(12);
+        font-family: $subFont;
+        font-weight: $medium;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        color: $darkColor;
+
+        @include resFont(rem(15), rem(16));
+    }
+
+    &__notes-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: rem(12);
+    }
+
+    &__note {
+        padding-bottom: rem(12);
+        border-bottom: 1px solid rgba($darkColor, 0.08);
+
+        &:last-child {
+            padding-bottom: 0;
+            border-bottom: none;
+        }
+    }
+
+    &__note-meta {
+        margin: 0 0 rem(4);
+        color: rgba($darkColor, 0.6);
+
+        @include resFont(rem(12), rem(13));
+    }
+
+    &__note-body {
+        color: $darkColor;
+
+        p {
+            margin: 0;
+        }
+    }
+
+    &__bottom {
+        margin-top: rem(24);
+        padding-top: rem(18);
+        border-top: 1px solid rgba($darkColor, 0.1);
+    }
+
+    @include maxWidth($sm) {
+        &__top {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        &__back {
+            width: 100%;
+        }
+    }
+}

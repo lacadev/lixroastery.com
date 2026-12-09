@@ -34,6 +34,13 @@ echo esc_html(sprintf(
     $order->get_order_number()
 )) . "\n\n";
 
+$order_tracking_link = ($order instanceof WC_Order && class_exists('LixEmailShipped'))
+    ? LixEmailShipped::orderTrackingLink($order)
+    : '';
+if ($order_tracking_link !== '') {
+    echo esc_html__('Xem đơn hàng và hành trình:', 'laca') . ' ' . esc_url_raw($order_tracking_link) . "\n\n";
+}
+
 if (!empty($shipments)) {
     echo esc_html__('Thông tin vận đơn', 'laca') . "\n";
     echo "-----------------------------------------\n";
@@ -43,7 +50,7 @@ if (!empty($shipments)) {
         echo esc_html__('Đơn vị vận chuyển:', 'laca') . ' ' . esc_html($carrier_label) . "\n";
         echo esc_html__('Mã vận đơn:', 'laca') . ' ' . esc_html($shipment->tracking_no) . "\n";
         if ($track_url !== '') {
-            echo esc_html__('Tra cứu hành trình đơn hàng:', 'laca') . ' ' . esc_url_raw($track_url) . "\n";
+            echo esc_html__('Tra cứu trên trang hãng:', 'laca') . ' ' . esc_url_raw($track_url) . "\n";
         }
         echo "\n";
     }
