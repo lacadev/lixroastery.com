@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: La Cà Dev - Client Child 1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/theme/lacadev-client-child\n"
-"POT-Creation-Date: 2026-12-10T04:06:02+00:00\n"
+"POT-Creation-Date: 2026-12-10T07:10:07+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -39,7 +39,7 @@ msgstr ""
 msgid "Phân trang"
 msgstr "Page navigation"
 
-#: app/helpers/checkout-layout.php:30
+#: app/helpers/checkout-layout.php:30 app/helpers/order-layout.php:207
 msgctxt "checkout payment section"
 msgid "Thanh toán"
 msgstr "Payment"
@@ -178,12 +178,26 @@ msgstr "Checkout"
 msgid "Đã bao gồm thuế. Phí vận chuyển và mã giảm giá tính ở bước thanh toán."
 msgstr "Taxes included. Shipping and discount codes are calculated at checkout."
 
+#: app/helpers/order-layout.php:198
+msgid "Ngày đặt"
+msgstr "Order date"
+
+#. translators: 1: số đơn hàng, 2: ngày đặt hàng, 3: trạng thái đơn hàng
+#: app/helpers/order-layout.php:229
+#, php-format
+msgid "Đơn hàng #%1$s được đặt ngày %2$s, hiện đang ở trạng thái %3$s."
+msgstr "Order #%1$s was placed on %2$s and is currently %3$s."
+
+#: app/helpers/order-layout.php:272
+msgid "Tóm tắt đơn hàng"
+msgstr "Order summary"
+
 #: app/helpers/single-product-related-render.php:67
 #: theme/woocommerce/single-product/related.php:62
 msgid "Xem tất cả"
 msgstr "View all"
 
-#: app/hooks.php:101
+#: app/hooks.php:102
 msgid "bình chọn"
 msgid_plural "bình chọn"
 msgstr[0] "vote"
@@ -299,6 +313,7 @@ msgstr ""
 
 #: app/src/Newsletter/NewsletterAdminPage.php:141
 #: theme/page_templates/template-contact.php:44
+#: theme/woocommerce/order/order-details-customer.php:57
 msgid "Email"
 msgstr "Email"
 
@@ -654,72 +669,90 @@ msgid "Sao chép"
 msgstr "Copy"
 
 #: app/src/Shop/Payment/LixBankTransfer.php:285
-#: app/src/Shop/Shipping/Front/LixOrderTracking.php:100
+#: app/src/Shop/Shipping/Front/LixOrderTracking.php:118
 msgid "Đã sao chép"
 msgstr "Copied"
 
-#: app/src/Shop/Payment/LixBankTransfer.php:293
+#: app/src/Shop/Payment/LixBankTransfer.php:294
 msgid "Đã nhận thanh toán. Cảm ơn bạn! Đơn hàng đang được xử lý."
 msgstr "Payment received. Thank you! Your order is now being processed."
 
-#: app/src/Shop/Payment/LixBankTransfer.php:297
-#: app/src/Shop/Payment/LixBankTransfer.php:302
-#: app/src/Shop/Payment/LixBankTransfer.php:402
-#: app/src/Shop/Payment/LixBankTransfer.php:461
-msgid "Thông tin chuyển khoản ngân hàng"
-msgstr "Bank transfer details"
-
-#: app/src/Shop/Payment/LixBankTransfer.php:304
-#: app/src/Shop/Payment/LixBankTransfer.php:405
-#: app/src/Shop/Payment/LixBankTransfer.php:462
-msgid "Vui lòng ghi chính xác nội dung chuyển khoản bên dưới để hệ thống tự động xác nhận đơn hàng."
-msgstr "Please include the exact transfer reference below so our system can automatically confirm your order."
-
-#: app/src/Shop/Payment/LixBankTransfer.php:319
-#: app/src/Shop/Payment/LixBankTransfer.php:412
-msgid "Mã QR chuyển khoản"
-msgstr "Bank transfer QR code"
-
-#: app/src/Shop/Payment/LixBankTransfer.php:325
-#: app/src/Shop/Payment/LixBankTransfer.php:418
-#: app/src/Shop/Payment/LixBankTransfer.php:465
+#: app/src/Shop/Payment/LixBankTransfer.php:300
+#: app/src/Shop/Payment/LixBankTransfer.php:453
+#: app/src/Shop/Payment/LixBankTransfer.php:500
 msgid "Ngân hàng"
 msgstr "Bank"
 
-#: app/src/Shop/Payment/LixBankTransfer.php:329
-#: app/src/Shop/Payment/LixBankTransfer.php:422
-#: app/src/Shop/Payment/LixBankTransfer.php:466
+#: app/src/Shop/Payment/LixBankTransfer.php:310
+#: app/src/Shop/Payment/LixBankTransfer.php:457
+#: app/src/Shop/Payment/LixBankTransfer.php:501
 msgid "Số tài khoản"
 msgstr "Account number"
 
-#: app/src/Shop/Payment/LixBankTransfer.php:338
+#: app/src/Shop/Payment/LixBankTransfer.php:313
 msgid "Sao chép số tài khoản"
 msgstr "Copy account number"
 
-#: app/src/Shop/Payment/LixBankTransfer.php:345
-#: app/src/Shop/Payment/LixBankTransfer.php:426
-#: app/src/Shop/Payment/LixBankTransfer.php:467
+#: app/src/Shop/Payment/LixBankTransfer.php:320
+#: app/src/Shop/Payment/LixBankTransfer.php:461
+#: app/src/Shop/Payment/LixBankTransfer.php:502
 msgid "Chủ tài khoản"
 msgstr "Account holder"
 
-#: app/src/Shop/Payment/LixBankTransfer.php:349
-#: app/src/Shop/Payment/LixBankTransfer.php:430
-#: app/src/Shop/Payment/LixBankTransfer.php:468
+#: app/src/Shop/Payment/LixBankTransfer.php:323
+msgid "Sao chép tên chủ tài khoản"
+msgstr "Copy account holder name"
+
+#: app/src/Shop/Payment/LixBankTransfer.php:329
+#: app/src/Shop/Payment/LixBankTransfer.php:465
+#: app/src/Shop/Payment/LixBankTransfer.php:503
 msgid "Số tiền"
 msgstr "Amount"
 
-#: app/src/Shop/Payment/LixBankTransfer.php:353
-#: app/src/Shop/Payment/LixBankTransfer.php:373
-#: app/src/Shop/Payment/LixBankTransfer.php:434
-#: app/src/Shop/Payment/LixBankTransfer.php:440
-#: app/src/Shop/Payment/LixBankTransfer.php:471
+#: app/src/Shop/Payment/LixBankTransfer.php:332
+msgid "Sao chép số tiền"
+msgstr "Copy amount"
+
+#: app/src/Shop/Payment/LixBankTransfer.php:337
+#: app/src/Shop/Payment/LixBankTransfer.php:469
+#: app/src/Shop/Payment/LixBankTransfer.php:475
+#: app/src/Shop/Payment/LixBankTransfer.php:506
 msgid "Nội dung chuyển khoản"
 msgstr "Transfer reference"
 
-#: app/src/Shop/Payment/LixBankTransfer.php:362
-#: app/src/Shop/Payment/LixBankTransfer.php:381
+#: app/src/Shop/Payment/LixBankTransfer.php:340
 msgid "Sao chép nội dung chuyển khoản"
 msgstr "Copy transfer reference"
+
+#: app/src/Shop/Payment/LixBankTransfer.php:351
+#: app/src/Shop/Payment/LixBankTransfer.php:356
+#: app/src/Shop/Payment/LixBankTransfer.php:437
+#: app/src/Shop/Payment/LixBankTransfer.php:496
+msgid "Thông tin chuyển khoản ngân hàng"
+msgstr "Bank transfer details"
+
+#: app/src/Shop/Payment/LixBankTransfer.php:358
+#: app/src/Shop/Payment/LixBankTransfer.php:440
+#: app/src/Shop/Payment/LixBankTransfer.php:497
+msgid "Vui lòng ghi chính xác nội dung chuyển khoản bên dưới để hệ thống tự động xác nhận đơn hàng."
+msgstr "Please include the exact transfer reference below so our system can automatically confirm your order."
+
+#: app/src/Shop/Payment/LixBankTransfer.php:373
+#: app/src/Shop/Payment/LixBankTransfer.php:447
+msgid "Mã QR chuyển khoản"
+msgstr "Bank transfer QR code"
+
+#: app/src/Shop/Payment/LixBankTransfer.php:409
+msgid "Vui lòng liên hệ cửa hàng để nhận thông tin tài khoản."
+msgstr "Please contact the store to receive bank account details."
+
+#: app/src/Shop/Payment/LixBankTransfer.php:413
+msgid "Cấu hình tài khoản ngân hàng chưa đầy đủ."
+msgstr "Bank account settings are incomplete."
+
+#: app/src/Shop/Payment/LixBankTransfer.php:415
+msgid "Cài đặt tài khoản ngân hàng"
+msgstr "Configure bank account"
 
 #: app/src/Shop/Payment/LixSepayWebhook.php:139
 msgid "Chưa cấu hình SePay API Key."
@@ -842,8 +875,8 @@ msgid "Xem đơn hàng: %s"
 msgstr "View order: %s"
 
 #: app/src/Shop/Shipping/Admin/LixShippingMetaBox.php:53
-#: app/src/Shop/Shipping/Front/LixOrderTracking.php:183
-#: app/src/Shop/Shipping/Front/LixOrderTracking.php:190
+#: app/src/Shop/Shipping/Front/LixOrderTracking.php:202
+#: app/src/Shop/Shipping/Front/LixOrderTracking.php:209
 #: theme/woocommerce/checkout/review-order.php:195
 msgid "Vận chuyển"
 msgstr "Shipping"
@@ -1501,34 +1534,38 @@ msgstr "Your order #{order_number} has been shipped"
 msgid "Đơn hàng của bạn đang trên đường giao"
 msgstr "Your order is on its way"
 
-#: app/src/Shop/Shipping/Front/LixOrderTracking.php:63
+#: app/src/Shop/Shipping/Front/LixOrderTracking.php:81
 msgid "Theo dõi đơn hàng"
 msgstr "Order Tracking"
 
 #. translators: %s: mã vận đơn
-#: app/src/Shop/Shipping/Front/LixOrderTracking.php:84
+#: app/src/Shop/Shipping/Front/LixOrderTracking.php:102
 #, php-format
 msgid "Sao chép mã vận đơn %s"
 msgstr "Copy tracking number %s"
 
-#: app/src/Shop/Shipping/Front/LixOrderTracking.php:99
-#: app/src/Shop/Shipping/Front/LixOrderTracking.php:103
+#: app/src/Shop/Shipping/Front/LixOrderTracking.php:117
+#: app/src/Shop/Shipping/Front/LixOrderTracking.php:121
 msgid "Sao chép mã"
 msgstr "Copy code"
 
-#: app/src/Shop/Shipping/Front/LixOrderTracking.php:119
+#: app/src/Shop/Shipping/Front/LixOrderTracking.php:137
 #: theme/woocommerce/emails/lix-customer-shipped.php:84
 msgid "Tra cứu trên trang hãng"
 msgstr "Track on carrier website"
 
+#: app/src/Shop/Shipping/Front/LixOrderTracking.php:138
+msgid "(mở tab mới)"
+msgstr "(opens in a new tab)"
+
 #. translators: %d: số mốc hành trình cũ hơn đang được thu gọn
-#: app/src/Shop/Shipping/Front/LixOrderTracking.php:139
+#: app/src/Shop/Shipping/Front/LixOrderTracking.php:158
 #, php-format
 msgid "Xem toàn bộ hành trình (%d)"
 msgstr "View full tracking history (%d)"
 
 #. translators: %s: thời điểm cập nhật hành trình gần nhất
-#: app/src/Shop/Shipping/Front/LixOrderTracking.php:160
+#: app/src/Shop/Shipping/Front/LixOrderTracking.php:179
 #, php-format
 msgid "Cập nhật lần cuối: %s"
 msgstr "Last updated: %s"
@@ -4674,6 +4711,8 @@ msgid "Bạn có ý tưởng mới, một dự án hay ho hay đơn giản là m
 msgstr "Have a new idea, an exciting project, or simply a journey to share? Don't hesitate — our door is always open!"
 
 #: theme/page_templates/template-contact.php:56
+#: theme/woocommerce/order/order-details-customer.php:50
+#: theme/woocommerce/order/order-details-customer.php:88
 msgid "Điện thoại"
 msgstr "Phone"
 
@@ -5968,6 +6007,7 @@ msgid "Thông tin liên hệ"
 msgstr "Contact information"
 
 #: theme/woocommerce/checkout/form-billing.php:59
+#: theme/woocommerce/order/order-details-customer.php:78
 msgid "Địa chỉ giao hàng"
 msgstr "Shipping address"
 
@@ -6032,6 +6072,14 @@ msgstr "Total"
 msgid "Điều khoản & điều kiện"
 msgstr "Terms & conditions"
 
+#. translators: %s: số đơn hàng
+#: theme/woocommerce/checkout/thankyou.php:39
+#: theme/woocommerce/checkout/thankyou.php:73
+#: theme/woocommerce/order/tracking.php:89
+#, php-format
+msgid "Đơn hàng #%s"
+msgstr "Order #%s"
+
 #. translators: %s: tên khách hàng
 #: theme/woocommerce/emails/lix-customer-shipped.php:28
 #: theme/woocommerce/emails/plain/lix-customer-shipped.php:27
@@ -6079,30 +6127,25 @@ msgid "Tra cứu trên trang hãng:"
 msgstr "Track on carrier website:"
 
 #: theme/woocommerce/order/form-tracking.php:49
-#: theme/woocommerce/order/form-tracking.php:120
-#: theme/woocommerce/order/form-tracking.php:122
 msgid "Tra cứu đơn hàng"
 msgstr "Track Order"
 
 #: theme/woocommerce/order/form-tracking.php:52
-msgid "Nhập mã đơn hàng và email bạn đã dùng khi đặt hàng để xem tình trạng đơn."
-msgstr "Enter your order ID and the billing email used at checkout to check your order status."
+msgid "Nhập mã đơn hàng và email thanh toán để xem tình trạng và hành trình đơn."
+msgstr "Enter your order number and billing email to view order status and tracking."
 
 #: theme/woocommerce/order/form-tracking.php:75
 msgid "Mã đơn hàng"
 msgstr "Order ID"
 
-#: theme/woocommerce/order/form-tracking.php:84
-msgid "Ví dụ: 2623"
-msgstr "e.g. 2623"
-
 #: theme/woocommerce/order/form-tracking.php:91
 msgid "Email thanh toán"
 msgstr "Billing email"
 
-#: theme/woocommerce/order/form-tracking.php:100
-msgid "email@example.com"
-msgstr "email@example.com"
+#: theme/woocommerce/order/form-tracking.php:120
+#: theme/woocommerce/order/form-tracking.php:122
+msgid "Tra cứu"
+msgstr "Track order"
 
 #: theme/woocommerce/order/form-tracking.php:140
 msgid "Mã đơn có trong email xác nhận đơn hàng."
@@ -6112,26 +6155,33 @@ msgstr "You can find your order ID in your order confirmation email."
 msgid "Xem tất cả đơn của bạn"
 msgstr "View all your orders"
 
-#. translators: %s: số đơn hàng
-#: theme/woocommerce/order/tracking.php:39
-#, php-format
-msgid "Đơn hàng #%s"
-msgstr "Order #%s"
+#: theme/woocommerce/order/order-details-customer.php:36
+msgid "Thông tin địa chỉ"
+msgstr "Address information"
 
-#: theme/woocommerce/order/tracking.php:46
-#: theme/woocommerce/order/tracking.php:107
-msgid "Tra cứu đơn khác"
-msgstr "Track another order"
+#: theme/woocommerce/order/order-details-customer.php:40
+msgid "Địa chỉ thanh toán"
+msgstr "Billing address"
 
-#. translators: 1: số đơn hàng, 2: ngày đặt hàng, 3: trạng thái đơn hàng
-#: theme/woocommerce/order/tracking.php:65
-#, php-format
-msgid "Đơn hàng #%1$s được đặt ngày %2$s, hiện đang ở trạng thái %3$s."
-msgstr "Order #%1$s was placed on %2$s and is currently %3$s."
+#: theme/woocommerce/order/order-details-customer.php:45
+msgid "Chưa có thông tin"
+msgstr "N/A"
 
-#: theme/woocommerce/order/tracking.php:79
+#: theme/woocommerce/order/order-details.php:69
+msgid "Đơn hàng"
+msgstr "Order"
+
+#: theme/woocommerce/order/order-details.php:117
+msgid "Ghi chú đơn hàng"
+msgstr "Order note"
+
+#: theme/woocommerce/order/tracking.php:53
 msgid "Cập nhật đơn hàng"
 msgstr "Order updates"
+
+#: theme/woocommerce/order/tracking.php:97
+msgid "Tra cứu đơn khác"
+msgstr "Track another order"
 
 #: block-gutenberg/lixroastery-blocks-site/block-container/block.json
 msgctxt "block title"
@@ -6222,6 +6272,15 @@ msgstr ""
 msgctxt "block title"
 msgid "Top Hero"
 msgstr ""
+
+#~ msgid "Nhập mã đơn hàng và email bạn đã dùng khi đặt hàng để xem tình trạng đơn."
+#~ msgstr "Enter your order ID and the billing email used at checkout to check your order status."
+
+#~ msgid "Ví dụ: 2623"
+#~ msgstr "e.g. 2623"
+
+#~ msgid "email@example.com"
+#~ msgstr "email@example.com"
 
 #~ msgid "Bước 1 — Bật cổng thanh toán: vào WooCommerce › Cài đặt › Thanh toán, bật Chuyển khoản ngân hàng (BACS) và/hoặc PayPal."
 #~ msgstr "Step 1 — Enable payment gateways: go to WooCommerce › Settings › Payments and enable Direct Bank Transfer (BACS) and/or PayPal."

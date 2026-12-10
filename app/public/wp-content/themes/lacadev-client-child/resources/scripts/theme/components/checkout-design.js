@@ -375,8 +375,31 @@ const initCheckoutDesign = () => {
 	}
 };
 
-if ( document.readyState === 'loading' ) {
-	document.addEventListener( 'DOMContentLoaded', initCheckoutDesign );
-} else {
+const initTrackingFormLabels = () => {
+	const trackForm = document.querySelector( 'form.track_order' );
+	if ( ! trackForm || trackForm.dataset.lixFloatBound === '1' ) {
+		return;
+	}
+	trackForm.dataset.lixFloatBound = '1';
+	syncFloatingLabels( trackForm );
+	trackForm.addEventListener( 'input', ( event ) => {
+		const row = event.target.closest?.( '.lix-field--float' );
+		if ( row ) {
+			row.classList.toggle(
+				'has-value',
+				String( event.target.value || '' ).trim() !== ''
+			);
+		}
+	} );
+};
+
+const bootShopDesign = () => {
 	initCheckoutDesign();
+	initTrackingFormLabels();
+};
+
+if ( document.readyState === 'loading' ) {
+	document.addEventListener( 'DOMContentLoaded', bootShopDesign );
+} else {
+	bootShopDesign();
 }

@@ -42,14 +42,14 @@ $orders_url = (is_user_logged_in() && function_exists('wc_get_account_endpoint_u
     : '';
 ?>
 
-<section class="lix-track-form container-fluid" aria-labelledby="lix-track-form-heading">
+<section class="lix-track-form" aria-labelledby="lix-track-form-heading">
     <div class="lix-track-form__card">
         <header class="lix-track-form__header">
-            <h2 id="lix-track-form-heading" class="lix-track-form__title">
+            <h1 id="lix-track-form-heading" class="lix-track-form__title lix-shop-heading">
                 <?php esc_html_e('Tra cứu đơn hàng', 'laca'); ?>
-            </h2>
+            </h1>
             <p class="lix-track-form__intro">
-                <?php esc_html_e('Nhập mã đơn hàng và email bạn đã dùng khi đặt hàng để xem tình trạng đơn.', 'laca'); ?>
+                <?php esc_html_e('Nhập mã đơn hàng và email thanh toán để xem tình trạng và hành trình đơn.', 'laca'); ?>
             </p>
         </header>
 
@@ -70,7 +70,7 @@ $orders_url = (is_user_logged_in() && function_exists('wc_get_account_endpoint_u
             ?>
 
             <div class="lix-track-form__fields">
-                <p class="form-row lix-track-form__field">
+                <p class="form-row lix-field lix-field--float lix-track-form__field<?php echo $order_id_value !== '' ? ' has-value' : ''; ?>">
                     <label class="lix-track-form__label" for="orderid">
                         <?php esc_html_e('Mã đơn hàng', 'laca'); ?>
                     </label>
@@ -81,12 +81,12 @@ $orders_url = (is_user_logged_in() && function_exists('wc_get_account_endpoint_u
                         id="orderid"
                         inputmode="numeric"
                         value="<?php echo esc_attr($order_id_value); ?>"
-                        placeholder="<?php esc_attr_e('Ví dụ: 2623', 'laca'); ?>"
+                        placeholder=" "
                         required
                     />
                 </p>
 
-                <p class="form-row lix-track-form__field">
+                <p class="form-row lix-field lix-field--float lix-track-form__field<?php echo $order_email_value !== '' ? ' has-value' : ''; ?>">
                     <label class="lix-track-form__label" for="order_email">
                         <?php esc_html_e('Email thanh toán', 'laca'); ?>
                     </label>
@@ -97,7 +97,7 @@ $orders_url = (is_user_logged_in() && function_exists('wc_get_account_endpoint_u
                         id="order_email"
                         autocomplete="email"
                         value="<?php echo esc_attr($order_email_value); ?>"
-                        placeholder="<?php esc_attr_e('email@example.com', 'laca'); ?>"
+                        placeholder=" "
                         required
                     />
                 </p>
@@ -115,11 +115,11 @@ $orders_url = (is_user_logged_in() && function_exists('wc_get_account_endpoint_u
             <p class="form-row lix-track-form__submit-row">
                 <button
                     type="submit"
-                    class="button lix-track-form__submit<?php echo esc_attr(wc_wp_theme_get_element_class_name('button') ? ' ' . wc_wp_theme_get_element_class_name('button') : ''); ?>"
+                    class="button lix-btn lix-btn--primary lix-track-form__submit<?php echo esc_attr(wc_wp_theme_get_element_class_name('button') ? ' ' . wc_wp_theme_get_element_class_name('button') : ''); ?>"
                     name="track"
-                    value="<?php esc_attr_e('Tra cứu đơn hàng', 'laca'); ?>"
+                    value="<?php esc_attr_e('Tra cứu', 'laca'); ?>"
                 >
-                    <?php esc_html_e('Tra cứu đơn hàng', 'laca'); ?>
+                    <?php esc_html_e('Tra cứu', 'laca'); ?>
                 </button>
             </p>
 

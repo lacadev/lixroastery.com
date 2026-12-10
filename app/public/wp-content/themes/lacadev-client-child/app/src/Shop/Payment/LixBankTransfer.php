@@ -8,7 +8,10 @@
  * - Hiển thị ở 3 vị trí: trang cảm ơn (`woocommerce_thankyou_bacs` priority 5),
  *   email khách (`woocommerce_email_before_order_table` khi đơn `on-hold`),
  *   và My Account › Xem đơn (`woocommerce_view_order` khi đơn `on-hold`).
- * - KHÔNG sửa filter `woocommerce_bacs_accounts`; chỉ bổ sung khối riêng phía trên.
+ * - KHÔNG sửa filter `woocommerce_bacs_accounts` và email (`WC_Gateway_BACS::email_instructions`).
+ *   Riêng trên trang cảm ơn (`woocommerce_thankyou_bacs`), khi cấu hình ngân hàng Lix đầy đủ
+ *   (BIN + số TK + chủ TK), gỡ `WC_Gateway_BACS::thankyou_page` để tránh lặp khối "Our bank details";
+ *   khi thiếu cấu hình Lix thì giữ nguyên khối mặc định của WC.
  *
  * @package LacaDevClientChild
  */
@@ -214,7 +217,9 @@ class LixBankTransfer
     }
 
     /**
-     * In khối VietQR / mã chuyển khoản trên trang cảm ơn (TRƯỚC khối BACS mặc định của WC).
+     * In khối VietQR / mã chuyển khoản trên trang cảm ơn.
+     * Khi cấu hình ngân hàng Lix đầy đủ (BIN + số TK + chủ TK), gỡ khối "Our bank details"
+     * mặc định của WC (`WC_Gateway_BACS::thankyou_page` priority 10) để tránh hiển thị trùng.
      *
      * @param int $order_id
      */
@@ -230,6 +235,16 @@ class LixBankTransfer
         }
 
         $this->renderWebBlock($order);
+
+        $cfg = self::bankConfig();
+        if ($cfg['bin'] !== '' && $cfg['account_no'] !== '' && $cfg['account_name'] !== '') {
+            $gateways = function_exists('WC') && WC()->payment_gateways()
+                ? WC()->payment_gateways()->payment_gateways()
+                : [];
+            if (isset($gateways['bacs'])) {
+                remove_action('woocommerce_thankyou_bacs', [$gateways['bacs'], 'thankyou_page'], 10);
+            }
+        }
     }
 
     /**
@@ -274,7 +289,7 @@ class LixBankTransfer
     }
 
     /**
-     * Khối giao diện web (thank-you & My Account).
+     * Khối giao diện web (thank-you, My Account & tra cứu đơn).
      */
     private function renderWebBlock(WC_Order $order): void
     {
@@ -283,6 +298,7 @@ class LixBankTransfer
         $cfg = self::bankConfig();
         $copy_label = __('Sao chép', 'laca');
         $copied_label = __('Đã sao chép', 'laca');
+        $amount_raw = (string) (int) round((float) $order->get_total());
         $status_url = add_query_arg(
             [
                 'order' => $order->get_id(),
@@ -291,6 +307,59 @@ class LixBankTransfer
             rest_url('lix/v1/order-status')
         );
         $paid_text = __('Đã nhận thanh toán. Cảm ơn bạn! Đơn hàng đang được xử lý.', 'laca');
+        $missing_bank_info = ($cfg['bin'] === '' || $cfg['account_no'] === '' || $cfg['account_name'] === '');
+
+        $rows = [];
+        if ($cfg['bank_name'] !== '') {
+            $rows[] = [
+                'label'     => __('Ngân hàng', 'laca'),
+                'value'     => esc_html($cfg['bank_name']),
+                'copy'      => '',
+                'aria'      => '',
+                'highlight' => false,
+                'code'      => false,
+            ];
+        }
+        if ($cfg['account_no'] !== '') {
+            $rows[] = [
+                'label'     => __('Số tài khoản', 'laca'),
+                'value'     => esc_html($cfg['account_no']),
+                'copy'      => $cfg['account_no'],
+                'aria'      => __('Sao chép số tài khoản', 'laca'),
+                'highlight' => false,
+                'code'      => true,
+            ];
+        }
+        if ($cfg['account_name'] !== '') {
+            $rows[] = [
+                'label'     => __('Chủ tài khoản', 'laca'),
+                'value'     => esc_html($cfg['account_name']),
+                'copy'      => $cfg['account_name'],
+                'aria'      => __('Sao chép tên chủ tài khoản', 'laca'),
+                'highlight' => false,
+                'code'      => false,
+            ];
+        }
+        $rows[] = [
+            'label'     => __('Số tiền', 'laca'),
+            'value'     => wp_kses_post($order->get_formatted_order_total()),
+            'copy'      => $amount_raw,
+            'aria'      => __('Sao chép số tiền', 'laca'),
+            'highlight' => false,
+            'code'      => false,
+        ];
+        $rows[] = [
+            'label'     => __('Nội dung chuyển khoản', 'laca'),
+            'value'     => esc_html($reference),
+            'copy'      => $reference,
+            'aria'      => __('Sao chép nội dung chuyển khoản', 'laca'),
+            'highlight' => true,
+            'code'      => true,
+        ];
+
+        $body_class = $qr_url !== ''
+            ? 'lix-bank-transfer__body lix-bank__body'
+            : 'lix-bank-transfer__note lix-bank__body lix-bank__body--no-qr';
         ?>
         <section
             class="lix-bank-transfer"
@@ -298,92 +367,73 @@ class LixBankTransfer
             data-status-url="<?php echo esc_url($status_url); ?>"
             data-paid-text="<?php echo esc_attr($paid_text); ?>"
         >
-            <div class="lix-bank-transfer__header">
-                <h2 class="lix-bank-transfer__title"><?php esc_html_e('Thông tin chuyển khoản ngân hàng', 'laca'); ?></h2>
-                <p class="lix-bank-transfer__desc">
+            <div class="lix-bank-transfer__header lix-bank__header">
+                <h2 class="lix-bank-transfer__title lix-shop-heading"><?php esc_html_e('Thông tin chuyển khoản ngân hàng', 'laca'); ?></h2>
+                <p class="lix-bank-transfer__desc lix-bank__desc">
                     <?php esc_html_e('Vui lòng ghi chính xác nội dung chuyển khoản bên dưới để hệ thống tự động xác nhận đơn hàng.', 'laca'); ?>
                 </p>
             </div>
 
-            <p class="lix-bank-transfer__status" role="status" aria-live="polite" hidden></p>
+            <p class="lix-bank-transfer__status lix-bank__status" role="status" aria-live="polite" hidden></p>
 
-            <?php if ($qr_url !== '') : ?>
-                <div class="lix-bank-transfer__body">
-                    <div class="lix-bank-transfer__qr">
+            <div class="<?php echo esc_attr($body_class); ?>">
+                <?php if ($qr_url !== '') : ?>
+                    <div class="lix-bank-transfer__qr lix-bank__qr">
                         <img
-                            class="lix-bank-transfer__qr-img"
+                            class="lix-bank-transfer__qr-img lix-bank__qr-img"
                             src="<?php echo esc_url($qr_url); ?>"
                             loading="lazy"
-                            width="300"
-                            height="auto"
+                            width="180"
+                            height="180"
                             alt="<?php esc_attr_e('Mã QR chuyển khoản', 'laca'); ?>"
                         />
                     </div>
-                    <table class="lix-bank-transfer__table">
-                        <tbody>
-                            <tr class="lix-bank-transfer__row">
-                                <th scope="row" class="lix-bank-transfer__label"><?php esc_html_e('Ngân hàng', 'laca'); ?></th>
-                                <td class="lix-bank-transfer__value"><?php echo esc_html($cfg['bank_name']); ?></td>
-                            </tr>
-                            <tr class="lix-bank-transfer__row">
-                                <th scope="row" class="lix-bank-transfer__label"><?php esc_html_e('Số tài khoản', 'laca'); ?></th>
-                                <td class="lix-bank-transfer__value">
-                                    <span class="lix-bank-transfer__code"><?php echo esc_html($cfg['account_no']); ?></span>
-                                    <button
-                                        type="button"
-                                        class="lix-bank-transfer__copy"
-                                        data-copy-value="<?php echo esc_attr($cfg['account_no']); ?>"
-                                        data-label-default="<?php echo esc_attr($copy_label); ?>"
-                                        data-label-copied="<?php echo esc_attr($copied_label); ?>"
-                                        aria-label="<?php esc_attr_e('Sao chép số tài khoản', 'laca'); ?>"
-                                    >
-                                        <?php echo esc_html($copy_label); ?>
-                                    </button>
-                                </td>
-                            </tr>
-                            <tr class="lix-bank-transfer__row">
-                                <th scope="row" class="lix-bank-transfer__label"><?php esc_html_e('Chủ tài khoản', 'laca'); ?></th>
-                                <td class="lix-bank-transfer__value"><?php echo esc_html($cfg['account_name']); ?></td>
-                            </tr>
-                            <tr class="lix-bank-transfer__row">
-                                <th scope="row" class="lix-bank-transfer__label"><?php esc_html_e('Số tiền', 'laca'); ?></th>
-                                <td class="lix-bank-transfer__value"><?php echo wp_kses_post($order->get_formatted_order_total()); ?></td>
-                            </tr>
-                            <tr class="lix-bank-transfer__row lix-bank-transfer__row--highlight">
-                                <th scope="row" class="lix-bank-transfer__label"><?php esc_html_e('Nội dung chuyển khoản', 'laca'); ?></th>
-                                <td class="lix-bank-transfer__value">
-                                    <strong class="lix-bank-transfer__code"><?php echo esc_html($reference); ?></strong>
-                                    <button
-                                        type="button"
-                                        class="lix-bank-transfer__copy"
-                                        data-copy-value="<?php echo esc_attr($reference); ?>"
-                                        data-label-default="<?php echo esc_attr($copy_label); ?>"
-                                        data-label-copied="<?php echo esc_attr($copied_label); ?>"
-                                        aria-label="<?php esc_attr_e('Sao chép nội dung chuyển khoản', 'laca'); ?>"
-                                    >
-                                        <?php echo esc_html($copy_label); ?>
-                                    </button>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
+                <?php endif; ?>
+
+                <div class="lix-bank__details">
+                    <dl class="lix-bank__list">
+                        <?php foreach ($rows as $row) : ?>
+                            <div class="lix-bank__row<?php echo $row['highlight'] ? ' lix-bank__row--highlight' : ''; ?>">
+                                <dt class="lix-bank__label"><?php echo esc_html($row['label']); ?></dt>
+                                <dd class="lix-bank__value">
+                                    <?php if ($row['code']) : ?>
+                                        <strong class="lix-bank-transfer__code lix-bank__code"><?php echo $row['value']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Đã escape khi dựng mảng $rows. ?></strong>
+                                    <?php else : ?>
+                                        <span class="lix-bank__text"><?php echo $row['value']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Đã escape khi dựng mảng $rows. ?></span>
+                                    <?php endif; ?>
+
+                                    <?php if ($row['copy'] !== '') : ?>
+                                        <button
+                                            type="button"
+                                            class="lix-bank-transfer__copy"
+                                            data-copy-value="<?php echo esc_attr($row['copy']); ?>"
+                                            data-label-default="<?php echo esc_attr($copy_label); ?>"
+                                            data-label-copied="<?php echo esc_attr($copied_label); ?>"
+                                            aria-label="<?php echo esc_attr($row['aria']); ?>"
+                                        >
+                                            <?php echo esc_html($copy_label); ?>
+                                        </button>
+                                    <?php endif; ?>
+                                </dd>
+                            </div>
+                        <?php endforeach; ?>
+                    </dl>
+
+                    <?php if ($missing_bank_info) : ?>
+                        <p class="lix-bank__missing-notice">
+                            <?php esc_html_e('Vui lòng liên hệ cửa hàng để nhận thông tin tài khoản.', 'laca'); ?>
+                        </p>
+                        <?php if (current_user_can('manage_woocommerce') && class_exists('LixShopSettings')) : ?>
+                            <p class="lix-bank__admin-hint">
+                                <?php esc_html_e('Cấu hình tài khoản ngân hàng chưa đầy đủ.', 'laca'); ?>
+                                <a class="lix-bank__admin-link" href="<?php echo esc_url(LixShopSettings::tabUrl('bank')); ?>">
+                                    <?php esc_html_e('Cài đặt tài khoản ngân hàng', 'laca'); ?>
+                                </a>
+                            </p>
+                        <?php endif; ?>
+                    <?php endif; ?>
                 </div>
-            <?php else : ?>
-                <div class="lix-bank-transfer__note">
-                    <span class="lix-bank-transfer__label"><?php esc_html_e('Nội dung chuyển khoản', 'laca'); ?>:</span>
-                    <strong class="lix-bank-transfer__code"><?php echo esc_html($reference); ?></strong>
-                    <button
-                        type="button"
-                        class="lix-bank-transfer__copy"
-                        data-copy-value="<?php echo esc_attr($reference); ?>"
-                        data-label-default="<?php echo esc_attr($copy_label); ?>"
-                        data-label-copied="<?php echo esc_attr($copied_label); ?>"
-                        aria-label="<?php esc_attr_e('Sao chép nội dung chuyển khoản', 'laca'); ?>"
-                    >
-                        <?php echo esc_html($copy_label); ?>
-                    </button>
-                </div>
-            <?php endif; ?>
+            </div>
         </section>
         <?php
     }

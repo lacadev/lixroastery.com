@@ -17,7 +17,7 @@
  * @var bool $show_downloads Controls whether the downloads table should be rendered.
  */
 
- // phpcs:disable WooCommerce.Commenting.CommentHooks.MissingHookComment
+// phpcs:disable WooCommerce.Commenting.CommentHooks.MissingHookComment
 
 defined( 'ABSPATH' ) || exit;
 
@@ -40,8 +40,10 @@ $actions            = array_filter(
 
 // We make sure the order belongs to the user. This will also be true if the user is a guest, and the order belongs to a guest (userID === 0).
 $show_customer_details = $order->get_user_id() === get_current_user_id();
+$is_split              = function_exists( 'lix_order_layout_is_split' ) && lix_order_layout_is_split();
 
 if ( $show_downloads ) {
+	ob_start();
 	wc_get_template(
 		'order/order-downloads.php',
 		array(
@@ -49,23 +51,26 @@ if ( $show_downloads ) {
 			'show_title' => true,
 		)
 	);
+	$downloads_html = (string) ob_get_clean();
+	if ( $is_split ) {
+		lix_order_layout_push_main( 'extra', $downloads_html );
+	} else {
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Template gốc WC đã escape.
+		echo $downloads_html;
+	}
 }
+
+ob_start();
 ?>
-<section class="woocommerce-order-details">
+<section class="woocommerce-order-details lix-order-summary">
 	<?php do_action( 'woocommerce_order_details_before_order_table', $order ); ?>
 
-	<h2 class="woocommerce-order-details__title"><?php esc_html_e( 'Order details', 'woocommerce' ); ?></h2>
+	<h2 class="woocommerce-order-details__title lix-shop-heading lix-order-summary__title">
+		<?php esc_html_e( 'Đơn hàng', 'laca' ); ?>
+	</h2>
 
-	<table class="woocommerce-table woocommerce-table--order-details shop_table order_details">
-
-		<thead>
-			<tr>
-				<th class="woocommerce-table__product-name product-name"><?php esc_html_e( 'Product', 'woocommerce' ); ?></th>
-				<th class="woocommerce-table__product-table product-total"><?php esc_html_e( 'Total', 'woocommerce' ); ?></th>
-			</tr>
-		</thead>
-
-		<tbody>
+	<div class="lix-order-summary__card">
+		<ul class="lix-order-summary__items">
 			<?php
 			do_action( 'woocommerce_order_details_before_order_table_items', $order );
 
@@ -87,60 +92,69 @@ if ( $show_downloads ) {
 
 			do_action( 'woocommerce_order_details_after_order_table_items', $order );
 			?>
-		</tbody>
+		</ul>
 
-		<tfoot>
+		<dl class="lix-totals lix-order-summary__totals">
 			<?php
-			foreach ( $order->get_order_item_totals() as $key => $total ) {
-				?>
-					<tr>
-						<th scope="row"><?php echo esc_html( $total['label'] ); ?></th>
-						<td><?php echo wp_kses_post( $total['value'] ); ?></td>
-					</tr>
-					<?php
+			$item_totals = $order->get_order_item_totals();
+			if ( isset( $item_totals['order_total'] ) ) {
+				$order_total_row = $item_totals['order_total'];
+				unset( $item_totals['order_total'] );
+				$item_totals['order_total'] = $order_total_row;
 			}
-			?>
-			<?php if ( $order->get_customer_note() ) : ?>
-				<tr>
-					<th><?php esc_html_e( 'Note:', 'woocommerce' ); ?></th>
-					<td>
+			foreach ( $item_totals as $key => $total ) :
+				$is_total_row = ( 'order_total' === $key );
+				?>
+				<div class="lix-totals__row<?php echo $is_total_row ? ' lix-totals__row--total' : ''; ?> lix-order-summary__total-<?php echo esc_attr( sanitize_html_class( (string) $key ) ); ?>">
+					<dt><?php echo esc_html( rtrim( (string) $total['label'], ':' ) ); ?></dt>
+					<dd><?php echo wp_kses_post( $total['value'] ); ?></dd>
+				</div>
+			<?php endforeach; ?>
+		</dl>
+
+		<?php if ( $order->get_customer_note() ) : ?>
+			<div class="lix-order-summary__note">
+				<span class="lix-order-summary__note-label"><?php esc_html_e( 'Ghi chú đơn hàng', 'laca' ); ?></span>
+				<p class="lix-order-summary__note-text">
 					<?php
 					$customer_note = wc_wptexturize_order_note( $order->get_customer_note() );
 					echo wp_kses( nl2br( $customer_note ), array( 'br' => array() ) );
 					?>
-					</td>
-				</tr>
-			<?php endif; ?>
-			<?php
-			if ( ! empty( $actions ) ) :
+				</p>
+			</div>
+		<?php endif; ?>
+
+		<?php if ( ! empty( $actions ) ) : ?>
+			<div class="lix-order-summary__actions">
+				<?php
+				$wp_button_class = wc_wp_theme_get_element_class_name( 'button' ) ? ' ' . wc_wp_theme_get_element_class_name( 'button' ) : '';
+				foreach ( $actions as $key => $action ) { // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+					if ( empty( $action['aria-label'] ) ) {
+						/* translators: %1$s Action name, %2$s Order number. */
+						$action_aria_label = sprintf( __( '%1$s order number %2$s', 'woocommerce' ), $action['name'], $order->get_order_number() );
+					} else {
+						$action_aria_label = $action['aria-label'];
+					}
+					echo '<a href="' . esc_url( $action['url'] ) . '" class="woocommerce-button' . esc_attr( $wp_button_class ) . ' button lix-btn lix-btn--outline ' . esc_attr( sanitize_html_class( $key ) ) . ' order-actions-button" aria-label="' . esc_attr( $action_aria_label ) . '">' . esc_html( $action['name'] ) . '</a>';
+					unset( $action_aria_label );
+				}
 				?>
-			<tr>
-				<th class="order-actions--heading"><?php esc_html_e( 'Actions', 'woocommerce' ); ?>:</th>
-				<td>
-						<?php
-						$wp_button_class = wc_wp_theme_get_element_class_name( 'button' ) ? ' ' . wc_wp_theme_get_element_class_name( 'button' ) : '';
-						foreach ( $actions as $key => $action ) { // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
-							if ( empty( $action['aria-label'] ) ) {
-								// Generate the aria-label based on the action name.
-								/* translators: %1$s Action name, %2$s Order number. */
-								$action_aria_label = sprintf( __( '%1$s order number %2$s', 'woocommerce' ), $action['name'], $order->get_order_number() );
-							} else {
-								$action_aria_label = $action['aria-label'];
-							}
-								echo '<a href="' . esc_url( $action['url'] ) . '" class="woocommerce-button' . esc_attr( $wp_button_class ) . ' button ' . sanitize_html_class( $key ) . ' order-actions-button " aria-label="' . esc_attr( $action_aria_label ) . '">' . esc_html( $action['name'] ) . '</a>';
-								unset( $action_aria_label );
-						}
-						?>
-					</td>
-				</tr>
-			<?php endif; ?>
-		</tfoot>
-	</table>
+			</div>
+		<?php endif; ?>
+	</div>
 
 	<?php do_action( 'woocommerce_order_details_after_order_table', $order ); ?>
 </section>
-
 <?php
+$summary_html = (string) ob_get_clean();
+
+if ( $is_split ) {
+	lix_order_layout_push_aside( $summary_html );
+} else {
+	// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Nội dung đã escape trong template.
+	echo $summary_html;
+}
+
 /**
  * Action hook fired after the order details.
  *
@@ -150,5 +164,14 @@ if ( $show_downloads ) {
 do_action( 'woocommerce_after_order_details', $order );
 
 if ( $show_customer_details ) {
+	ob_start();
 	wc_get_template( 'order/order-details-customer.php', array( 'order' => $order ) );
+	$customer_html = (string) ob_get_clean();
+
+	if ( $is_split ) {
+		lix_order_layout_push_main( 'addresses', $customer_html );
+	} else {
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Nội dung đã escape trong order-details-customer.php.
+		echo $customer_html;
+	}
 }

@@ -48,6 +48,24 @@ class LixOrderTracking
             return;
         }
 
+        if (function_exists('lix_order_layout_is_split') && lix_order_layout_is_split()) {
+            ob_start();
+            $this->renderSection($order, $shipments);
+            lix_order_layout_push_main('shipping', (string) ob_get_clean());
+            return;
+        }
+
+        $this->renderSection($order, $shipments);
+    }
+
+    /**
+     * Xuất HTML khối theo dõi đơn hàng cho các vận đơn hiệu lực.
+     *
+     * @param WC_Order      $order
+     * @param LixShipment[] $shipments
+     */
+    private function renderSection(WC_Order $order, array $shipments): void
+    {
         $events_by_code = $this->activeEventsByCode($order, $shipments);
 
         $dt_format = trim((string) get_option('date_format') . ' ' . (string) get_option('time_format'));
@@ -117,15 +135,16 @@ class LixOrderTracking
                                         rel="noopener noreferrer"
                                     >
                                         <?php esc_html_e('Tra cứu trên trang hãng', 'laca'); ?>
+                                        <span class="screen-reader-text"> <?php esc_html_e('(mở tab mới)', 'laca'); ?></span>
                                     </a>
                                 <?php endif; ?>
                             </div>
                         </div>
 
                         <?php if (!empty($visible_events)) : ?>
-                            <ol class="lix-order-tracking__events">
-                                <?php foreach ($visible_events as $ev) : ?>
-                                    <?php $this->renderEventItem($ev, $dt_format); ?>
+                            <ol class="lix-order-tracking__events lix-timeline">
+                                <?php foreach ($visible_events as $ev_index => $ev) : ?>
+                                    <?php $this->renderEventItem($ev, $dt_format, $ev_index === 0); ?>
                                 <?php endforeach; ?>
                             </ol>
                         <?php endif; ?>
@@ -141,9 +160,9 @@ class LixOrderTracking
                                     ));
                                     ?>
                                 </summary>
-                                <ol class="lix-order-tracking__events lix-order-tracking__events--more">
+                                <ol class="lix-order-tracking__events lix-order-tracking__events--more lix-timeline">
                                     <?php foreach ($hidden_events as $ev) : ?>
-                                        <?php $this->renderEventItem($ev, $dt_format); ?>
+                                        <?php $this->renderEventItem($ev, $dt_format, false); ?>
                                     <?php endforeach; ?>
                                 </ol>
                             </details>
@@ -289,18 +308,19 @@ class LixOrderTracking
     /**
      * In 1 mốc hành trình vận chuyển (escape 100%, giữ nguyên mô tả gốc từ hãng).
      */
-    private function renderEventItem(LixTrackingEvent $event, string $dt_format): void
+    private function renderEventItem(LixTrackingEvent $event, string $dt_format, bool $is_latest = false): void
     {
+        $item_class = 'lix-order-tracking__event lix-timeline__item' . ($is_latest ? ' lix-timeline__item--latest' : '');
         ?>
-        <li class="lix-order-tracking__event">
-            <time class="lix-order-tracking__time" datetime="<?php echo esc_attr(wp_date('c', $event->occurred_at)); ?>">
+        <li class="<?php echo esc_attr($item_class); ?>">
+            <time class="lix-order-tracking__time lix-timeline__time" datetime="<?php echo esc_attr(wp_date('c', $event->occurred_at)); ?>">
                 <?php echo esc_html(wp_date($dt_format, $event->occurred_at)); ?>
             </time>
-            <span class="lix-order-tracking__event-status">
+            <span class="lix-order-tracking__event-status lix-timeline__title">
                 <?php echo esc_html(LixTrackingEvent::statusLabel($event->status)); ?>
             </span>
             <?php if ($event->description !== '') : ?>
-                <span class="lix-order-tracking__event-desc">
+                <span class="lix-order-tracking__event-desc lix-timeline__desc">
                     <?php echo esc_html($event->description); ?>
                 </span>
             <?php endif; ?>

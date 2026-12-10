@@ -1,9 +1,35 @@
 @use "../abstracts/variables" as *;
 @use "../abstracts/mixin" as *;
+@use "./shop-common" as *;
 
-// === Khối "Theo dõi đơn hàng" phía khách (thank-you / My Account / tra cứu đơn) ===
-// Thắng rule toàn cục `section { padding: ... 0 !important; }` trong _common-blocks.scss mà không phá BEM `&__` bên dưới.
-section.lix-order-tracking {
+/**
+ * Giao diện trang Tra cứu đơn hàng, Đặt hàng thành công và Chi tiết đơn
+ * (ORDER-TRACKING-DESIGN), đồng bộ ngôn ngữ thiết kế với trang Thanh toán.
+ * - Chỉ sử dụng biến/mixin của theme, 0 hex mới, 0 inline style, nest ≤ 3.
+ * - Thắng rule toàn cục `section { padding: ... 0 !important; }` trong _common-blocks.scss.
+ */
+
+// === Khung ngoài & khoảng cách an toàn dưới header sticky ===
+section.lix-track-form {
+    padding: rem(48) 0 rem(96) !important;
+
+    @include maxWidth($sm) {
+        padding: rem(24) 0 rem(64) !important;
+    }
+}
+
+section.lix-track-result {
+    padding: rem(36) 0 rem(96) !important;
+
+    @include maxWidth($sm) {
+        padding: rem(20) 0 rem(64) !important;
+    }
+}
+
+section.lix-bank-transfer,
+section.lix-order-tracking,
+section.lix-track__notes,
+section.woocommerce-bacs-bank-details {
     padding: rem(24) !important;
 
     @include maxWidth($sm) {
@@ -11,38 +37,908 @@ section.lix-order-tracking {
     }
 }
 
-.lix-order-tracking {
-    margin: rem(28) 0 rem(32);
-    padding: rem(24);
-    background: $lightColor;
-    border: 1px solid rgba($darkColor, 0.1);
-    border-top: rem(3) solid $darkColor;
-    border-radius: rem(6);
+section.woocommerce-order-details,
+section.woocommerce-customer-details {
+    padding: 0 !important;
+}
+
+// === Notice trên trang Tra cứu đơn hàng (không xanh/tím mặc định WC) ===
+.woocommerce:has(.lix-track-form) > .woocommerce-notices-wrapper {
+    max-width: rem(560);
+    margin: rem(24) auto rem(-28);
+
+    @include container-gutter(padding);
+}
+
+.lix-track-form__notices .woocommerce-error,
+.woocommerce:has(.lix-track-form) > .woocommerce-notices-wrapper .woocommerce-error,
+.lix-thankyou .woocommerce-notice--error {
+    margin: 0 0 rem(20);
+    padding: rem(14) rem(18);
+    list-style: none;
+    background: var(--laca-bg, $lightColor);
+    border: 1px solid rgba($darkColor, 0.14);
+    border-top: rem(2) solid $errorColor;
+    border-radius: rem(4);
+    color: $errorColor;
+    font-family: $mainFont;
+
+    &::before {
+        display: none;
+    }
+
+    @include resFont(rem(13), rem(14));
+}
+
+// === Form tra cứu đơn hàng (card căn giữa max 560px + floating labels) ===
+.lix-track-form {
+    max-width: rem(1440);
+    margin: 0 auto;
     font-family: $mainFont;
     color: $darkColor;
 
-    &__title {
-        margin: 0 0 rem(18);
-        font-family: $subFont;
-        font-weight: $medium;
-        text-transform: uppercase;
-        letter-spacing: 0.03em;
-        color: $darkColor;
+    &__card {
+        max-width: rem(560);
+        margin-inline: auto;
+        padding: rem(32);
 
-        @include resFont(rem(16), rem(18));
+        @extend %lix-card;
     }
 
-    &__list {
+    &__header {
+        margin-bottom: rem(24);
+    }
+
+    &__title {
+        margin: 0 0 rem(8);
+
+        @include resFont(rem(20), rem(24));
+    }
+
+    &__intro {
+        margin: 0;
+        color: rgba($darkColor, 0.65);
+        line-height: 1.5;
+
+        @include resFont(rem(13), rem(14));
+    }
+
+    &__notices {
+        margin-bottom: rem(20);
+    }
+
+    &__fields {
         display: flex;
         flex-direction: column;
         gap: rem(16);
     }
 
+    &__field {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+
+        &:focus-within > label,
+        &.has-value > label,
+        &:has(input:not(:placeholder-shown)) > label {
+            top: rem(7);
+            transform: none;
+            font-size: rem(11);
+            color: rgba($darkColor, 0.58);
+        }
+
+        &:focus-within > label {
+            color: $primaryColor;
+        }
+
+        @extend %lix-floating-field;
+    }
+
+    &__submit-row {
+        margin: rem(20) 0 0;
+    }
+
+    &__submit.button {
+        width: 100%;
+    }
+
+    &__footer {
+        margin-top: rem(22);
+        padding-top: rem(18);
+        border-top: 1px solid rgba($darkColor, 0.1);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: rem(10);
+    }
+
+    &__hint,
+    &__account {
+        margin: 0;
+        color: rgba($darkColor, 0.62);
+
+        @include resFont(rem(13), rem(13));
+    }
+
+    &__account-link {
+        color: $darkColor;
+        font-weight: $medium;
+        text-decoration: underline;
+        text-underline-offset: rem(3);
+
+        &:hover {
+            color: $primaryColor;
+        }
+    }
+
+    @include maxWidth($sm) {
+        &__card {
+            padding: rem(20);
+        }
+
+        &__footer {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+    }
+    @include container-gutter(padding);
+}
+
+// === Bố cục 2 cột dùng chung: Tra cứu đơn hàng & Đặt hàng thành công ===
+.lix-track {
+    --lix-sticky-top: #{rem(96)};
+
+    font-family: $mainFont;
+    color: $darkColor;
+    scroll-margin-top: var(--lix-sticky-top);
+
+    &__inner {
+        max-width: rem(1440);
+        margin: 0 auto;
+    }
+
+    &__header {
+        margin-bottom: rem(32);
+    }
+
+    &__top {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: rem(12) rem(16);
+        margin-bottom: rem(12);
+    }
+
+    &__title {
+        margin: 0;
+        font-family: $subFont;
+        font-weight: $medium;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: $darkColor;
+        line-height: 1.25;
+
+        @include resFont(rem(22), rem(28));
+    }
+
+    &__strip {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: rem(10) rem(20);
+        padding-bottom: rem(20);
+        border-bottom: 1px solid rgba($darkColor, 0.1);
+    }
+
+    &__meta-item {
+        display: inline-flex;
+        align-items: baseline;
+        gap: rem(6);
+        color: $darkColor;
+
+        @include resFont(rem(13), rem(14));
+    }
+
+    &__meta-label {
+        color: rgba($darkColor, 0.58);
+    }
+
+    &__grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.08fr) minmax(rem(340), 0.92fr);
+        grid-template-areas: "main aside";
+        column-gap: rem(72);
+        row-gap: rem(32);
+        align-items: start;
+    }
+
+    &__main {
+        grid-area: main;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: rem(28);
+    }
+
+    &__aside {
+        grid-area: aside;
+        min-width: 0;
+        align-self: start;
+        position: sticky;
+        top: var(--lix-sticky-top);
+    }
+
+    &__notes {
+        margin: 0;
+
+        @extend %lix-card;
+    }
+
+    &__notes-title {
+        margin-bottom: rem(16);
+    }
+
+    &__notes-list.commentlist {
+        margin: 0;
+        padding: 0 0 0 rem(18);
+    }
+
+    &__note.comment {
+        margin: 0;
+        padding: 0;
+    }
+
+    &__note-meta,
+    &__note-body {
+        margin: 0;
+        padding: 0;
+    }
+
+    &__note-body p {
+        margin: 0;
+    }
+
+    @include maxWidth($lg) {
+        &__grid {
+            column-gap: rem(44);
+        }
+    }
+
+    @include maxWidth($sm) {
+        &__header {
+            margin-bottom: rem(24);
+        }
+
+        &__top {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        &__grid {
+            grid-template-columns: minmax(0, 1fr);
+            grid-template-areas:
+                "aside"
+                "main";
+            row-gap: rem(24);
+        }
+
+        &__aside {
+            position: static;
+        }
+
+        &__main {
+            gap: rem(20);
+        }
+    }
+}
+
+.lix-track-result {
+    max-width: rem(1440);
+    margin: 0 auto;
+
+    @include container-gutter(padding);
+}
+
+.lix-track-result__back {
+    flex-shrink: 0;
+
+    @include maxWidth($sm) {
+        width: 100%;
+    }
+}
+
+body.admin-bar .lix-track {
+    --lix-sticky-top: #{rem(128)};
+}
+
+// === Trang Đặt hàng thành công (nằm sẵn trong body.woocommerce-checkout .woocommerce) ===
+.woocommerce-order {
+    padding: rem(36) 0 rem(96);
+
+    .woocommerce-bacs-bank-details {
+        margin: 0;
+
+        &[hidden] {
+            display: none;
+        }
+
+        h2,
+        h3 {
+            font-family: $subFont;
+            font-weight: $medium;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: $darkColor;
+            margin: 0 0 rem(12);
+
+            @include resFont(rem(15), rem(16));
+        }
+
+        ul.wc-bacs-bank-details {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-wrap: wrap;
+            gap: rem(12) rem(24);
+        }
+
+        li {
+            margin: 0;
+            padding: 0;
+            border: 0;
+            font-family: $mainFont;
+            color: rgba($darkColor, 0.72);
+
+            strong {
+                display: block;
+                margin-top: rem(2);
+                color: $darkColor;
+                font-weight: $medium;
+            }
+
+            @include resFont(rem(13), rem(14));
+        }
+
+        @extend %lix-card;
+    }
+
+    @include maxWidth($sm) {
+        padding: rem(20) 0 rem(64);
+    }
+}
+
+.lix-thankyou {
+    .woocommerce-thankyou-order-received {
+        margin: 0 0 rem(16);
+        padding: rem(12) rem(16);
+        background: rgba($primaryColor, 0.07);
+        border: 1px solid rgba($primaryColor, 0.22);
+        border-radius: rem(4);
+        color: $primaryColor;
+        font-family: $mainFont;
+        font-weight: $medium;
+
+        @include resFont(rem(13), rem(14));
+    }
+
+    &__failed {
+        max-width: rem(640);
+        margin: 0 auto rem(32);
+    }
+
+    &__failed-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: rem(12);
+        border: 0;
+        padding: 0;
+        background: transparent;
+    }
+}
+
+// === Cột phải (hoặc standalone): Card Tóm tắt đơn hàng (giống CART của Checkout) ===
+.lix-order-summary {
+    &__title {
+        margin-bottom: rem(16);
+    }
+
+    &__card {
+        @extend %lix-card;
+    }
+
+    &__items {
+        list-style: none;
+        margin: 0 0 rem(20);
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: rem(18);
+    }
+
     &__item {
-        padding: rem(18) rem(20);
+        display: grid;
+        grid-template-columns: rem(80) minmax(0, 1fr) auto;
+        gap: rem(14);
+        align-items: start;
+        padding-bottom: rem(18);
+        border-bottom: 1px solid rgba($darkColor, 0.08);
+
+        &:last-child {
+            padding-bottom: 0;
+            border-bottom: 0;
+        }
+    }
+
+    &__thumb {
+        width: rem(80);
+        height: rem(80);
+        border-radius: rem(4);
+        overflow: hidden;
+        background: $lightColor;
+        flex-shrink: 0;
+    }
+
+    &__thumb-img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    &__info {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: rem(4);
+    }
+
+    &__name {
+        font-family: $subFont;
+        font-weight: $medium;
+        color: $darkColor;
+        line-height: 1.3;
+        overflow-wrap: anywhere;
+
+        @include resFont(rem(14), rem(15));
+    }
+
+    &__name-link {
+        color: $darkColor;
+        text-decoration: none;
+
+        &:hover,
+        &:focus-visible {
+            color: $darkColor;
+            text-decoration: underline;
+            text-underline-offset: rem(3);
+        }
+    }
+
+    &__subtitle {
+        margin: 0;
+        font-family: $mainFont;
+        color: rgba($darkColor, 0.56);
+        line-height: 1.35;
+
+        @include resFont(rem(12), rem(12));
+    }
+
+    &__qty-row {
+        font-family: $mainFont;
+        color: rgba($darkColor, 0.65);
+
+        @include resFont(rem(12), rem(13));
+    }
+
+    &__price {
+        font-family: $mainFont;
+        font-weight: $medium;
+        color: $darkColor;
+        white-space: nowrap;
+
+        @include resFont(rem(13), rem(14));
+    }
+
+    .wc-item-meta {
+        list-style: none;
+        margin: rem(4) 0 0;
+        padding: 0;
+        color: rgba($darkColor, 0.58);
+
+        li {
+            margin: 0;
+        }
+
+        p {
+            display: inline;
+            margin: 0;
+        }
+
+        @include resFont(rem(12), rem(12));
+    }
+
+    &__purchase-note {
+        margin-top: rem(6);
+        color: rgba($darkColor, 0.7);
+
+        p {
+            margin: 0;
+        }
+
+        @include resFont(rem(12), rem(13));
+    }
+
+    &__note {
+        margin-top: rem(16);
+        padding-top: rem(14);
+        border-top: 1px solid rgba($darkColor, 0.08);
+    }
+
+    &__note-label {
+        display: block;
+        margin-bottom: rem(4);
+        font-weight: $medium;
+        color: rgba($darkColor, 0.6);
+
+        @include resFont(rem(12), rem(12));
+    }
+
+    &__note-text {
+        margin: 0;
+        color: $darkColor;
+        line-height: 1.5;
+
+        @include resFont(rem(13), rem(14));
+    }
+
+    &__actions {
+        margin-top: rem(18);
+        padding-top: rem(16);
+        border-top: 1px solid rgba($darkColor, 0.08);
+        display: flex;
+        flex-wrap: wrap;
+        gap: rem(10);
+    }
+
+    .order-again {
+        margin: rem(16) 0 0;
+
+        .button {
+            width: 100%;
+            min-height: rem(44);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid rgba($darkColor, 0.28);
+            border-radius: rem(4);
+            background: transparent;
+            color: $darkColor;
+            font-family: $subFont;
+            font-weight: $regular;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            text-decoration: none;
+            transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+
+            &:hover,
+            &:focus-visible {
+                border-color: $primaryColor;
+                background: $primaryColor;
+                color: var(--laca-bg, $lightColor);
+            }
+        }
+    }
+
+    @include maxWidth($sm) {
+        &__card {
+            padding: rem(16);
+        }
+
+        &__item {
+            grid-template-columns: rem(64) minmax(0, 1fr);
+            gap: rem(12);
+        }
+
+        &__thumb {
+            width: rem(64);
+            height: rem(64);
+        }
+
+        &__price {
+            grid-column: 2;
+        }
+    }
+}
+
+// === Khối chuyển khoản ngân hàng & mã VietQR ===
+.lix-bank-transfer {
+    margin: 0;
+    font-family: $mainFont;
+    color: $darkColor;
+
+    &__header {
+        margin-bottom: rem(20);
+    }
+
+    &__title {
+        margin: 0 0 rem(6);
+    }
+
+    &__desc {
+        margin: 0;
+        color: rgba($darkColor, 0.65);
+        line-height: 1.5;
+
+        @include resFont(rem(13), rem(14));
+    }
+
+    &__status {
+        margin: 0;
+        padding: rem(14) rem(16);
+        background: rgba($primaryColor, 0.08);
+        border: 1px solid $primaryColor;
+        border-radius: rem(4);
+        font-weight: $medium;
+        color: $primaryColor;
+
+        @include resFont(rem(13), rem(14));
+    }
+
+    &__copy {
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: rem(5) rem(11);
+        border: 1px solid rgba($darkColor, 0.28);
+        border-radius: rem(4);
+        background: transparent;
+        color: $darkColor;
+        font-family: $mainFont;
+        font-weight: $medium;
+        cursor: pointer;
+        transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+
+        &:hover,
+        &.is-copied {
+            border-color: $primaryColor;
+            background: $primaryColor;
+            color: var(--laca-bg, $lightColor);
+        }
+
+        &:focus-visible {
+            outline: 2px solid $primaryColor;
+            outline-offset: 2px;
+        }
+
+        @include resFont(rem(12), rem(12));
+    }
+
+    &__code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-weight: $semiBold;
+        letter-spacing: 0.04em;
+        color: $primaryColor;
+        word-break: break-word;
+    }
+
+    @extend %lix-card;
+}
+
+.lix-bank {
+    &__body {
+        display: grid;
+        grid-template-columns: rem(180) minmax(0, 1fr);
+        gap: rem(24);
+        align-items: start;
+
+        &--no-qr {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        @include maxWidth($sm) {
+            grid-template-columns: minmax(0, 1fr);
+            gap: rem(18);
+        }
+    }
+
+    &__qr {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: rem(10);
         background: var(--laca-bg, $lightColor);
         border: 1px solid rgba($darkColor, 0.1);
         border-radius: rem(4);
+
+        @include maxWidth($sm) {
+            max-width: rem(200);
+            margin-inline: auto;
+        }
+    }
+
+    &__qr-img {
+        display: block;
+        width: 100%;
+        max-width: rem(160);
+        height: auto;
+    }
+
+    &__details {
+        min-width: 0;
+    }
+
+    &__list {
+        margin: 0;
+        padding: 0;
+    }
+
+    &__row {
+        display: grid;
+        grid-template-columns: minmax(rem(120), 38%) minmax(0, 1fr);
+        align-items: center;
+        gap: rem(8) rem(14);
+        padding: rem(10) rem(8);
+        border-bottom: 1px solid rgba($darkColor, 0.08);
+
+        &:last-child {
+            border-bottom: 0;
+        }
+
+        &--highlight {
+            background: rgba($primaryColor, 0.06);
+            border-radius: rem(4);
+        }
+
+        @include maxWidth($sm) {
+            grid-template-columns: minmax(0, 1fr);
+            gap: rem(4);
+            padding: rem(10) rem(4);
+        }
+    }
+
+    &__label {
+        margin: 0;
+        color: rgba($darkColor, 0.62);
+        font-weight: $regular;
+
+        @include resFont(rem(13), rem(13));
+    }
+
+    &__value {
+        margin: 0;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: rem(8);
+        color: $darkColor;
+        font-weight: $medium;
+        min-width: 0;
+
+        @include resFont(rem(13), rem(14));
+    }
+
+    &__text {
+        word-break: break-word;
+    }
+
+    &__missing-notice {
+        margin: rem(14) 0 0;
+        padding: rem(12) rem(14);
+        background: rgba($darkColor, 0.03);
+        border: 1px solid rgba($darkColor, 0.1);
+        border-radius: rem(4);
+        color: rgba($darkColor, 0.78);
+        line-height: 1.5;
+
+        @include resFont(rem(13), rem(13));
+    }
+
+    &__admin-hint {
+        margin: rem(10) 0 0;
+        padding: rem(10) rem(14);
+        background: rgba($errorColor, 0.05);
+        border: 1px solid rgba($errorColor, 0.25);
+        border-radius: rem(4);
+        color: $errorColor;
+        line-height: 1.45;
+
+        @include resFont(rem(12), rem(13));
+    }
+
+    &__admin-link {
+        color: $errorColor;
+        font-weight: $medium;
+        text-decoration: underline;
+        margin-left: rem(6);
+    }
+}
+
+// === Timeline dọc dùng chung (hành trình vận chuyển & cập nhật đơn hàng) ===
+.lix-timeline {
+    list-style: none;
+    margin: 0;
+    padding: 0 0 0 rem(18);
+    border-left: 1px solid rgba($darkColor, 0.16);
+    display: flex;
+    flex-direction: column;
+    gap: rem(14);
+
+    &__item {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: rem(3);
+
+        &::before {
+            content: "";
+            position: absolute;
+            left: rem(-23);
+            top: rem(6);
+            width: rem(9);
+            height: rem(9);
+            border-radius: 50%;
+            background: var(--laca-bg, $lightColor);
+            border: rem(2) solid rgba($darkColor, 0.35);
+        }
+
+        &--latest::before {
+            background: $primaryColor;
+            border-color: $primaryColor;
+        }
+    }
+
+    &__time {
+        color: rgba($darkColor, 0.56);
+
+        @include resFont(rem(12), rem(12));
+    }
+
+    &__title {
+        font-weight: $medium;
+        color: $darkColor;
+
+        @include resFont(rem(13), rem(14));
+    }
+
+    &__desc {
+        color: rgba($darkColor, 0.76);
+        line-height: 1.45;
+
+        @include resFont(rem(13), rem(14));
+    }
+}
+
+// === Khối "Theo dõi đơn hàng" (vận chuyển) ===
+.lix-order-tracking {
+    margin: 0;
+    font-family: $mainFont;
+    color: $darkColor;
+
+    &__title {
+        margin-bottom: rem(18);
+
+        @extend %lix-shop-heading;
+    }
+
+    &__list {
+        display: flex;
+        flex-direction: column;
+        gap: rem(18);
+    }
+
+    &__item {
+        padding-bottom: rem(18);
+        border-bottom: 1px solid rgba($darkColor, 0.08);
+
+        &:last-child {
+            padding-bottom: 0;
+            border-bottom: 0;
+        }
     }
 
     &__head {
@@ -52,6 +948,7 @@ section.lix-order-tracking {
         justify-content: space-between;
         gap: rem(12) rem(16);
         padding-bottom: rem(14);
+        margin-bottom: rem(14);
         border-bottom: 1px solid rgba($darkColor, 0.08);
     }
 
@@ -67,7 +964,7 @@ section.lix-order-tracking {
         font-weight: $medium;
         text-transform: uppercase;
         letter-spacing: 0.04em;
-        color: rgba($darkColor, 0.65);
+        color: rgba($darkColor, 0.62);
 
         @include resFont(rem(12), rem(13));
     }
@@ -96,24 +993,29 @@ section.lix-order-tracking {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        padding: rem(6) rem(12);
-        border: 1px solid rgba($darkColor, 0.35);
+        padding: rem(5) rem(12);
+        border: 1px solid rgba($darkColor, 0.28);
         border-radius: rem(4);
         background: transparent;
         color: $darkColor;
         font-family: $mainFont;
         font-weight: $medium;
         cursor: pointer;
-        transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+        transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 
         &:hover,
         &.is-copied {
-            background: $darkColor;
-            border-color: $darkColor;
-            color: $lightColor;
+            border-color: $primaryColor;
+            background: $primaryColor;
+            color: var(--laca-bg, $lightColor);
         }
 
-        @include resFont(rem(12), rem(13));
+        &:focus-visible {
+            outline: 2px solid $primaryColor;
+            outline-offset: 2px;
+        }
+
+        @include resFont(rem(12), rem(12));
     }
 
     &__actions {
@@ -127,139 +1029,71 @@ section.lix-order-tracking {
         display: inline-flex;
         align-items: center;
         gap: rem(6);
-        padding: rem(5) rem(10);
-        border: 1px solid rgba($darkColor, 0.2);
+        padding: rem(4) rem(11);
+        border: 1px solid rgba($darkColor, 0.35);
         border-radius: rem(999);
-        background: rgba($darkColor, 0.04);
-        color: $darkColor;
+        background: transparent;
+        color: rgba($darkColor, 0.65);
         font-weight: $medium;
         line-height: 1.3;
 
         &::before {
             content: "";
-            width: rem(7);
-            height: rem(7);
+            width: rem(6);
+            height: rem(6);
             border-radius: 50%;
-            background: rgba($darkColor, 0.45);
+            background: currentcolor;
             flex-shrink: 0;
         }
 
-        @include resFont(rem(12), rem(13));
+        @include resFont(rem(12), rem(12));
     }
 
     &__status--picked,
     &__status--in-transit {
-        border-color: rgba($darkColor, 0.35);
-
-        &::before {
-            background: $darkColor;
-        }
+        border-color: $primaryColor;
+        color: $primaryColor;
     }
 
     &__status--delivered {
-        border-color: $darkColor;
-        background: $darkColor;
-        color: $lightColor;
-
-        &::before {
-            background: $lightColor;
-        }
+        border-color: $primaryColor;
+        background: $primaryColor;
+        color: var(--laca-bg, $lightColor);
     }
 
-    &__status--exception {
-        border-color: rgba($errorColor, 0.45);
-        background: rgba($errorColor, 0.06);
-        color: $errorColor;
-
-        &::before {
-            background: $errorColor;
-        }
-    }
-
+    &__status--exception,
     &__status--failed,
     &__status--returned {
         border-color: $errorColor;
-        background: rgba($errorColor, 0.1);
         color: $errorColor;
-
-        &::before {
-            background: $errorColor;
-        }
     }
 
     &__link {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        padding: rem(7) rem(14);
-        border: 1px solid $darkColor;
+        padding: rem(6) rem(14);
+        border: 1px solid rgba($darkColor, 0.3);
         border-radius: rem(4);
-        background: $darkColor;
-        color: $lightColor;
+        background: transparent;
+        color: $darkColor;
         font-family: $mainFont;
         font-weight: $medium;
         text-decoration: none;
-        transition: opacity 0.2s ease;
+        transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 
         &:hover,
         &:focus-visible {
-            opacity: 0.86;
-            color: $lightColor;
+            border-color: $primaryColor;
+            background: $primaryColor;
+            color: var(--laca-bg, $lightColor);
         }
 
         @include resFont(rem(12), rem(13));
     }
 
-    &__events {
-        list-style: none;
-        margin: rem(14) 0 0;
-        padding: 0 0 0 rem(16);
-        border-left: 1px solid rgba($darkColor, 0.16);
-        display: flex;
-        flex-direction: column;
-        gap: rem(12);
-
-        &--more {
-            margin-top: rem(10);
-        }
-    }
-
-    &__event {
-        position: relative;
-        display: flex;
-        flex-direction: column;
-        gap: rem(3);
-
-        &::before {
-            content: "";
-            position: absolute;
-            left: rem(-20);
-            top: rem(6);
-            width: rem(7);
-            height: rem(7);
-            border-radius: 50%;
-            background: $darkColor;
-        }
-    }
-
-    &__time {
-        color: rgba($darkColor, 0.6);
-
-        @include resFont(rem(12), rem(12));
-    }
-
-    &__event-status {
-        font-weight: $semiBold;
-        color: $darkColor;
-
-        @include resFont(rem(13), rem(14));
-    }
-
-    &__event-desc {
-        color: rgba($darkColor, 0.78);
-        line-height: 1.45;
-
-        @include resFont(rem(13), rem(14));
+    &__events--more {
+        margin-top: rem(12);
     }
 
     &__more {
@@ -271,7 +1105,7 @@ section.lix-order-tracking {
     &__more-summary {
         cursor: pointer;
         font-weight: $medium;
-        color: $darkColor;
+        color: $primaryColor;
         list-style: none;
         display: inline-flex;
         align-items: center;
@@ -281,32 +1115,17 @@ section.lix-order-tracking {
             display: none;
         }
 
-        &::after {
-            content: "▾";
-            font-size: 0.85em;
-        }
-
-        @include resFont(rem(13), rem(14));
-    }
-
-    &__more[open] &__more-summary::after {
-        content: "▴";
+        @include resFont(rem(13), rem(13));
     }
 
     &__updated {
         margin: rem(16) 0 0;
-        color: rgba($darkColor, 0.6);
+        color: rgba($darkColor, 0.56);
 
-        @include resFont(rem(12), rem(13));
+        @include resFont(rem(12), rem(12));
     }
 
     @include maxWidth($sm) {
-        padding: rem(16);
-
-        &__item {
-            padding: rem(14);
-        }
-
         &__head {
             flex-direction: column;
             align-items: stretch;
@@ -317,7 +1136,6 @@ section.lix-order-tracking {
             align-items: stretch;
         }
 
-        &__copy,
         &__link {
             width: 100%;
         }
@@ -325,6 +1143,100 @@ section.lix-order-tracking {
         &__status {
             align-self: flex-start;
         }
+    }
+
+    @extend %lix-card;
+}
+
+// === Thẻ địa chỉ Thanh toán & Giao hàng ===
+.lix-addresses {
+    &__grid {
+        display: grid;
+        gap: rem(20);
+
+        &--two {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        &--one {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        @include maxWidth($sm) {
+            &--two {
+                grid-template-columns: minmax(0, 1fr);
+            }
+        }
+    }
+}
+
+.lix-address-card {
+    padding: rem(20);
+
+    &__title {
+        margin-bottom: rem(12);
+
+        @include resFont(rem(14), rem(15));
+    }
+
+    &__body {
+        margin: 0;
+        font-style: normal;
+        font-family: $mainFont;
+        color: $darkColor;
+        line-height: 1.6;
+
+        @include resFont(rem(13), rem(14));
+    }
+
+    &__lines {
+        margin-bottom: rem(10);
+        overflow-wrap: anywhere;
+    }
+
+    &__meta {
+        margin: rem(4) 0 0;
+        padding: 0;
+        color: rgba($darkColor, 0.78);
+        overflow-wrap: anywhere;
+
+        &::before {
+            display: none;
+        }
+    }
+
+    &__meta-label {
+        color: rgba($darkColor, 0.55);
+        margin-right: rem(4);
+    }
+
+    @extend %lix-card;
+}
+
+.woocommerce .woocommerce-customer-details .lix-address-card__body {
+    border: 0;
+    padding: 0;
+    border-radius: 0;
+}
+
+.woocommerce .woocommerce-customer-details .lix-address-card__meta {
+    margin: rem(4) 0 0;
+    padding-left: 0;
+
+    &::before {
+        display: none;
+    }
+}
+
+// Khoảng cách khi hiển thị không chia 2 cột (My Account › Xem đơn)
+.lix-order-summary > .lix-order-tracking {
+    margin-top: rem(24);
+}
+
+.woocommerce-MyAccount-content {
+    .lix-bank-transfer,
+    .lix-order-summary {
+        margin-bottom: rem(24);
     }
 }
 
@@ -345,357 +1257,5 @@ section.lix-order-tracking {
     &--failed,
     &--returned {
         color: $errorColor;
-    }
-}
-
-// === Trang tra cứu đơn cho khách vãng lai ([woocommerce_order_tracking]) ===
-section.lix-track-form,
-section.lix-track-result {
-    padding: rem(48) 0 !important;
-
-    @include maxWidth($sm) {
-        padding: rem(28) 0 !important;
-    }
-}
-
-.woocommerce:has(.lix-track-form) > .woocommerce-notices-wrapper {
-    max-width: rem(620);
-    margin: rem(24) auto rem(-24);
-
-    .woocommerce-error {
-        margin: 0;
-        padding: rem(14) rem(18);
-        list-style: none;
-        background: rgba($errorColor, 0.06);
-        border: 1px solid rgba($errorColor, 0.35);
-        border-left: rem(3) solid $errorColor;
-        border-radius: rem(4);
-        color: $errorColor;
-        font-family: $mainFont;
-
-        &::before {
-            display: none;
-        }
-
-        @include resFont(rem(13), rem(14));
-    }
-}
-
-.lix-track-form {
-    font-family: $mainFont;
-    color: $darkColor;
-
-    &__card {
-        max-width: rem(620);
-        margin-inline: auto;
-        padding: rem(32);
-        background: $lightColor;
-        border: 1px solid rgba($darkColor, 0.12);
-        border-top: rem(3) solid $darkColor;
-        border-radius: rem(6);
-    }
-
-    &__header {
-        margin-bottom: rem(24);
-    }
-
-    &__title {
-        margin: 0 0 rem(10);
-        font-family: $subFont;
-        font-weight: $medium;
-        text-transform: uppercase;
-        letter-spacing: 0.03em;
-        color: $darkColor;
-
-        @include resFont(rem(20), rem(24));
-    }
-
-    &__intro {
-        margin: 0;
-        color: rgba($darkColor, 0.72);
-        line-height: 1.55;
-
-        @include resFont(rem(14), rem(15));
-    }
-
-    &__notices {
-        margin-bottom: rem(20);
-
-        .woocommerce-error {
-            margin: 0;
-            padding: rem(14) rem(18);
-            list-style: none;
-            background: rgba($errorColor, 0.06);
-            border: 1px solid rgba($errorColor, 0.35);
-            border-left: rem(3) solid $errorColor;
-            border-radius: rem(4);
-            color: $errorColor;
-
-            &::before {
-                display: none;
-            }
-
-            @include resFont(rem(13), rem(14));
-        }
-    }
-
-    &__fields {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: rem(16);
-    }
-
-    &__field {
-        margin: 0;
-        display: flex;
-        flex-direction: column;
-        gap: rem(6);
-    }
-
-    &__label {
-        font-weight: $medium;
-        color: $darkColor;
-
-        @include resFont(rem(13), rem(14));
-    }
-
-    &__input.input-text {
-        width: 100%;
-        padding: rem(12) rem(14);
-        background: $lightColor;
-        border: 1px solid rgba($darkColor, 0.22);
-        border-radius: rem(4);
-        color: $darkColor;
-        font-family: $mainFont;
-        transition: border-color 0.2s ease;
-
-        &:focus {
-            outline: none;
-            border-color: $darkColor;
-        }
-
-        @include resFont(rem(14), rem(15));
-    }
-
-    &__submit-row {
-        margin: rem(20) 0 0;
-    }
-
-    &__submit.button {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-height: rem(44);
-        padding: rem(10) rem(26);
-        background: $darkColor;
-        border: 1px solid $darkColor;
-        border-radius: rem(4);
-        color: $lightColor;
-        font-family: $subFont;
-        font-weight: $medium;
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
-        cursor: pointer;
-        transition: opacity 0.2s ease;
-
-        &:hover,
-        &:focus-visible {
-            background: $darkColor;
-            color: $lightColor;
-            opacity: 0.86;
-        }
-
-        @include resFont(rem(13), rem(14));
-    }
-
-    &__footer {
-        margin-top: rem(22);
-        padding-top: rem(18);
-        border-top: 1px solid rgba($darkColor, 0.1);
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: rem(10);
-    }
-
-    &__hint,
-    &__account {
-        margin: 0;
-        color: rgba($darkColor, 0.65);
-
-        @include resFont(rem(13), rem(14));
-    }
-
-    &__account-link {
-        color: $darkColor;
-        font-weight: $medium;
-        text-decoration: underline;
-        text-underline-offset: rem(3);
-
-        &:hover {
-            opacity: 0.75;
-        }
-    }
-
-    @include maxWidth($sm) {
-        &__card {
-            padding: rem(20);
-        }
-
-        &__fields {
-            grid-template-columns: 1fr;
-        }
-
-        &__submit.button {
-            width: 100%;
-        }
-
-        &__footer {
-            flex-direction: column;
-            align-items: flex-start;
-        }
-    }
-}
-
-.lix-track-result {
-    font-family: $mainFont;
-    color: $darkColor;
-
-    &__inner {
-        max-width: rem(960);
-        margin-inline: auto;
-    }
-
-    &__top {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: rem(12);
-        margin-bottom: rem(16);
-    }
-
-    &__title {
-        margin: 0;
-        font-family: $subFont;
-        font-weight: $medium;
-        text-transform: uppercase;
-        letter-spacing: 0.03em;
-        color: $darkColor;
-
-        @include resFont(rem(20), rem(24));
-    }
-
-    &__back {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        padding: rem(8) rem(16);
-        border: 1px solid rgba($darkColor, 0.35);
-        border-radius: rem(4);
-        background: transparent;
-        color: $darkColor;
-        font-family: $mainFont;
-        font-weight: $medium;
-        text-decoration: none;
-        transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
-
-        &:hover,
-        &:focus-visible {
-            background: $darkColor;
-            border-color: $darkColor;
-            color: $lightColor;
-        }
-
-        @include resFont(rem(13), rem(14));
-    }
-
-    &__status {
-        margin: 0 0 rem(24);
-        padding: rem(16) rem(20);
-        background: rgba($darkColor, 0.03);
-        border: 1px solid rgba($darkColor, 0.12);
-        border-radius: rem(6);
-        color: $darkColor;
-        line-height: 1.55;
-
-        mark {
-            background: transparent;
-            color: $darkColor;
-            font-weight: $semiBold;
-        }
-
-        @include resFont(rem(14), rem(15));
-    }
-
-    &__notes {
-        margin-bottom: rem(24);
-        padding: rem(18) rem(20);
-        background: $lightColor;
-        border: 1px solid rgba($darkColor, 0.1);
-        border-radius: rem(6);
-    }
-
-    &__notes-title {
-        margin: 0 0 rem(12);
-        font-family: $subFont;
-        font-weight: $medium;
-        text-transform: uppercase;
-        letter-spacing: 0.03em;
-        color: $darkColor;
-
-        @include resFont(rem(15), rem(16));
-    }
-
-    &__notes-list {
-        list-style: none;
-        margin: 0;
-        padding: 0;
-        display: flex;
-        flex-direction: column;
-        gap: rem(12);
-    }
-
-    &__note {
-        padding-bottom: rem(12);
-        border-bottom: 1px solid rgba($darkColor, 0.08);
-
-        &:last-child {
-            padding-bottom: 0;
-            border-bottom: none;
-        }
-    }
-
-    &__note-meta {
-        margin: 0 0 rem(4);
-        color: rgba($darkColor, 0.6);
-
-        @include resFont(rem(12), rem(13));
-    }
-
-    &__note-body {
-        color: $darkColor;
-
-        p {
-            margin: 0;
-        }
-    }
-
-    &__bottom {
-        margin-top: rem(24);
-        padding-top: rem(18);
-        border-top: 1px solid rgba($darkColor, 0.1);
-    }
-
-    @include maxWidth($sm) {
-        &__top {
-            flex-direction: column;
-            align-items: stretch;
-        }
-
-        &__back {
-            width: 100%;
-        }
     }
 }

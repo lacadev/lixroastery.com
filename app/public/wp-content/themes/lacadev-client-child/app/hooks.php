@@ -59,6 +59,7 @@ require_once CHILD_APP_DIR . 'src/Shop/bootstrap.php';
 
 // ── Bố cục Checkout classic (tách Thanh toán khỏi #order_review) & ngôn ngữ wc-ajax Polylang ──
 require_once CHILD_APP_DIR . 'helpers/checkout-layout.php';
+require_once CHILD_APP_DIR . 'helpers/order-layout.php';
 require_once CHILD_APP_DIR . 'helpers/checkout-language.php';
 add_action('init', static function (): void {
     if (!class_exists('WooCommerce')) {

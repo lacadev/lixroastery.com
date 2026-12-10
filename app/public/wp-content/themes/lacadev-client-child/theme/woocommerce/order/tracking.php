@@ -3,7 +3,7 @@
  * Order tracking result (override child theme Lix Roastery).
  *
  * Giữ nguyên filter `woocommerce_order_tracking_status` và hook `woocommerce_view_order`
- * (render `order/order-details.php` cùng khối "Theo dõi đơn hàng" Phase 5).
+ * (render `LixBankTransfer`, `order/order-details.php`, `LixOrderTracking` và `order-details-customer.php`).
  *
  * @see https://woocommerce.com/document/template-structure/
  * @package WooCommerce\Templates
@@ -27,86 +27,91 @@ if ($post instanceof WP_Post) {
 if ($back_url === '' && class_exists('LixShopSettings')) {
     $back_url = LixShopSettings::trackingPageUrl();
 }
-?>
 
-<section class="lix-track-result container-fluid" aria-labelledby="lix-track-result-heading">
-    <div class="lix-track-result__inner">
-        <div class="lix-track-result__top">
-            <h2 id="lix-track-result-heading" class="lix-track-result__title">
-                <?php
-                echo esc_html(sprintf(
-                    /* translators: %s: số đơn hàng */
-                    __('Đơn hàng #%s', 'laca'),
-                    $order->get_order_number()
-                ));
-                ?>
-            </h2>
-            <?php if ($back_url !== '') : ?>
-                <a class="lix-track-result__back" href="<?php echo esc_url($back_url); ?>">
-                    <?php esc_html_e('Tra cứu đơn khác', 'laca'); ?>
-                </a>
-            <?php endif; ?>
-        </div>
+$dt_format = trim((string) get_option('date_format') . ' ' . (string) get_option('time_format'));
+if ($dt_format === '') {
+    $dt_format = 'd/m/Y H:i';
+}
 
-        <p class="order-info lix-track-result__status">
-            <?php
-            echo wp_kses_post(
-                /**
-                 * Filter to modify order tracking status text.
-                 *
-                 * @param string $order_status The order status text.
-                 *
-                 * @since 10.1.0
-                 */
-                apply_filters(
-                    'woocommerce_order_tracking_status',
-                    sprintf(
-                        /* translators: 1: số đơn hàng, 2: ngày đặt hàng, 3: trạng thái đơn hàng */
-                        __('Đơn hàng #%1$s được đặt ngày %2$s, hiện đang ở trạng thái %3$s.', 'laca'),
-                        '<mark class="order-number">' . esc_html($order->get_order_number()) . '</mark>',
-                        '<mark class="order-date">' . esc_html(wc_format_datetime($order->get_date_created())) . '</mark>',
-                        '<mark class="order-status">' . esc_html(wc_get_order_status_name($order->get_status())) . '</mark>'
-                    ),
-                    $order
-                )
-            );
+$collected = [
+    'main'  => [],
+    'aside' => [],
+];
+
+if (function_exists('lix_order_layout_begin')) {
+    lix_order_layout_begin();
+    try {
+        ob_start();
+        do_action('woocommerce_view_order', $order->get_id());
+        lix_order_layout_push_main('payment', (string) ob_get_clean());
+
+        if (!empty($notes)) {
+            ob_start();
             ?>
-        </p>
-
-        <?php if ($notes) : ?>
-            <div class="lix-track-result__notes">
-                <h3 class="lix-track-result__notes-title">
+            <section class="lix-track__notes" aria-labelledby="lix-track-notes-heading">
+                <h2 id="lix-track-notes-heading" class="lix-shop-heading lix-track__notes-title">
                     <?php esc_html_e('Cập nhật đơn hàng', 'laca'); ?>
-                </h3>
-                <ol class="commentlist notes lix-track-result__notes-list">
-                    <?php foreach ($notes as $note) : ?>
-                        <li class="comment note lix-track-result__note">
-                            <div class="comment_container">
-                                <div class="comment-text">
-                                    <p class="meta lix-track-result__note-meta">
-                                        <?php echo esc_html(wp_date(get_option('date_format') . ' ' . get_option('time_format'), strtotime((string) $note->comment_date))); ?>
-                                    </p>
-                                    <div class="description lix-track-result__note-body">
-                                        <?php echo wp_kses_post(wpautop(wptexturize((string) $note->comment_content))); ?>
-                                    </div>
-                                </div>
+                </h2>
+                <ol class="commentlist notes lix-timeline lix-track__notes-list">
+                    <?php foreach ($notes as $note_idx => $note) : ?>
+                        <?php
+                        $note_ts = strtotime((string) $note->comment_date);
+                        $note_cls = 'comment note lix-timeline__item lix-track__note' . ($note_idx === 0 ? ' lix-timeline__item--latest' : '');
+                        ?>
+                        <li class="<?php echo esc_attr($note_cls); ?>">
+                            <time class="meta lix-timeline__time lix-track__note-meta" datetime="<?php echo esc_attr($note_ts ? wp_date('c', $note_ts) : ''); ?>">
+                                <?php echo esc_html($note_ts ? wp_date($dt_format, $note_ts) : (string) $note->comment_date); ?>
+                            </time>
+                            <div class="description lix-timeline__desc lix-track__note-body">
+                                <?php echo wp_kses_post(wpautop(wptexturize((string) $note->comment_content))); ?>
                             </div>
                         </li>
                     <?php endforeach; ?>
                 </ol>
-            </div>
-        <?php endif; ?>
+            </section>
+            <?php
+            lix_order_layout_push_main('notes', (string) ob_get_clean());
+        }
+    } finally {
+        $collected = lix_order_layout_end();
+    }
+}
+?>
 
-        <div class="lix-track-result__details">
-            <?php do_action('woocommerce_view_order', $order->get_id()); ?>
-        </div>
+<section id="lix-track-result" class="lix-track lix-track-result" aria-labelledby="lix-track-result-heading">
+    <div class="lix-track__inner">
+        <header class="lix-track__header">
+            <div class="lix-track__top">
+                <h1 id="lix-track-result-heading" class="lix-track__title lix-track-result__title">
+                    <?php
+                    echo esc_html(sprintf(
+                        /* translators: %s: số đơn hàng */
+                        __('Đơn hàng #%s', 'laca'),
+                        $order->get_order_number()
+                    ));
+                    ?>
+                </h1>
 
-        <?php if ($back_url !== '') : ?>
-            <div class="lix-track-result__bottom">
-                <a class="lix-track-result__back" href="<?php echo esc_url($back_url); ?>">
-                    <?php esc_html_e('Tra cứu đơn khác', 'laca'); ?>
-                </a>
+                <?php if ($back_url !== '') : ?>
+                    <a class="lix-btn lix-btn--outline lix-track-result__back" href="<?php echo esc_url($back_url); ?>">
+                        <?php esc_html_e('Tra cứu đơn khác', 'laca'); ?>
+                    </a>
+                <?php endif; ?>
             </div>
-        <?php endif; ?>
+
+            <?php
+            if (function_exists('lix_order_render_status_strip')) {
+                lix_order_render_status_strip($order, ['include_tracking_filter' => true]);
+            }
+            ?>
+        </header>
+
+        <?php
+        if (function_exists('lix_order_render_two_column_grid')) {
+            lix_order_render_two_column_grid($collected);
+        } else {
+            do_action('woocommerce_view_order', $order->get_id());
+        }
+        ?>
     </div>
 </section>

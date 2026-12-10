@@ -1,0 +1,232 @@
+@use "../abstracts/variables" as *;
+@use "../abstracts/mixin" as *;
+
+/**
+ * Thành phần giao diện dùng chung cho toàn bộ luồng mua hàng Lix Roastery
+ * (Checkout, Tra cứu đơn hàng, Đặt hàng thành công, Xem đơn My Account).
+ * - Chỉ sử dụng biến/mixin của theme, 0 hex mới, nest ≤ 3.
+ */
+%lix-card {
+    background: var(--laca-bg, $lightColor);
+    border: 1px solid rgba($darkColor, 0.1);
+    border-radius: rem(6);
+    padding: rem(24);
+}
+
+%lix-shop-heading {
+    font-family: $subFont;
+    font-weight: $medium;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: $darkColor;
+    margin: 0 0 rem(20);
+    padding: 0;
+    border: 0;
+    display: block;
+    width: 100%;
+
+    @include resFont(rem(16), rem(18));
+}
+
+.lix-shop-heading {
+    @extend %lix-shop-heading;
+}
+
+// === Badge trạng thái đơn hàng ===
+.lix-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: rem(4) rem(12);
+    border: 1px solid rgba($darkColor, 0.35);
+    border-radius: rem(999);
+    background: transparent;
+    color: rgba($darkColor, 0.65);
+    font-family: $mainFont;
+    font-weight: $medium;
+    line-height: 1.35;
+    white-space: nowrap;
+
+    &--muted {
+        border-color: rgba($darkColor, 0.35);
+        color: rgba($darkColor, 0.65);
+    }
+
+    &--active {
+        border-color: $primaryColor;
+        color: $primaryColor;
+    }
+
+    &--completed {
+        border-color: $primaryColor;
+        background: $primaryColor;
+        color: var(--laca-bg, $lightColor);
+    }
+
+    &--danger {
+        border-color: $errorColor;
+        color: $errorColor;
+    }
+
+    @include resFont(rem(12), rem(13));
+}
+
+// === Nút dùng chung (chính + viền) ===
+.lix-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: rem(8);
+    min-height: rem(40);
+    padding: rem(8) rem(18);
+    border-radius: rem(4);
+    font-family: $mainFont;
+    font-weight: $medium;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+
+    &:focus-visible {
+        outline: 2px solid $primaryColor;
+        outline-offset: 2px;
+    }
+
+    &--primary {
+        min-height: rem(48);
+        padding: rem(12) rem(24);
+        border: 1px solid $primaryColor;
+        background: $primaryColor;
+        color: var(--laca-bg, $lightColor);
+        font-family: $subFont;
+        font-weight: $regular;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+
+        &:hover,
+        &:focus-visible {
+            background: $primaryColor;
+            border-color: $primaryColor;
+            color: var(--laca-bg, $lightColor);
+            opacity: 0.92;
+        }
+    }
+
+    &--outline {
+        border: 1px solid rgba($darkColor, 0.28);
+        background: transparent;
+        color: $darkColor;
+
+        &:hover,
+        &:focus-visible {
+            border-color: $primaryColor;
+            background: $primaryColor;
+            color: var(--laca-bg, $lightColor);
+        }
+    }
+
+    @include resFont(rem(13), rem(14));
+}
+
+// === Floating label dùng chung (Checkout + Form tra cứu đơn) ===
+%lix-floating-field {
+    position: relative;
+    display: block;
+
+    > label {
+        position: absolute;
+        left: rem(14);
+        top: rem(25);
+        transform: translateY(-50%);
+        margin: 0;
+        padding: 0;
+        max-width: calc(100% - #{rem(32)});
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-family: $mainFont;
+        font-weight: $regular;
+        color: rgba($darkColor, 0.5);
+        pointer-events: none;
+        z-index: 2;
+        transition: top 0.16s ease, transform 0.16s ease, font-size 0.16s ease, color 0.16s ease;
+
+        @include resFont(rem(14), rem(14));
+    }
+
+    .input-text {
+        display: block;
+        width: 100%;
+        height: rem(50);
+        padding: rem(18) rem(14) rem(6);
+        background: var(--laca-bg, $lightColor);
+        border: 1px solid rgba($darkColor, 0.18);
+        border-radius: rem(4);
+        color: $darkColor;
+        font-family: $mainFont;
+        line-height: 1.3;
+        box-shadow: none;
+        transition: border-color 0.15s ease;
+
+        &::placeholder {
+            color: transparent;
+        }
+
+        &:focus {
+            border-color: $primaryColor;
+            outline: 0;
+        }
+
+        @include resFont(rem(14), rem(15));
+    }
+}
+
+// === Dòng tổng <dl> dùng chung (Checkout + Tóm tắt đơn hàng) ===
+.lix-totals {
+    margin: 0;
+    padding: rem(20) 0 0;
+    border-top: 1px solid rgba($darkColor, 0.1);
+    display: flex;
+    flex-direction: column;
+    gap: rem(12);
+
+    &__row {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: rem(16);
+        font-family: $mainFont;
+
+        dt {
+            margin: 0;
+            font-weight: $regular;
+            color: rgba($darkColor, 0.65);
+
+            @include resFont(rem(13), rem(14));
+        }
+
+        dd {
+            margin: 0;
+            text-align: right;
+            font-weight: $medium;
+            color: $darkColor;
+
+            @include resFont(rem(13), rem(14));
+        }
+
+        &--total {
+            margin-top: rem(8);
+            padding-top: rem(16);
+            border-top: 1px solid $darkColor;
+
+            dt,
+            dd {
+                font-family: $subFont;
+                font-weight: $medium;
+                text-transform: uppercase;
+                letter-spacing: 0.04em;
+                color: $darkColor;
+
+                @include resFont(rem(16), rem(18));
+            }
+        }
+    }
+}
