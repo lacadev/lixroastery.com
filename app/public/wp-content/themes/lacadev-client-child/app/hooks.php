@@ -66,6 +66,9 @@ add_action('init', static function (): void {
     }
     remove_action('woocommerce_checkout_order_review', 'woocommerce_checkout_payment', 20);
     add_action('woocommerce_checkout_after_customer_details', 'lix_checkout_payment_section', 20);
+    if (function_exists('wc_coupons_enabled') && wc_coupons_enabled()) {
+        remove_action('woocommerce_before_checkout_form', 'woocommerce_checkout_coupon_form', 10);
+    }
 }, 20);
 
 // ── CPT Grid block AJAX Handler (dùng chung cho MỌI post type, khác các handler cố định CPT ở trên) ──

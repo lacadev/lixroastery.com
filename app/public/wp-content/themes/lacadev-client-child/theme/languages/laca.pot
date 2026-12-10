@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-09T16:44:13+00:00\n"
+"POT-Creation-Date: 2026-12-10T04:06:02+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: laca\n"
@@ -39,9 +39,49 @@ msgstr ""
 msgid "Phân trang"
 msgstr ""
 
-#: app/helpers/checkout-layout.php:27
-#: app/helpers/mini-cart-render.php:85
+#: app/helpers/checkout-layout.php:30
+msgctxt "checkout payment section"
 msgid "Thanh toán"
+msgstr ""
+
+#: app/helpers/checkout-layout.php:31
+msgid "Mọi giao dịch đều được bảo mật và mã hoá."
+msgstr ""
+
+#: app/helpers/checkout-layout.php:47
+#: app/helpers/checkout-layout.php:232
+msgid "Miễn phí"
+msgstr ""
+
+#: app/helpers/checkout-layout.php:110
+msgid "Phương thức vận chuyển"
+msgstr ""
+
+#: app/helpers/checkout-layout.php:114
+#: app/helpers/checkout-layout.php:115
+msgid "Phí vận chuyển được tính tự động theo địa chỉ nhận hàng và cân nặng đơn hàng."
+msgstr ""
+
+#: app/helpers/checkout-layout.php:165
+msgid "Nhập đủ địa chỉ để xem phí vận chuyển"
+msgstr ""
+
+#: app/helpers/checkout-layout.php:225
+msgid "Nhập địa chỉ để tính"
+msgstr ""
+
+#: app/helpers/checkout-layout.php:228
+msgid "Không khả dụng"
+msgstr ""
+
+#. translators: %d: tổng số sản phẩm trong giỏ
+#: app/helpers/checkout-layout.php:252
+#, php-format
+msgid "Xem đơn hàng (%d)"
+msgstr ""
+
+#: app/helpers/checkout-layout.php:365
+msgid "Thanh toán ngay"
 msgstr ""
 
 #: app/helpers/cpt-grid-render.php:80
@@ -135,6 +175,10 @@ msgstr ""
 msgid "Tổng cộng"
 msgstr ""
 
+#: app/helpers/mini-cart-render.php:85
+msgid "Thanh toán"
+msgstr ""
+
 #: app/helpers/mini-cart-render.php:88
 msgid "Đã bao gồm thuế. Phí vận chuyển và mã giảm giá tính ở bước thanh toán."
 msgstr ""
@@ -144,7 +188,7 @@ msgstr ""
 msgid "Xem tất cả"
 msgstr ""
 
-#: app/hooks.php:98
+#: app/hooks.php:101
 msgid "bình chọn"
 msgid_plural "bình chọn"
 msgstr[0] ""
@@ -798,6 +842,7 @@ msgstr ""
 #: app/src/Shop/Shipping/Admin/LixShippingMetaBox.php:53
 #: app/src/Shop/Shipping/Front/LixOrderTracking.php:183
 #: app/src/Shop/Shipping/Front/LixOrderTracking.php:190
+#: theme/woocommerce/checkout/review-order.php:195
 msgid "Vận chuyển"
 msgstr ""
 
@@ -4592,6 +4637,7 @@ msgstr ""
 
 #: theme/header.php:149
 #: theme/header.php:241
+#: theme/woocommerce/checkout/form-checkout.php:92
 msgid "Giỏ hàng"
 msgstr ""
 
@@ -5939,6 +5985,75 @@ msgstr ""
 msgid "SAU"
 msgstr ""
 
+#: theme/woocommerce/checkout/form-billing.php:48
+msgid "Thông tin liên hệ"
+msgstr ""
+
+#: theme/woocommerce/checkout/form-billing.php:59
+msgid "Địa chỉ giao hàng"
+msgstr ""
+
+#: theme/woocommerce/checkout/form-shipping.php:27
+msgid "Giao hàng tới địa chỉ khác"
+msgstr ""
+
+#: theme/woocommerce/checkout/review-order.php:28
+msgid "Không thể cập nhật giỏ hàng. Vui lòng tải lại trang và thử lại."
+msgstr ""
+
+#: theme/woocommerce/checkout/review-order.php:29
+msgid "Vui lòng nhập mã giảm giá."
+msgstr ""
+
+#: theme/woocommerce/checkout/review-order.php:30
+msgid "Không thể áp dụng mã giảm giá. Vui lòng thử lại."
+msgstr ""
+
+#. translators: %s: tên sản phẩm
+#: theme/woocommerce/checkout/review-order.php:88
+#, php-format
+msgid "Xoá %s khỏi giỏ"
+msgstr ""
+
+#. translators: %s: tên sản phẩm
+#: theme/woocommerce/checkout/review-order.php:113
+#, php-format
+msgid "Số lượng %s"
+msgstr ""
+
+#. translators: %s: tên sản phẩm
+#: theme/woocommerce/checkout/review-order.php:124
+#, php-format
+msgid "Giảm số lượng %s"
+msgstr ""
+
+#. translators: %s: tên sản phẩm
+#: theme/woocommerce/checkout/review-order.php:139
+#, php-format
+msgid "Tăng số lượng %s"
+msgstr ""
+
+#: theme/woocommerce/checkout/review-order.php:156
+#: theme/woocommerce/checkout/review-order.php:162
+msgid "Mã giảm giá"
+msgstr ""
+
+#: theme/woocommerce/checkout/review-order.php:167
+msgid "Áp dụng"
+msgstr ""
+
+#: theme/woocommerce/checkout/review-order.php:174
+msgid "Tạm tính"
+msgstr ""
+
+#: theme/woocommerce/checkout/review-order.php:227
+msgid "Tổng"
+msgstr ""
+
+#: theme/woocommerce/checkout/terms.php:28
+msgid "Điều khoản & điều kiện"
+msgstr ""
+
 #. translators: %s: tên khách hàng
 #: theme/woocommerce/emails/lix-customer-shipped.php:28
 #: theme/woocommerce/emails/plain/lix-customer-shipped.php:27
@@ -6038,4 +6153,94 @@ msgstr ""
 
 #: theme/woocommerce/order/tracking.php:79
 msgid "Cập nhật đơn hàng"
+msgstr ""
+
+#: block-gutenberg/lixroastery-blocks-site/block-container/block.json
+msgctxt "block title"
+msgid "Khung nội dung (Container)"
+msgstr ""
+
+#: block-gutenberg/lixroastery-blocks-site/block-container/block.json
+msgctxt "block description"
+msgid "Bọc các block mặc định (paragraph, heading, list...) vào 1 khung có thể tùy chỉnh kích thước tối đa và căn lề, để khớp độ rộng với các block riêng của theme."
+msgstr ""
+
+#: block-gutenberg/lixroastery-blocks-site/block-content-grid/block.json
+msgctxt "block title"
+msgid "Content Grid"
+msgstr ""
+
+#: block-gutenberg/lixroastery-blocks-site/block-content-rows/block.json
+msgctxt "block title"
+msgid "Content Rows"
+msgstr ""
+
+#: block-gutenberg/lixroastery-blocks-site/block-content-text/block.json
+msgctxt "block title"
+msgid "Content / Quote"
+msgstr ""
+
+#: block-gutenberg/lixroastery-blocks-site/block-cpt-grid/block.json
+msgctxt "block title"
+msgid "CPT Grid"
+msgstr ""
+
+#: block-gutenberg/lixroastery-blocks-site/block-cta-section/block.json
+msgctxt "block title"
+msgid "CTA Section"
+msgstr ""
+
+#: block-gutenberg/lixroastery-blocks-site/block-google-map/block.json
+msgctxt "block title"
+msgid "Google Map"
+msgstr ""
+
+#: block-gutenberg/lixroastery-blocks-site/block-image-card-grid/block.json
+msgctxt "block title"
+msgid "Image Card Grid"
+msgstr ""
+
+#: block-gutenberg/lixroastery-blocks-site/block-journal-grid/block.json
+msgctxt "block title"
+msgid "Journal Grid"
+msgstr ""
+
+#: block-gutenberg/lixroastery-blocks-site/block-partnership-grid/block.json
+msgctxt "block title"
+msgid "Partnership Grid"
+msgstr ""
+
+#: block-gutenberg/lixroastery-blocks-site/block-product-grid/block.json
+msgctxt "block title"
+msgid "Product Grid"
+msgstr ""
+
+#: block-gutenberg/lixroastery-blocks-site/block-stats-info/block.json
+msgctxt "block title"
+msgid "Stats Info"
+msgstr ""
+
+#: block-gutenberg/lixroastery-blocks-site/block-tab-panel/block.json
+msgctxt "block title"
+msgid "Tab Panel"
+msgstr ""
+
+#: block-gutenberg/lixroastery-blocks-site/block-tabs/block.json
+msgctxt "block title"
+msgid "Tabs"
+msgstr ""
+
+#: block-gutenberg/lixroastery-blocks-site/block-timeline/block.json
+msgctxt "block title"
+msgid "Timeline"
+msgstr ""
+
+#: block-gutenberg/lixroastery-blocks-site/block-toggle/block.json
+msgctxt "block title"
+msgid "Toggle / FAQ"
+msgstr ""
+
+#: block-gutenberg/lixroastery-blocks-site/block-top-hero/block.json
+msgctxt "block title"
+msgid "Top Hero"
 msgstr ""

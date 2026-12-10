@@ -18,15 +18,32 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
-?>
-<li class="wc_payment_method payment_method_<?php echo esc_attr( $gateway->id ); ?>">
-	<input id="payment_method_<?php echo esc_attr( $gateway->id ); ?>" type="radio" class="input-radio" name="payment_method" value="<?php echo esc_attr( $gateway->id ); ?>" <?php checked( $gateway->chosen, true ); ?> data-order_button_text="<?php echo esc_attr( $gateway->order_button_text ); ?>" />
 
-	<label for="payment_method_<?php echo esc_attr( $gateway->id ); ?>">
-		<?php echo $gateway->get_title(); /* phpcs:ignore WordPress.XSS.EscapeOutput.OutputNotEscaped */ ?> <?php echo $gateway->get_icon(); /* phpcs:ignore WordPress.XSS.EscapeOutput.OutputNotEscaped */ ?>
-	</label>
+$gateway_id   = (string) $gateway->id;
+$is_chosen    = (bool) $gateway->chosen;
+$icon_html    = (string) $gateway->get_icon();
+?>
+<li class="wc_payment_method payment_method_<?php echo esc_attr( $gateway_id ); ?> lix-payment__item<?php echo $is_chosen ? ' is-selected' : ''; ?>">
+	<div class="lix-payment__head">
+		<input
+			id="payment_method_<?php echo esc_attr( $gateway_id ); ?>"
+			type="radio"
+			class="input-radio lix-payment__radio"
+			name="payment_method"
+			value="<?php echo esc_attr( $gateway_id ); ?>"
+			<?php checked( $is_chosen, true ); ?>
+			data-order_button_text="<?php echo esc_attr( $gateway->order_button_text ); ?>"
+		/>
+		<label class="lix-payment__label" for="payment_method_<?php echo esc_attr( $gateway_id ); ?>">
+			<span class="lix-payment__radio-ui" aria-hidden="true"></span>
+			<span class="lix-payment__title"><?php echo wp_kses_post( $gateway->get_title() ); ?></span>
+			<?php if ( $icon_html !== '' ) : ?>
+				<span class="lix-payment__icon"><?php echo wp_kses_post( $icon_html ); ?></span>
+			<?php endif; ?>
+		</label>
+	</div>
 	<?php if ( $gateway->has_fields() || $gateway->get_description() ) : ?>
-		<div class="payment_box payment_method_<?php echo esc_attr( $gateway->id ); ?>" <?php if ( ! $gateway->chosen ) : /* phpcs:ignore Squiz.ControlStructures.ControlSignature.NewlineAfterOpenBrace */ ?>style="display:none;"<?php endif; /* phpcs:ignore Squiz.ControlStructures.ControlSignature.NewlineAfterOpenBrace */ ?>>
+		<div class="payment_box payment_method_<?php echo esc_attr( $gateway_id ); ?> lix-payment__box<?php echo ! $is_chosen ? ' is-hidden' : ''; ?>">
 			<?php $gateway->payment_fields(); ?>
 		</div>
 	<?php endif; ?>

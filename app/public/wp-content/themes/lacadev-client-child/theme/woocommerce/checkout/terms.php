@@ -12,7 +12,7 @@ if ( apply_filters( 'woocommerce_checkout_show_terms', true ) && function_exists
 	do_action( 'woocommerce_checkout_before_terms_and_conditions' );
 
 	?>
-	<div class="woocommerce-terms-and-conditions-wrapper">
+	<div class="woocommerce-terms-and-conditions-wrapper lix-checkout__terms">
 		<?php
 		/**
 		 * Terms and conditions hook used to inject content.
@@ -25,9 +25,10 @@ if ( apply_filters( 'woocommerce_checkout_show_terms', true ) && function_exists
 		?>
 
 		<?php if ( wc_terms_and_conditions_checkbox_enabled() ) : ?>
-			<p class="form-row validate-required">
-				<label class="woocommerce-form__label woocommerce-form__label-for-checkbox checkbox">
-				<input type="checkbox" class="woocommerce-form__input woocommerce-form__input-checkbox input-checkbox" name="terms" <?php checked( apply_filters( 'woocommerce_terms_is_checked_default', isset( $_POST['terms'] ) ), true ); // WPCS: input var ok, csrf ok. ?> id="terms" />
+			<p class="lix-checkout__terms-title"><?php esc_html_e( 'Điều khoản & điều kiện', 'laca' ); ?></p>
+			<p class="form-row validate-required lix-checkout__check-row">
+				<label class="woocommerce-form__label woocommerce-form__label-for-checkbox checkbox lix-checkout__checkbox-label">
+					<input type="checkbox" class="woocommerce-form__input woocommerce-form__input-checkbox input-checkbox lix-checkout__checkbox" name="terms" <?php checked( apply_filters( 'woocommerce_terms_is_checked_default', isset( $_POST['terms'] ) ), true ); // phpcs:ignore WordPress.Security.NonceVerification.Missing ?> id="terms" />
 					<span class="woocommerce-terms-and-conditions-checkbox-text"><?php wc_terms_and_conditions_checkbox_text(); ?></span>&nbsp;<abbr class="required" title="<?php esc_attr_e( 'required', 'woocommerce' ); ?>">*</abbr>
 				</label>
 				<input type="hidden" name="terms-field" value="1" />

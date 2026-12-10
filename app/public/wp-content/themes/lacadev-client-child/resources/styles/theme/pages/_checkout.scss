@@ -2,98 +2,78 @@
 @use "../abstracts/mixin" as *;
 
 /**
- * Restyle trang Checkout (theme/woocommerce/checkout/*.php) — mọi field,
- * phương thức vận chuyển, cổng thanh toán vẫn là dữ liệu THẬT do WooCommerce
- * in ra. Bố cục 2 cột dùng `.checkout-layout` (grid 3 vùng: main, summary
- * sticky bên phải, payment dưới main bên trái; mobile 1 cột theo thứ tự
- * main → summary → payment).
+ * Giao diện trang Thanh toán classic (CHECKOUT-DESIGN).
+ * - Chỉ dùng biến/mixin của theme (`$primaryColor`, `$darkColor`, `$lightColor`,
+ *   `$subFont`, `$mainFont`, `$errorColor`, `@mixin container-gutter`), 0 hex mới.
+ * - Desktop: 2 cột (trái ~52% form + shipping + payment, phải ~45% CART sticky).
+ * - Mobile ≤ 768px (`$sm`): 1 cột, CART dạng thanh gập ở đầu trang.
+ * - Giữ nguyên phần style `.lix-paypal-fee-note`, `.lix-bank-transfer`, `.lix-vn-field`.
  */
 body.woocommerce-checkout {
     #main_content {
-        background: #fff;
-    }
-}
-
-// "Có mã giảm giá?" (form-coupon.php) — hook ở TRƯỚC <form> checkout
-// (woocommerce_before_checkout_form) nên nằm full-width ngay phía trên,
-// không thuộc lưới 2 cột bên dưới — style thành 1 thanh gọn thay vì để mặc định.
-.woocommerce-form-coupon-toggle {
-    max-width: rem(1240);
-    margin: 0 auto rem(16);
-    padding: 0 rem(20);
-    font-family: $mainFont;
-    color: rgba(0, 0, 0, 0.6);
-
-    a.showcoupon {
-        color: $primaryColor;
-        text-decoration: underline;
+        background: var(--laca-bg, $lightColor);
     }
 
-    @include resFont(rem(13), rem(14));
-}
+    .woocommerce {
+        max-width: rem(1440);
+        margin: 0 auto;
 
-.woocommerce-form-coupon {
-    max-width: rem(1240);
-    margin: 0 auto rem(16);
-    padding: 0 rem(20);
+        @include container-gutter(padding);
+    }
 
-    // .form-row-first/.form-row-last đã được WC core CSS (vẫn đang enqueue,
-    // chưa dequeue) float 2 bên cạnh nhau sẵn — không cần display:flex
-    // riêng (nếu tự thêm flex sẽ xung đột với inline style "display:block"
-    // mà jQuery slideToggle() của WC tự gán khi mở/đóng khối này).
-    .input-text {
-        width: 100%;
+    // Dọn notice mặc định viền xanh/tím của WooCommerce về hệ màu thương hiệu.
+    .woocommerce-notices-wrapper {
+        margin: rem(16) 0 0;
+    }
+
+    .woocommerce-info,
+    .woocommerce-message,
+    .woocommerce-error {
         background: $lightColor;
-        border: 1px solid rgba(0, 0, 0, 0.1);
+        border: 1px solid rgba($darkColor, 0.14);
+        border-top: rem(2) solid $primaryColor;
         border-radius: rem(4);
-        padding: rem(12) rem(14);
+        color: $darkColor;
         font-family: $mainFont;
+        padding: rem(14) rem(18);
+        margin: 0 0 rem(20);
+        list-style: none;
 
-        @include resFont(rem(14), rem(15));
-    }
-
-    button {
-        background: $primaryColor;
-        border: 0;
-        border-radius: rem(4);
-        color: #fff;
-        text-transform: uppercase;
-        letter-spacing: 0.03em;
-        padding: 0 rem(24);
-        cursor: pointer;
-        font-family: $subFont;
+        &::before {
+            display: none;
+        }
 
         @include resFont(rem(13), rem(14));
+    }
+
+    .woocommerce-error {
+        border-top-color: $errorColor;
+        color: $errorColor;
+
+        a {
+            color: $errorColor;
+            text-decoration: underline;
+        }
     }
 }
 
 form.woocommerce-checkout {
-    max-width: rem(1240);
-    margin: 0 auto;
-    padding: rem(48) rem(20) rem(96);
+    padding: rem(36) 0 rem(96);
 
-    h3 {
-        font-family: $subFont;
-        font-weight: $medium;
-        text-transform: uppercase;
-        letter-spacing: 0.03em;
-        color: $darkColor;
-        margin: 0 0 rem(24);
-
-        @include resFont(rem(16), rem(18));
+    @include maxWidth($sm) {
+        padding: rem(20) 0 rem(64);
     }
 }
 
 .checkout-layout {
-    // Header cố định ~66px (_header.scss) + khoảng thở 30px; cộng thêm 32px khi có WP admin bar.
     --checkout-sticky-top: #{rem(96)};
 
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(rem(300), rem(380));
+    grid-template-columns: minmax(0, 1.08fr) minmax(rem(340), 0.92fr);
     grid-template-areas:
         "main summary"
         "payment summary";
-    column-gap: rem(64);
+    column-gap: rem(72);
     row-gap: rem(40);
     align-items: start;
 
@@ -110,10 +90,6 @@ form.woocommerce-checkout {
             width: 100%;
             float: none;
         }
-
-        .woocommerce-additional-fields {
-            margin-bottom: 0;
-        }
     }
 
     &__summary {
@@ -129,13 +105,17 @@ form.woocommerce-checkout {
         min-width: 0;
     }
 
-    @include maxWidth($md) {
+    @include maxWidth($lg) {
+        column-gap: rem(44);
+    }
+
+    @include maxWidth($sm) {
         grid-template-columns: minmax(0, 1fr);
         grid-template-areas:
-            "main"
             "summary"
+            "main"
             "payment";
-        row-gap: rem(32);
+        row-gap: rem(28);
 
         &__summary {
             position: static;
@@ -147,6 +127,1086 @@ body.admin-bar .checkout-layout {
     --checkout-sticky-top: #{rem(128)};
 }
 
+// === Tiêu đề khối & khoảng cách chuẩn ===
+.lix-checkout__heading,
+.checkout-section-heading {
+    font-family: $subFont;
+    font-weight: $medium;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: $darkColor;
+    margin: 0 0 rem(20);
+    padding: 0;
+    border: 0;
+    display: block;
+    width: 100%;
+
+    @include resFont(rem(16), rem(18));
+}
+
+.lix-checkout__fieldset {
+    border: 0;
+    margin: 0 0 rem(40);
+    padding: 0;
+    min-width: 0;
+}
+
+.lix-checkout__section {
+    margin: 0 0 rem(40);
+
+    &:last-child {
+        margin-bottom: 0;
+    }
+}
+
+.lix-checkout__fields {
+    display: flex;
+    flex-direction: column;
+    gap: rem(16);
+}
+
+.lix-checkout__diff-address {
+    margin: 0 0 rem(40);
+
+    .shipping_address {
+        margin-top: rem(20);
+    }
+}
+
+.lix-checkout__secure-note {
+    margin: rem(-12) 0 rem(20);
+    font-family: $mainFont;
+    color: rgba($darkColor, 0.58);
+
+    @include resFont(rem(13), rem(14));
+}
+
+// === Ô nhập liệu & Floating Label ===
+.woocommerce form.lix-checkout {
+    .form-row {
+        float: none;
+        width: 100%;
+        margin: 0;
+        padding: 0;
+    }
+
+    .form-row-first,
+    .form-row-last {
+        float: none;
+        width: 100%;
+    }
+
+    .lix-field {
+        position: relative;
+        display: block;
+
+        &.lix-vn-field--hidden,
+        &[hidden] {
+            display: none;
+        }
+
+        .woocommerce-input-wrapper {
+            display: block;
+            width: 100%;
+        }
+
+        .optional {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+        }
+
+        .required {
+            color: $errorColor;
+            text-decoration: none;
+            border: 0;
+            margin-left: rem(2);
+        }
+    }
+
+    .lix-field--float,
+    .lix-field--select {
+        > label {
+            position: absolute;
+            left: rem(14);
+            top: rem(25);
+            transform: translateY(-50%);
+            margin: 0;
+            padding: 0;
+            max-width: calc(100% - #{rem(32)});
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-family: $mainFont;
+            font-weight: $regular;
+            color: rgba($darkColor, 0.5);
+            pointer-events: none;
+            z-index: 2;
+            transition: top 0.16s ease, transform 0.16s ease, font-size 0.16s ease, color 0.16s ease;
+
+            @include resFont(rem(14), rem(14));
+        }
+
+        .input-text::placeholder {
+            color: transparent;
+        }
+
+        .input-text,
+        select {
+            display: block;
+            width: 100%;
+            height: rem(50);
+            padding: rem(18) rem(14) rem(6);
+            background: var(--laca-bg, $lightColor);
+            border: 1px solid rgba($darkColor, 0.18);
+            border-radius: rem(4);
+            color: $darkColor;
+            font-family: $mainFont;
+            line-height: 1.3;
+            box-shadow: none;
+            transition: border-color 0.15s ease;
+
+            &:focus {
+                border-color: $primaryColor;
+                outline: 0;
+            }
+
+            @include resFont(rem(14), rem(15));
+        }
+
+        select {
+            appearance: none;
+            padding: rem(20) rem(36) rem(6) rem(14);
+            background-image:
+                linear-gradient(45deg, transparent 50%, rgba($darkColor, 0.72) 50%),
+                linear-gradient(135deg, rgba($darkColor, 0.72) 50%, transparent 50%);
+            background-position:
+                calc(100% - #{rem(19)}) rem(23),
+                calc(100% - #{rem(14)}) rem(23);
+            background-size: rem(5) rem(5), rem(5) rem(5);
+            background-repeat: no-repeat;
+            cursor: pointer;
+        }
+    }
+
+    // Trạng thái nhãn thu nhỏ ở mép trên (focus, có giá trị hoặc select)
+    .lix-field--select > label,
+    .lix-field--float:focus-within > label,
+    .lix-field--float.has-value > label,
+    .lix-field--float:has(input:not(:placeholder-shown)) > label,
+    .lix-field--float:has(textarea:not(:placeholder-shown)) > label {
+        top: rem(7);
+        transform: none;
+        font-size: rem(11);
+        color: rgba($darkColor, 0.58);
+    }
+
+    .lix-field--float:focus-within > label,
+    .lix-field--select:focus-within > label {
+        color: $primaryColor;
+    }
+
+    // Select2 của WooCommerce (Country / State) đồng bộ chiều cao & viền
+    .lix-field--select .select2-container {
+        width: 100% !important;
+    }
+
+    .lix-field--select .select2-selection--single {
+        height: rem(50);
+        border: 1px solid rgba($darkColor, 0.18);
+        border-radius: rem(4);
+        background: var(--laca-bg, $lightColor);
+        padding: rem(18) rem(34) rem(4) rem(14);
+    }
+
+    .lix-field--select .select2-selection__rendered {
+        padding: 0;
+        line-height: 1.4;
+        color: $darkColor;
+        font-family: $mainFont;
+
+        @include resFont(rem(14), rem(15));
+    }
+
+    .lix-field--select .select2-selection__arrow {
+        height: rem(48);
+        right: rem(8);
+    }
+
+    // Ô Ghi chú đơn hàng (1 dòng có nhãn nhỏ phía trên)
+    .lix-field--static {
+        > label {
+            display: block;
+            margin: 0 0 rem(8);
+            font-family: $mainFont;
+            font-weight: $medium;
+            color: $darkColor;
+
+            @include resFont(rem(13), rem(14));
+        }
+
+        textarea.input-text {
+            display: block;
+            width: 100%;
+            min-height: rem(48);
+            height: rem(48);
+            padding: rem(12) rem(14);
+            background: var(--laca-bg, $lightColor);
+            border: 1px solid rgba($darkColor, 0.18);
+            border-radius: rem(4);
+            color: $darkColor;
+            font-family: $mainFont;
+            resize: vertical;
+
+            &:focus {
+                border-color: $primaryColor;
+                outline: 0;
+            }
+
+            @include resFont(rem(14), rem(14));
+        }
+    }
+
+    // Lỗi validate WooCommerce
+    .checkout-inline-error-message {
+        margin: rem(6) 0 0;
+        font-family: $mainFont;
+        color: $errorColor;
+
+        @include resFont(rem(12), rem(12));
+    }
+
+    .woocommerce-invalid {
+        .input-text,
+        select,
+        .select2-selection--single {
+            border-color: $errorColor;
+        }
+
+        > label {
+            color: $errorColor;
+        }
+    }
+}
+
+// === Checkbox vuông xanh rêu (ship to different address / terms / create account) ===
+.lix-checkout__check-row {
+    margin: 0;
+}
+
+.lix-checkout__checkbox-label {
+    display: inline-flex;
+    align-items: flex-start;
+    gap: rem(10);
+    margin: 0;
+    cursor: pointer;
+    font-family: $mainFont;
+    font-weight: $regular;
+    color: $darkColor;
+    line-height: 1.45;
+
+    @include resFont(rem(13), rem(14));
+}
+
+.lix-checkout__checkbox {
+    appearance: none;
+    width: rem(18);
+    height: rem(18);
+    min-width: rem(18);
+    margin: rem(2) 0 0;
+    border: 1px solid rgba($darkColor, 0.35);
+    border-radius: rem(3);
+    background: var(--laca-bg, $lightColor);
+    cursor: pointer;
+    position: relative;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+
+    &:checked {
+        background: $primaryColor;
+        border-color: $primaryColor;
+
+        &::after {
+            content: "";
+            position: absolute;
+            left: rem(5);
+            top: rem(2);
+            width: rem(5);
+            height: rem(9);
+            border: solid var(--laca-bg, $lightColor);
+            border-width: 0 rem(2) rem(2) 0;
+            transform: rotate(45deg);
+        }
+    }
+
+    &:focus-visible {
+        outline: 2px solid $primaryColor;
+        outline-offset: 2px;
+    }
+}
+
+// === Phương thức vận chuyển (cột trái, kiểu ô vuông chọn + giá căn phải) ===
+.lix-checkout-shipping {
+    &--empty {
+        display: none;
+    }
+
+    &__head {
+        display: flex;
+        align-items: center;
+        gap: rem(8);
+        margin-bottom: rem(16);
+
+        .lix-checkout__heading {
+            width: auto;
+            margin: 0;
+        }
+    }
+
+    &__help {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: rem(18);
+        height: rem(18);
+        border: 1px solid rgba($darkColor, 0.3);
+        border-radius: 50%;
+        font-family: $mainFont;
+        font-size: rem(11);
+        font-weight: $semiBold;
+        color: rgba($darkColor, 0.65);
+        cursor: help;
+        flex-shrink: 0;
+
+        &:focus-visible {
+            outline: 2px solid $primaryColor;
+            outline-offset: 2px;
+        }
+    }
+
+    &__empty {
+        margin: 0;
+        padding: rem(14) rem(16);
+        border: 1px dashed rgba($darkColor, 0.22);
+        border-radius: rem(4);
+        color: rgba($darkColor, 0.65);
+        font-family: $mainFont;
+
+        @include resFont(rem(13), rem(14));
+    }
+}
+
+.woocommerce form.lix-checkout ul#shipping_method.lix-shipping-list,
+.lix-shipping-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: rem(10);
+
+    li.lix-shipping-list__item {
+        position: relative;
+        margin: 0;
+        padding: 0;
+        width: 100%;
+    }
+
+    .lix-shipping-list__input {
+        position: absolute;
+        opacity: 0;
+        width: rem(20);
+        height: rem(20);
+        margin: 0;
+        pointer-events: none;
+    }
+
+    li label.lix-shipping-list__label {
+        display: flex;
+        align-items: center;
+        gap: rem(12);
+        width: 100%;
+        padding: rem(14) rem(16);
+        border: 1px solid rgba($darkColor, 0.16);
+        border-radius: rem(4);
+        background: var(--laca-bg, $lightColor);
+        color: $darkColor;
+        font-family: $mainFont;
+        cursor: pointer;
+        margin: 0;
+        transition: border-color 0.15s ease, background-color 0.15s ease;
+
+        @include resFont(rem(14), rem(14));
+    }
+
+    .lix-shipping-list__box {
+        display: inline-block;
+        width: rem(18);
+        height: rem(18);
+        min-width: rem(18);
+        border: 1px solid rgba($darkColor, 0.35);
+        border-radius: rem(3);
+        background: var(--laca-bg, $lightColor);
+        position: relative;
+        flex-shrink: 0;
+        transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .lix-shipping-list__name {
+        flex: 1 1 auto;
+        min-width: 0;
+        color: $darkColor;
+    }
+
+    .lix-shipping-list__price {
+        flex-shrink: 0;
+        font-weight: $medium;
+        color: $darkColor;
+        white-space: nowrap;
+    }
+
+    .lix-shipping-list__input:checked + label.lix-shipping-list__label {
+        border-color: $primaryColor;
+        background: rgba($primaryColor, 0.04);
+    }
+
+    .lix-shipping-list__input:checked + label.lix-shipping-list__label .lix-shipping-list__box {
+        background: $primaryColor;
+        border-color: $primaryColor;
+
+        &::after {
+            content: "";
+            position: absolute;
+            left: rem(5);
+            top: rem(2);
+            width: rem(5);
+            height: rem(9);
+            border: solid var(--laca-bg, $lightColor);
+            border-width: 0 rem(2) rem(2) 0;
+            transform: rotate(45deg);
+        }
+    }
+
+    .lix-shipping-list__input:focus-visible + label.lix-shipping-list__label {
+        outline: 2px solid $primaryColor;
+        outline-offset: 2px;
+    }
+}
+
+// === Khối Thanh toán (gỡ hoàn toàn nền tím #ebe9eb của WooCommerce) ===
+.woocommerce-checkout #payment,
+.lix-payment {
+    background: transparent;
+    border-radius: 0;
+
+    ul.payment_methods,
+    .lix-payment__list {
+        list-style: none;
+        margin: 0 0 rem(24);
+        padding: 0;
+        border: 0;
+        display: flex;
+        flex-direction: column;
+        gap: rem(12);
+    }
+
+    .lix-payment__item {
+        margin: 0;
+        padding: rem(16);
+        border: 1px solid rgba($darkColor, 0.16);
+        border-radius: rem(4);
+        background: var(--laca-bg, $lightColor);
+        transition: border-color 0.15s ease;
+
+        &.is-selected {
+            border-color: $primaryColor;
+        }
+    }
+
+    .lix-payment__head {
+        position: relative;
+        display: flex;
+        align-items: center;
+    }
+
+    .lix-payment__radio {
+        position: absolute;
+        opacity: 0;
+        width: rem(20);
+        height: rem(20);
+        margin: 0;
+        pointer-events: none;
+    }
+
+    .lix-payment__label {
+        display: flex;
+        align-items: center;
+        gap: rem(12);
+        flex: 1 1 auto;
+        min-width: 0;
+        margin: 0;
+        cursor: pointer;
+        font-family: $mainFont;
+        font-weight: $medium;
+        color: $darkColor;
+
+        @include resFont(rem(14), rem(15));
+    }
+
+    .lix-payment__radio-ui {
+        display: inline-block;
+        width: rem(20);
+        height: rem(20);
+        min-width: rem(20);
+        border: 1px solid rgba($darkColor, 0.38);
+        border-radius: 50%;
+        background: var(--laca-bg, $lightColor);
+        position: relative;
+        flex-shrink: 0;
+        transition: border-color 0.15s ease;
+    }
+
+    .lix-payment__title {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .lix-payment__item.is-selected .lix-payment__radio-ui,
+    .lix-payment__radio:checked + .lix-payment__label .lix-payment__radio-ui {
+        border-color: $primaryColor;
+
+        &::after {
+            content: "";
+            position: absolute;
+            inset: rem(4);
+            border-radius: 50%;
+            background: $primaryColor;
+        }
+    }
+
+    .lix-payment__radio:focus-visible + .lix-payment__label .lix-payment__radio-ui {
+        outline: 2px solid $primaryColor;
+        outline-offset: 2px;
+    }
+
+    .lix-payment__icon {
+        display: inline-flex;
+        align-items: center;
+        gap: rem(6);
+        flex-shrink: 0;
+
+        img {
+            max-height: rem(22);
+            width: auto;
+            vertical-align: middle;
+        }
+    }
+
+    div.payment_box,
+    .lix-payment__box {
+        margin: rem(12) 0 0;
+        padding: rem(12) 0 0 rem(32);
+        background: transparent;
+        border: 0;
+        border-top: 1px solid rgba($darkColor, 0.08);
+        color: rgba($darkColor, 0.65);
+        font-family: $mainFont;
+        line-height: 1.5;
+
+        &::before {
+            display: none;
+        }
+
+        p:last-child {
+            margin-bottom: 0;
+        }
+
+        &.is-hidden {
+            display: none;
+        }
+
+        @include resFont(rem(13), rem(14));
+    }
+
+    div.form-row.place-order,
+    .lix-payment__submit {
+        padding: 0;
+        margin: 0;
+    }
+}
+
+.lix-checkout__terms {
+    margin: 0 0 rem(24);
+}
+
+.lix-checkout__terms-title {
+    margin: 0 0 rem(8);
+    font-family: $mainFont;
+    font-weight: $medium;
+    color: $darkColor;
+
+    @include resFont(rem(13), rem(14));
+}
+
+.woocommerce-privacy-policy-text {
+    margin: 0 0 rem(16);
+    font-family: $mainFont;
+    color: rgba($darkColor, 0.58);
+    line-height: 1.5;
+
+    a {
+        color: $primaryColor;
+        text-decoration: underline;
+    }
+
+    @include resFont(rem(12), rem(13));
+}
+
+.woocommerce #payment #place_order,
+#place_order {
+    display: block;
+    width: 100%;
+    height: rem(50);
+    padding: 0 rem(24);
+    background: $primaryColor;
+    border: 0;
+    border-radius: rem(4);
+    color: var(--laca-bg, $lightColor);
+    font-family: $subFont;
+    font-weight: $regular;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    float: none;
+    transition: opacity 0.15s ease;
+
+    &:hover {
+        opacity: 0.92;
+        background: $primaryColor;
+    }
+
+    &:focus-visible {
+        outline: 2px solid $darkColor;
+        outline-offset: 2px;
+    }
+
+    @include resFont(rem(14), rem(15));
+}
+
+// === Cột phải: CART (sản phẩm, số lượng − n +, xoá ×, mã giảm giá inline, tổng) ===
+.lix-checkout-mobile-toggle {
+    display: none;
+    width: 100%;
+    padding: rem(14) rem(16);
+    background: $lightColor;
+    border: 1px solid rgba($darkColor, 0.14);
+    border-radius: rem(4);
+    color: $darkColor;
+    font-family: $mainFont;
+    cursor: pointer;
+    align-items: center;
+    justify-content: space-between;
+    gap: rem(12);
+
+    &__meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex: 1 1 auto;
+        gap: rem(12);
+    }
+
+    &__label {
+        font-weight: $medium;
+        color: $darkColor;
+
+        @include resFont(rem(14), rem(14));
+    }
+
+    &__total {
+        font-family: $subFont;
+        font-weight: $medium;
+        color: $darkColor;
+
+        @include resFont(rem(15), rem(16));
+    }
+
+    &__chevron {
+        width: rem(8);
+        height: rem(8);
+        border-right: rem(1.5) solid $darkColor;
+        border-bottom: rem(1.5) solid $darkColor;
+        transform: rotate(45deg);
+        transition: transform 0.2s ease;
+        flex-shrink: 0;
+    }
+
+    &[aria-expanded="true"] &__chevron {
+        transform: rotate(-135deg);
+    }
+
+    &:focus-visible {
+        outline: 2px solid $primaryColor;
+        outline-offset: 2px;
+    }
+}
+
+.lix-cart {
+    background: var(--laca-bg, $lightColor);
+    border: 1px solid rgba($darkColor, 0.1);
+    border-radius: rem(6);
+    padding: rem(24);
+    transition: opacity 0.15s ease;
+
+    &.is-updating {
+        opacity: 0.6;
+        pointer-events: none;
+    }
+
+    &__items {
+        list-style: none;
+        margin: 0 0 rem(24);
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: rem(20);
+    }
+
+    &__item {
+        display: grid;
+        grid-template-columns: rem(84) minmax(0, 1fr) auto;
+        gap: rem(16);
+        align-items: center;
+        padding-bottom: rem(20);
+        border-bottom: 1px solid rgba($darkColor, 0.08);
+
+        &:last-child {
+            padding-bottom: 0;
+            border-bottom: 0;
+        }
+    }
+
+    &__thumb {
+        position: relative;
+        width: rem(84);
+        height: rem(84);
+        border-radius: rem(4);
+        background: $lightColor;
+        flex-shrink: 0;
+    }
+
+    &__thumb-img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border-radius: rem(4);
+    }
+
+    &__remove {
+        position: absolute;
+        top: rem(-8);
+        right: rem(-8);
+        width: rem(22);
+        height: rem(22);
+        padding: 0;
+        border: 1px solid rgba($darkColor, 0.16);
+        border-radius: 50%;
+        background: var(--laca-bg, $lightColor);
+        color: rgba($darkColor, 0.72);
+        font-size: rem(14);
+        line-height: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+
+        &:hover {
+            background: $darkColor;
+            border-color: $darkColor;
+            color: var(--laca-bg, $lightColor);
+        }
+
+        &:focus-visible {
+            outline: 2px solid $primaryColor;
+            outline-offset: 2px;
+        }
+    }
+
+    &__info {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: rem(4);
+    }
+
+    &__name {
+        font-family: $subFont;
+        font-weight: $medium;
+        color: $darkColor;
+        line-height: 1.3;
+        overflow-wrap: anywhere;
+
+        @include resFont(rem(14), rem(15));
+    }
+
+    &__subtitle {
+        margin: 0;
+        font-family: $mainFont;
+        color: rgba($darkColor, 0.56);
+        line-height: 1.35;
+
+        @include resFont(rem(12), rem(12));
+    }
+
+    &__variation {
+        font-family: $mainFont;
+        color: rgba($darkColor, 0.56);
+
+        dl.variation {
+            margin: 0;
+            display: flex;
+            flex-wrap: wrap;
+            gap: rem(4) rem(8);
+        }
+
+        dt,
+        dd {
+            margin: 0;
+            display: inline;
+        }
+
+        @include resFont(rem(12), rem(12));
+    }
+
+    &__price {
+        margin-top: rem(4);
+        font-family: $mainFont;
+        font-weight: $medium;
+        color: $darkColor;
+
+        @include resFont(rem(13), rem(14));
+    }
+
+    &__qty {
+        display: inline-flex;
+        align-items: center;
+        gap: rem(8);
+        flex-shrink: 0;
+    }
+
+    &__qty-btn {
+        width: rem(28);
+        height: rem(28);
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: $lightColor;
+        color: $darkColor;
+        font-family: $mainFont;
+        font-size: rem(15);
+        line-height: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: background-color 0.15s ease, color 0.15s ease;
+
+        &:hover:not(:disabled) {
+            background: $primaryColor;
+            color: var(--laca-bg, $lightColor);
+        }
+
+        &:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        &:focus-visible {
+            outline: 2px solid $primaryColor;
+            outline-offset: 2px;
+        }
+    }
+
+    &__qty-val {
+        min-width: rem(18);
+        text-align: center;
+        font-family: $mainFont;
+        font-weight: $medium;
+        color: $darkColor;
+
+        @include resFont(rem(13), rem(14));
+    }
+
+    &__totals {
+        margin: 0;
+        padding: rem(20) 0 0;
+        border-top: 1px solid rgba($darkColor, 0.1);
+        display: flex;
+        flex-direction: column;
+        gap: rem(12);
+    }
+
+    &__row {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: rem(16);
+        font-family: $mainFont;
+
+        dt {
+            margin: 0;
+            font-weight: $regular;
+            color: rgba($darkColor, 0.65);
+
+            @include resFont(rem(13), rem(14));
+        }
+
+        dd {
+            margin: 0;
+            text-align: right;
+            font-weight: $medium;
+            color: $darkColor;
+            white-space: nowrap;
+
+            @include resFont(rem(13), rem(14));
+        }
+
+        .woocommerce-remove-coupon {
+            margin-left: rem(6);
+            color: rgba($darkColor, 0.56);
+            text-decoration: underline;
+            font-size: rem(12);
+        }
+
+        &--total {
+            margin-top: rem(8);
+            padding-top: rem(16);
+            border-top: 1px solid $darkColor;
+
+            dt,
+            dd {
+                font-family: $subFont;
+                font-weight: $medium;
+                text-transform: uppercase;
+                letter-spacing: 0.04em;
+                color: $darkColor;
+
+                @include resFont(rem(16), rem(18));
+            }
+        }
+    }
+
+    &__shipping-pending {
+        color: rgba($darkColor, 0.54);
+        font-weight: $regular;
+    }
+}
+
+// === Mã giảm giá inline nằm trong cột CART ===
+.lix-coupon {
+    display: flex;
+    align-items: stretch;
+    border: 1px solid rgba($darkColor, 0.18);
+    border-radius: rem(4);
+    background: var(--laca-bg, $lightColor);
+    padding: rem(4);
+    margin: 0 0 rem(20);
+    transition: border-color 0.15s ease;
+
+    &:focus-within {
+        border-color: $primaryColor;
+    }
+
+    &__input {
+        flex: 1 1 auto;
+        min-width: 0;
+        height: rem(40);
+        border: 0;
+        background: transparent;
+        padding: 0 rem(12);
+        color: $darkColor;
+        font-family: $mainFont;
+
+        &:focus {
+            outline: 0;
+        }
+
+        @include resFont(rem(13), rem(14));
+    }
+
+    &__btn {
+        flex-shrink: 0;
+        height: rem(40);
+        padding: 0 rem(18);
+        border: 0;
+        border-radius: rem(3);
+        background: $primaryColor;
+        color: var(--laca-bg, $lightColor);
+        font-family: $subFont;
+        font-weight: $regular;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        cursor: pointer;
+        transition: opacity 0.15s ease;
+
+        &:hover:not(:disabled) {
+            opacity: 0.9;
+        }
+
+        &:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        &:focus-visible {
+            outline: 2px solid $darkColor;
+            outline-offset: 2px;
+        }
+
+        @include resFont(rem(12), rem(13));
+    }
+}
+
+// === Responsive mobile ≤ 768px ===
+@include maxWidth($sm) {
+    .lix-checkout-mobile-toggle {
+        display: flex;
+    }
+
+    .lix-checkout-summary__panel {
+        display: none;
+        margin-top: rem(12);
+
+        &.is-open {
+            display: block;
+        }
+    }
+
+    .lix-cart {
+        padding: rem(16);
+
+        &__item {
+            grid-template-columns: rem(68) minmax(0, 1fr);
+            gap: rem(12);
+        }
+
+        &__thumb {
+            width: rem(68);
+            height: rem(68);
+        }
+
+        &__qty {
+            grid-column: 2;
+            justify-self: start;
+        }
+    }
+}
+
+// === Trang cảm ơn / chi tiết đơn ===
 .woocommerce-order {
     max-width: rem(1240);
     margin: 0 auto;
@@ -154,239 +1214,6 @@ body.admin-bar .checkout-layout {
 
     .woocommerce-bacs-bank-details[hidden] {
         display: none;
-    }
-}
-
-// === Form field (billing/shipping/order notes) ===
-.woocommerce-billing-fields,
-.woocommerce-shipping-fields,
-.woocommerce-additional-fields {
-    margin-bottom: rem(40);
-}
-
-.woocommerce form {
-    .form-row {
-        margin-bottom: rem(16);
-    }
-
-    label {
-        display: block;
-        margin-bottom: rem(6);
-        color: rgba(0, 0, 0, 0.6);
-        font-family: $mainFont;
-
-        @include resFont(rem(12), rem(13));
-    }
-
-    .input-text,
-    select {
-        width: 100%;
-        background: $lightColor;
-        border: 1px solid rgba(0, 0, 0, 0.1);
-        border-radius: rem(4);
-        padding: rem(12) rem(14);
-        color: $darkColor;
-        font-family: $mainFont;
-
-        @include resFont(rem(14), rem(15));
-    }
-}
-
-// === Shipping method (cart-shipping.php, nằm trong hàng "shipping" của
-// bảng totals bên cột phải) — style thành 1 danh sách radio dọc.
-.woocommerce-shipping-methods {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-
-    li {
-        display: flex;
-        align-items: center;
-        gap: rem(10);
-        padding: rem(8) 0;
-    }
-
-    input[type="radio"] {
-        accent-color: $primaryColor;
-    }
-
-    label {
-        margin: 0;
-        color: $darkColor;
-
-        @include resFont(rem(13), rem(14));
-    }
-}
-
-// === Payment methods (payment.php/payment-method.php) ===
-.checkout-section-heading {
-    font-family: $subFont;
-    font-weight: $medium;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-    color: $darkColor;
-    margin: 0 0 rem(20);
-
-    @include resFont(rem(16), rem(18));
-}
-
-.wc_payment_methods {
-    list-style: none;
-    margin: 0 0 rem(24);
-    padding: 0;
-
-    .wc_payment_method {
-        border: 1px solid rgba(0, 0, 0, 0.1);
-        border-radius: rem(6);
-        padding: rem(14) rem(16);
-        margin-bottom: rem(12);
-    }
-
-    input[type="radio"] {
-        accent-color: $primaryColor;
-        margin-right: rem(8);
-    }
-
-    label {
-        font-family: $mainFont;
-        font-weight: $medium;
-        color: $darkColor;
-        margin: 0;
-
-        @include resFont(rem(14), rem(15));
-    }
-
-    .payment_box {
-        margin-top: rem(12);
-        padding-top: rem(12);
-        border-top: 1px solid rgba(0, 0, 0, 0.08);
-        font-family: $mainFont;
-        color: rgba(0, 0, 0, 0.6);
-
-        @include resFont(rem(13), rem(14));
-    }
-}
-
-.woocommerce-terms-and-conditions-wrapper {
-    margin: rem(8) 0 rem(24);
-
-    label {
-        display: flex;
-        align-items: flex-start;
-        gap: rem(8);
-        color: rgba(0, 0, 0, 0.6);
-
-        @include resFont(rem(12), rem(13));
-    }
-
-    input[type="checkbox"] {
-        accent-color: $primaryColor;
-        margin-top: rem(3);
-    }
-}
-
-#place_order {
-    display: block;
-    width: 100%;
-    background: $primaryColor;
-    border: 0;
-    border-radius: rem(4);
-    color: #fff;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    padding: rem(16);
-    cursor: pointer;
-    font-family: $subFont;
-
-    &:hover {
-        opacity: 0.9;
-    }
-
-    @include resFont(rem(14), rem(16));
-}
-
-// === Bảng giỏ hàng (review-order.php) — cột phải, dạng "card" nền nhạt ===
-.woocommerce-checkout-review-order-table {
-    width: 100%;
-    background: $lightColor;
-    border-radius: rem(8);
-    padding: rem(24);
-    border-collapse: collapse;
-    display: block;
-
-    thead {
-        display: none;
-    }
-
-    tbody,
-    tfoot,
-    tr {
-        display: block;
-    }
-
-    th,
-    td {
-        display: block;
-        border: 0;
-        padding: 0;
-    }
-
-    tr {
-        display: flex;
-        justify-content: space-between;
-        align-items: flex-start;
-        gap: rem(12);
-        padding: rem(12) 0;
-        border-bottom: 1px solid rgba(0, 0, 0, 0.08);
-
-        &:last-child {
-            border-bottom: 0;
-        }
-    }
-
-    td.product-name {
-        font-family: $mainFont;
-        color: $darkColor;
-        text-align: left;
-        white-space: normal;
-        min-width: 0;
-        flex: 1 1 auto;
-
-        @include resFont(rem(13), rem(14));
-    }
-
-    .product-total,
-    tfoot td {
-        font-family: $mainFont;
-        color: $darkColor;
-        text-align: right;
-        white-space: nowrap;
-
-        @include resFont(rem(13), rem(14));
-    }
-
-    .cart-subtotal,
-    .cart-discount,
-    .shipping,
-    .tax-total {
-        th,
-        td {
-            color: rgba(0, 0, 0, 0.6);
-
-            @include resFont(rem(13), rem(14));
-        }
-    }
-
-    .order-total {
-        th,
-        td {
-            font-family: $subFont;
-            font-weight: $medium;
-            text-transform: uppercase;
-            color: $darkColor;
-
-            @include resFont(rem(15), rem(17));
-        }
     }
 }
 

@@ -29,7 +29,7 @@ if ( ! $checkout->is_registration_enabled() && $checkout->is_registration_requir
 
 ?>
 
-<form name="checkout" method="post" class="checkout woocommerce-checkout" action="<?php echo esc_url( wc_get_checkout_url() ); ?>" enctype="multipart/form-data" aria-label="<?php echo esc_attr__( 'Checkout', 'woocommerce' ); ?>">
+<form name="checkout" method="post" class="checkout woocommerce-checkout lix-checkout" action="<?php echo esc_url( wc_get_checkout_url() ); ?>" enctype="multipart/form-data" aria-label="<?php echo esc_attr__( 'Checkout', 'woocommerce' ); ?>">
 
 	<div class="checkout-layout">
 		<div class="checkout-layout__main">
@@ -48,20 +48,57 @@ if ( ! $checkout->is_registration_enabled() && $checkout->is_registration_requir
 				</div>
 
 			<?php endif; ?>
+
+			<?php
+			if ( function_exists( 'lix_checkout_shipping_methods_html' ) ) {
+				// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Đã escape 100% trong lix_checkout_shipping_methods_html().
+				echo lix_checkout_shipping_methods_html();
+			}
+			?>
+
+			<?php if ( apply_filters( 'woocommerce_enable_order_notes_field', 'yes' === get_option( 'woocommerce_enable_order_comments', 'yes' ) ) ) : ?>
+				<div class="woocommerce-additional-fields lix-checkout__section lix-checkout__section--notes">
+					<?php do_action( 'woocommerce_before_order_notes', $checkout ); ?>
+					<div class="woocommerce-additional-fields__field-wrapper">
+						<?php foreach ( $checkout->get_checkout_fields( 'order' ) as $key => $field ) : ?>
+							<?php woocommerce_form_field( $key, $field, $checkout->get_value( $key ) ); ?>
+						<?php endforeach; ?>
+					</div>
+					<?php do_action( 'woocommerce_after_order_notes', $checkout ); ?>
+				</div>
+			<?php endif; ?>
 		</div>
 
-		<aside class="checkout-layout__summary">
-			<?php do_action( 'woocommerce_checkout_before_order_review_heading' ); ?>
+		<aside class="checkout-layout__summary lix-checkout-summary">
+			<button
+				type="button"
+				class="lix-checkout-mobile-toggle"
+				data-lix-cart-toggle="1"
+				aria-expanded="false"
+				aria-controls="lix-checkout-cart-panel"
+			>
+				<?php
+				if ( function_exists( 'lix_checkout_mobile_summary_bar_html' ) ) {
+					// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Đã escape trong lix_checkout_mobile_summary_bar_html().
+					echo lix_checkout_mobile_summary_bar_html();
+				}
+				?>
+				<span class="lix-checkout-mobile-toggle__chevron" aria-hidden="true"></span>
+			</button>
 
-			<h3 id="order_review_heading"><?php esc_html_e( 'Your order', 'woocommerce' ); ?></h3>
+			<div id="lix-checkout-cart-panel" class="lix-checkout-summary__panel">
+				<?php do_action( 'woocommerce_checkout_before_order_review_heading' ); ?>
 
-			<?php do_action( 'woocommerce_checkout_before_order_review' ); ?>
+				<h3 id="order_review_heading" class="lix-checkout__heading"><?php esc_html_e( 'Giỏ hàng', 'laca' ); ?></h3>
 
-			<div id="order_review" class="woocommerce-checkout-review-order">
-				<?php do_action( 'woocommerce_checkout_order_review' ); ?>
+				<?php do_action( 'woocommerce_checkout_before_order_review' ); ?>
+
+				<div id="order_review" class="woocommerce-checkout-review-order">
+					<?php do_action( 'woocommerce_checkout_order_review' ); ?>
+				</div>
+
+				<?php do_action( 'woocommerce_checkout_after_order_review' ); ?>
 			</div>
-
-			<?php do_action( 'woocommerce_checkout_after_order_review' ); ?>
 		</aside>
 
 		<div class="checkout-layout__payment">
