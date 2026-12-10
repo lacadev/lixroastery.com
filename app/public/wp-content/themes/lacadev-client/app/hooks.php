@@ -95,6 +95,14 @@ if (class_exists('\\App\\Features\\ContactForm\\SubmissionRetention')) {
 }
 
 /**
+ * Module tự động hoá đơn hàng WooCommerce (thanh toán, vận chuyển, theo dõi đơn).
+ * Chạy ngay lúc nạp file để giữ đúng thời điểm đăng ký hook trước `after_setup_theme`.
+ */
+if (class_exists('\App\Features\Shop\ShopModule')) {
+    \App\Features\Shop\ShopModule::boot();
+}
+
+/**
  * Hướng dẫn cấu hình Laca Admin + Laca SEO (Laca Admin → Bắt đầu, menu HD Sử dụng).
  */
 add_action('init', function () {

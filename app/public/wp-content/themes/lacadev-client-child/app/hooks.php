@@ -54,8 +54,7 @@ require_once CHILD_APP_DIR . 'helpers/list-table-fields.php';
 require_once CHILD_APP_DIR . 'helpers/mini-cart-render.php';
 require_once CHILD_APP_DIR . 'src/Ajax/CartAjaxHandler.php';
 
-// ── Tự động hoá đơn hàng WooCommerce (phí PayPal, VietQR, trạng thái đơn, tự huỷ) ──
-require_once CHILD_APP_DIR . 'src/Shop/bootstrap.php';
+// Module shop đã chuyển sang parent: App\Features\Shop\ShopModule
 
 // ── Bố cục Checkout classic (tách Thanh toán khỏi #order_review) & ngôn ngữ wc-ajax Polylang ──
 require_once CHILD_APP_DIR . 'helpers/checkout-layout.php';
