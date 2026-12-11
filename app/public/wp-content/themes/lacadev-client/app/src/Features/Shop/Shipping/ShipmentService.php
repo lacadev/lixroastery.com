@@ -21,6 +21,7 @@ use App\Features\Shop\Shipping\Contracts\Carrier;
 use App\Features\Shop\Shipping\DTO\Rate;
 use App\Features\Shop\Shipping\DTO\Shipment;
 use App\Features\Shop\Shipping\DTO\TrackingEvent;
+use App\Features\Shop\Support\Names;
 use App\Features\Shop\Support\OrderLock;
 use App\Features\Shop\Support\ShopSettings;
 use RuntimeException;
@@ -33,14 +34,29 @@ if (!defined('ABSPATH')) {
 
 class ShipmentService
 {
-    public const META_SHIPMENTS = '_lix_shipments';
-    public const META_DOCS = '_lix_ship_docs';
-    public const META_TRACKING_NUMBERS = '_lix_tracking_numbers';
-    public const META_POLL_CARRIERS = '_lix_poll_carriers';
-    public const META_TRACKING_EVENTS = '_lix_tracking_events';
-    public const META_TRACKING_STATUS = '_lix_tracking_status';
-    public const META_TRACKING_CHECKED_AT = '_lix_tracking_checked_at';
-    public const META_SHIPPED_EMAILED = '_lix_shipped_emailed';
+    /** @deprecated Dùng Names::orderMeta('shipments'). */
+    public const META_SHIPMENTS = Names::ORDER_META['shipments'];
+
+    /** @deprecated Dùng Names::orderMeta('ship_docs'). */
+    public const META_DOCS = Names::ORDER_META['ship_docs'];
+
+    /** @deprecated Dùng Names::orderMeta('tracking_numbers'). */
+    public const META_TRACKING_NUMBERS = Names::ORDER_META['tracking_numbers'];
+
+    /** @deprecated Dùng Names::orderMeta('poll_carriers'). */
+    public const META_POLL_CARRIERS = Names::ORDER_META['poll_carriers'];
+
+    /** @deprecated Dùng Names::orderMeta('tracking_events'). */
+    public const META_TRACKING_EVENTS = Names::ORDER_META['tracking_events'];
+
+    /** @deprecated Dùng Names::orderMeta('tracking_status'). */
+    public const META_TRACKING_STATUS = Names::ORDER_META['tracking_status'];
+
+    /** @deprecated Dùng Names::orderMeta('tracking_checked_at'). */
+    public const META_TRACKING_CHECKED_AT = Names::ORDER_META['tracking_checked_at'];
+
+    /** @deprecated Dùng Names::orderMeta('shipped_emailed'). */
+    public const META_SHIPPED_EMAILED = Names::ORDER_META['shipped_emailed'];
 
     public const MAX_DOC_BYTES = 2097152;
     public const ALLOWED_DOC_TYPES = ['label', 'invoice'];
@@ -48,17 +64,24 @@ class ShipmentService
 
     public const ERR_ALREADY_NOTED = 1001;
 
-    public const ACTION_AUTO_CREATE = 'lix_ship_auto_create';
-    public const BULK_ACTION_CREATE_API = 'lix_ship_create_api';
-    public const GROUP = 'lix-shop';
-    public const LOCK_PREFIX = 'lix_ship_lock_';
+    /** @deprecated Dùng Names::asHook('ship_auto_create'). */
+    public const ACTION_AUTO_CREATE = Names::AS_HOOKS['ship_auto_create'];
 
+    public const BULK_ACTION_CREATE_API = 'lix_ship_create_api';
+
+    /** @deprecated Dùng Names::asGroup(). */
+    public const GROUP = Names::AS_GROUP_LEGACY;
+
+    /** @deprecated Dùng Names::optionPrefix('ship_lock_'). */
+    public const LOCK_PREFIX = Names::OPTION_PREFIXES['ship_lock_'];
+
+    private const LOG_SOURCE = 'lix-shop';
     private const MAX_EVENTS = 50;
 
     public function __construct()
     {
-        add_action('woocommerce_order_status_' . OrderStatuses::SLUG_PACKING, [$this, 'maybeQueueAutoCreate'], 20, 2);
-        add_action(self::ACTION_AUTO_CREATE, [$this, 'handleAutoCreate'], 10, 1);
+        add_action('woocommerce_order_status_' . OrderStatuses::packing(), [$this, 'maybeQueueAutoCreate'], 20, 2);
+        add_action(Names::asHook('ship_auto_create'), [$this, 'handleAutoCreate'], 10, 1);
 
         // Bulk action trên cả HPOS và legacy order list.
         add_filter('bulk_actions-woocommerce_page_wc-orders', [$this, 'addBulkActions']);
@@ -75,7 +98,7 @@ class ShipmentService
      */
     public static function getShipments(WC_Order $order): array
     {
-        $raw = $order->get_meta(self::META_SHIPMENTS);
+        $raw = $order->get_meta(Names::orderMeta('shipments'));
         if (!is_array($raw)) {
             return [];
         }
@@ -110,7 +133,7 @@ class ShipmentService
      */
     public static function getTrackingEvents(WC_Order $order): array
     {
-        $raw = $order->get_meta(self::META_TRACKING_EVENTS);
+        $raw = $order->get_meta(Names::orderMeta('tracking_events'));
         if (!is_array($raw)) {
             return [];
         }
@@ -150,7 +173,8 @@ class ShipmentService
         }
 
         $order_id = $order->get_id();
-        if (!OrderLock::acquire($order_id, self::LOCK_PREFIX)) {
+        $lock_prefix = Names::optionPrefix('ship_lock_');
+        if (!OrderLock::acquire($order_id, $lock_prefix)) {
             throw new RuntimeException(__('Đơn hàng đang được xử lý bởi yêu cầu khác, vui lòng thử lại.', 'laca'));
         }
 
@@ -205,7 +229,7 @@ class ShipmentService
 
             return $shipment;
         } finally {
-            OrderLock::release($order_id, self::LOCK_PREFIX);
+            OrderLock::release($order_id, $lock_prefix);
         }
     }
 
@@ -232,7 +256,8 @@ class ShipmentService
         }
 
         $order_id = $order->get_id();
-        if (!OrderLock::acquire($order_id, self::LOCK_PREFIX)) {
+        $lock_prefix = Names::optionPrefix('ship_lock_');
+        if (!OrderLock::acquire($order_id, $lock_prefix)) {
             throw new RuntimeException(__('Đơn hàng đang được xử lý bởi yêu cầu khác, vui lòng thử lại.', 'laca'));
         }
 
@@ -285,7 +310,7 @@ class ShipmentService
 
             return $shipment;
         } finally {
-            OrderLock::release($order_id, self::LOCK_PREFIX);
+            OrderLock::release($order_id, $lock_prefix);
         }
     }
 
@@ -300,7 +325,8 @@ class ShipmentService
     public static function cancel(WC_Order $order, int $index): bool
     {
         $order_id = $order->get_id();
-        if (!OrderLock::acquire($order_id, self::LOCK_PREFIX)) {
+        $lock_prefix = Names::optionPrefix('ship_lock_');
+        if (!OrderLock::acquire($order_id, $lock_prefix)) {
             throw new RuntimeException(__('Đơn hàng đang được xử lý bởi yêu cầu khác, vui lòng thử lại.', 'laca'));
         }
 
@@ -347,16 +373,16 @@ class ShipmentService
                 ));
             }
 
-            if (empty(self::getActiveShipments($fresh)) && $fresh->has_status(OrderStatuses::SLUG_SHIPPED)) {
+            if (empty(self::getActiveShipments($fresh)) && $fresh->has_status(OrderStatuses::shipped())) {
                 $fresh->update_status(
-                    OrderStatuses::SLUG_PACKING,
+                    OrderStatuses::packing(),
                     __('Không còn vận đơn hiệu lực, chuyển đơn về Đang đóng gói.', 'laca')
                 );
             }
 
             return true;
         } finally {
-            OrderLock::release($order_id, self::LOCK_PREFIX);
+            OrderLock::release($order_id, $lock_prefix);
         }
     }
 
@@ -370,7 +396,8 @@ class ShipmentService
     public static function applyEvents(WC_Order $order, array $events): void
     {
         $existing = self::getTrackingEvents($order);
-        $prev_status = sanitize_key((string) $order->get_meta(self::META_TRACKING_STATUS));
+        $tracking_status_key = Names::orderMeta('tracking_status');
+        $prev_status = sanitize_key((string) $order->get_meta($tracking_status_key));
 
         $indexed = [];
         $seq = 0;
@@ -405,13 +432,13 @@ class ShipmentService
         $new_status = $latest instanceof TrackingEvent ? $latest->status : $prev_status;
 
         $order->update_meta_data(
-            self::META_TRACKING_EVENTS,
+            Names::orderMeta('tracking_events'),
             array_map(static fn (TrackingEvent $e): array => $e->toArray(), $merged)
         );
         if ($new_status !== '') {
-            $order->update_meta_data(self::META_TRACKING_STATUS, $new_status);
+            $order->update_meta_data($tracking_status_key, $new_status);
         }
-        $order->update_meta_data(self::META_TRACKING_CHECKED_AT, time());
+        $order->update_meta_data(Names::orderMeta('tracking_checked_at'), time());
         $order->save();
 
         // Không hạ cấp hoặc đổi trạng thái đơn đã kết thúc.
@@ -495,7 +522,7 @@ class ShipmentService
      */
     public function maybeQueueAutoCreate($order_id, $order = null): void
     {
-        if (ShopSettings::get('lix_ship_auto_create_on_packing', 'no') !== 'yes') {
+        if (ShopSettings::get('ship_auto_create_on_packing', 'no') !== 'yes') {
             return;
         }
 
@@ -523,11 +550,13 @@ class ShipmentService
         }
 
         $args = ['order_id' => $order_id];
-        if (function_exists('as_next_scheduled_action') && as_next_scheduled_action(self::ACTION_AUTO_CREATE, $args, self::GROUP)) {
+        $hook = Names::asHook('ship_auto_create');
+        $group = Names::asGroup();
+        if (function_exists('as_next_scheduled_action') && as_next_scheduled_action($hook, $args, $group)) {
             return true;
         }
 
-        return (bool) as_schedule_single_action(time(), self::ACTION_AUTO_CREATE, $args, self::GROUP);
+        return (bool) as_schedule_single_action(time(), $hook, $args, $group);
     }
 
     /**
@@ -590,7 +619,7 @@ class ShipmentService
             if (function_exists('wc_get_logger')) {
                 wc_get_logger()->error(
                     sprintf('Auto-create shipment (%s) failed for order #%d: %s', $carrier_id !== '' ? $carrier_id : 'unknown', $order->get_id(), $e->getMessage()),
-                    ['source' => self::GROUP]
+                    ['source' => self::LOG_SOURCE]
                 );
             }
         }
@@ -706,7 +735,8 @@ class ShipmentService
             return;
         }
 
-        $all = $order->get_meta(self::META_DOCS);
+        $docs_key = Names::orderMeta('ship_docs');
+        $all = $order->get_meta($docs_key);
         if (!is_array($all)) {
             $all = [];
         }
@@ -736,7 +766,7 @@ class ShipmentService
                 if (function_exists('wc_get_logger')) {
                     wc_get_logger()->warning(
                         sprintf('Invalid base64 document (%s) skipped for order #%d (%s).', $type, $order->get_id(), $tracking_no),
-                        ['source' => self::GROUP]
+                        ['source' => self::LOG_SOURCE]
                     );
                 }
                 continue;
@@ -753,7 +783,7 @@ class ShipmentService
                             $tracking_no,
                             $size
                         ),
-                        ['source' => self::GROUP]
+                        ['source' => self::LOG_SOURCE]
                     );
                 }
                 $order->add_order_note(sprintf(
@@ -778,13 +808,13 @@ class ShipmentService
         }
 
         if ($changed) {
-            $order->update_meta_data(self::META_DOCS, $all);
+            $order->update_meta_data($docs_key, $all);
             $order->save();
         }
     }
 
     /**
-     * Đọc 1 chứng từ đã lưu của vận đơn từ meta `_lix_ship_docs`.
+     * Đọc 1 chứng từ đã lưu của vận đơn từ meta chứng từ đơn hàng.
      *
      * @return array{mime: string, content: string, created_at: int}|null
      */
@@ -796,7 +826,7 @@ class ShipmentService
             return null;
         }
 
-        $all = $order->get_meta(self::META_DOCS);
+        $all = $order->get_meta(Names::orderMeta('ship_docs'));
         if (!is_array($all) || !isset($all[$tracking_no][$type]) || !is_array($all[$tracking_no][$type])) {
             return null;
         }
@@ -824,7 +854,7 @@ class ShipmentService
     private static function saveShipments(WC_Order $order, array $shipments): void
     {
         $order->update_meta_data(
-            self::META_SHIPMENTS,
+            Names::orderMeta('shipments'),
             array_map(static fn (Shipment $s): array => $s->toArray(), $shipments)
         );
 
@@ -842,11 +872,11 @@ class ShipmentService
         $poll_carriers = array_values(array_unique(array_filter($poll_carriers)));
 
         $order->update_meta_data(
-            self::META_TRACKING_NUMBERS,
+            Names::orderMeta('tracking_numbers'),
             !empty($active_codes) ? '|' . implode('|', $active_codes) . '|' : ''
         );
         $order->update_meta_data(
-            self::META_POLL_CARRIERS,
+            Names::orderMeta('poll_carriers'),
             !empty($poll_carriers) ? '|' . implode('|', $poll_carriers) . '|' : ''
         );
 
@@ -854,25 +884,26 @@ class ShipmentService
     }
 
     /**
-     * Chuyển đơn sang `lix-shipped` (hoặc gửi email trực tiếp nếu đơn đã ở `lix-shipped`).
+     * Chuyển đơn sang `shipped` (hoặc gửi email trực tiếp nếu đơn đã ở trạng thái đã giao vận chuyển).
      */
     private static function transitionOrderToShipped(WC_Order $order): void
     {
-        // Đảm bảo WC_Emails đã khởi tạo và lắng nghe action `woocommerce_order_status_lix-shipped_notification`.
+        // Đảm bảo WC_Emails đã khởi tạo và lắng nghe action `woocommerce_order_status_{shipped}_notification`.
         if (function_exists('WC')) {
             WC()->mailer();
         }
 
-        if ($order->has_status(OrderStatuses::SLUG_SHIPPED)) {
+        $shipped_slug = OrderStatuses::shipped();
+        if ($order->has_status($shipped_slug)) {
             self::triggerShippedEmail($order);
             return;
         }
 
-        $order->update_status(OrderStatuses::SLUG_SHIPPED, '');
+        $order->update_status($shipped_slug, '');
     }
 
     /**
-     * Kích hoạt email "Đơn hàng đã được gửi đi" trực tiếp (khi thêm vận đơn mới cho đơn đã `lix-shipped`).
+     * Kích hoạt email "Đơn hàng đã được gửi đi" trực tiếp (khi thêm vận đơn mới cho đơn đã giao vận chuyển).
      */
     public static function triggerShippedEmail(WC_Order $order): void
     {
@@ -881,11 +912,12 @@ class ShipmentService
         }
 
         $mailer = WC()->mailer();
-        if (!$mailer || empty($mailer->emails['LixEmailShipped'])) {
+        $email_key = Names::emailKey();
+        if (!$mailer || empty($mailer->emails[$email_key])) {
             return;
         }
 
-        $email = $mailer->emails['LixEmailShipped'];
+        $email = $mailer->emails[$email_key];
         if (method_exists($email, 'trigger')) {
             OrderLocale::prime($order);
             $email->trigger($order->get_id(), $order);
@@ -893,25 +925,32 @@ class ShipmentService
     }
 
     /**
-     * Trích xuất hãng vận chuyển (`lix_carrier`) và mã dịch vụ (`lix_service`) từ shipping item của đơn.
+     * Trích xuất hãng vận chuyển và mã dịch vụ từ shipping item của đơn.
      *
      * @return array{carrier: string, service: string}
      */
     public static function extractShippingChoice(WC_Order $order): array
     {
+        $carrier_meta = Names::itemMeta('carrier');
+        $service_meta = Names::itemMeta('service');
+        $ghn_method = Names::method('ghn');
+        $vtp_method = Names::method('viettelpost');
+        $dhl_method = Names::method('dhl');
+        $ups_method = Names::method('ups');
+
         foreach ($order->get_shipping_methods() as $shipping_item) {
-            $carrier = sanitize_key((string) $shipping_item->get_meta('lix_carrier'));
-            $service = sanitize_text_field((string) $shipping_item->get_meta('lix_service'));
+            $carrier = sanitize_key((string) $shipping_item->get_meta($carrier_meta));
+            $service = sanitize_text_field((string) $shipping_item->get_meta($service_meta));
 
             if ($carrier === '') {
                 $method_id = sanitize_key((string) $shipping_item->get_method_id());
-                if ($method_id === 'lix_ghn') {
+                if ($method_id === $ghn_method) {
                     $carrier = 'ghn';
-                } elseif ($method_id === 'lix_viettelpost') {
+                } elseif ($method_id === $vtp_method) {
                     $carrier = 'viettelpost';
-                } elseif ($method_id === 'lix_dhl') {
+                } elseif ($method_id === $dhl_method) {
                     $carrier = 'dhl';
-                } elseif ($method_id === 'lix_ups') {
+                } elseif ($method_id === $ups_method) {
                     $carrier = 'ups';
                 }
             }

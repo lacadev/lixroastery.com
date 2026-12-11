@@ -18,6 +18,7 @@ namespace App\Features\Shop\Shipping\Front;
 use App\Features\Shop\Shipping\CarrierRegistry;
 use App\Features\Shop\Shipping\DTO\TrackingEvent;
 use App\Features\Shop\Shipping\ShipmentService;
+use App\Features\Shop\Support\Names;
 use WC_Order;
 
 if (!defined('ABSPATH')) {
@@ -84,7 +85,7 @@ class OrderTracking
             $dt_format = 'd/m/Y H:i';
         }
 
-        $checked_at = absint($order->get_meta(ShipmentService::META_TRACKING_CHECKED_AT));
+        $checked_at = absint($order->get_meta(Names::orderMeta('tracking_checked_at')));
         $heading_id = 'lix-order-tracking-heading-' . $order->get_id();
         ?>
         <section class="lix-order-tracking" aria-labelledby="<?php echo esc_attr($heading_id); ?>">

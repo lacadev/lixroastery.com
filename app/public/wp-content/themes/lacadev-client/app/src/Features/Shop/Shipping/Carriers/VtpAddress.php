@@ -13,6 +13,7 @@
 
 namespace App\Features\Shop\Shipping\Carriers;
 
+use App\Features\Shop\Support\Names;
 use App\Features\Shop\Support\ShopSettings;
 use Throwable;
 
@@ -22,8 +23,6 @@ if (!defined('ABSPATH')) {
 
 class VtpAddress
 {
-    private const CACHE_PREFIX = 'lix_vtp_md_';
-    private const MAP_PREFIX = 'lix_vtp_map_';
     private const MASTER_TTL = 7 * DAY_IN_SECONDS;
     private const MAP_TTL = 30 * DAY_IN_SECONDS;
 
@@ -246,14 +245,14 @@ class VtpAddress
 
     public static function mapCacheKey(int $ghn_province_id, int $ghn_district_id, string $ghn_ward_code): string
     {
-        return self::MAP_PREFIX . md5(ShopSettings::vtpBaseUrl() . '|' . $ghn_province_id . '|' . $ghn_district_id . '|' . trim($ghn_ward_code));
+        return Names::optionPrefix('vtp_map_') . md5(ShopSettings::vtpBaseUrl() . '|' . $ghn_province_id . '|' . $ghn_district_id . '|' . trim($ghn_ward_code));
     }
 
     public static function masterCacheKey(string $suffix): string
     {
         $env = ShopSettings::isVtpSandbox() ? 'sb' : 'lv';
 
-        return self::CACHE_PREFIX . $env . '_' . $suffix;
+        return Names::optionPrefix('vtp_md_') . $env . '_' . $suffix;
     }
 
     /**

@@ -16,6 +16,7 @@
 namespace App\Features\Shop\Shipping\Carriers;
 
 use App\Features\Shop\Shipping\Http;
+use App\Features\Shop\Support\Names;
 use App\Features\Shop\Support\ShopSettings;
 
 if (!defined('ABSPATH')) {
@@ -29,7 +30,6 @@ class GhnAddress
      */
     public const MODE = 'old';
 
-    private const CACHE_PREFIX = 'lix_ghn_md_';
     private const CACHE_TTL = 7 * DAY_IN_SECONDS;
 
     public static function isNewMode(): bool
@@ -253,6 +253,6 @@ class GhnAddress
     {
         $env = ShopSettings::isGhnSandbox() ? 'sb' : 'lv';
 
-        return self::CACHE_PREFIX . self::MODE . '_' . $env . '_' . $suffix;
+        return Names::optionPrefix('ghn_md_') . self::MODE . '_' . $env . '_' . $suffix;
     }
 }

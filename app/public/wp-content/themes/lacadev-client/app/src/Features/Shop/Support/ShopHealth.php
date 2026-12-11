@@ -42,7 +42,9 @@ class ShopHealth
     public const SEVERITY_OFF = 'off';
 
     public const CACHE_KEY = 'checks';
-    public const CACHE_GROUP = 'lix_shop_health';
+
+    /** @deprecated Dùng Names::section('health'). */
+    public const CACHE_GROUP = Names::SECTIONS['health'];
 
     private static bool $invalidationRegistered = false;
     private static bool $nonPersistentRegistered = false;
@@ -59,7 +61,7 @@ class ShopHealth
         self::$invalidationRegistered = true;
 
         if (function_exists('wp_cache_add_non_persistent_groups')) {
-            wp_cache_add_non_persistent_groups([self::CACHE_GROUP]);
+            wp_cache_add_non_persistent_groups([Names::section('health')]);
             self::$nonPersistentRegistered = true;
         }
 
@@ -68,9 +70,8 @@ class ShopHealth
                 return;
             }
             if (
-                strpos($option, 'lix_') === 0
+                Names::isOwnOptionOrTransient($option)
                 || strpos($option, 'woocommerce_') === 0
-                || strpos($option, '_transient_lix_') === 0
             ) {
                 self::clearCache();
             }
@@ -81,7 +82,7 @@ class ShopHealth
         add_action('deleted_option', $on_option, 10, 1);
 
         $on_transient = static function ($transient): void {
-            if (is_string($transient) && strpos($transient, 'lix_') === 0) {
+            if (is_string($transient) && Names::isOwnOptionOrTransient($transient)) {
                 self::clearCache();
             }
         };
@@ -109,7 +110,7 @@ class ShopHealth
      */
     public static function clearCache(): void
     {
-        wp_cache_delete(self::CACHE_KEY, self::CACHE_GROUP);
+        wp_cache_delete(self::CACHE_KEY, Names::section('health'));
     }
 
     /**
@@ -154,7 +155,7 @@ class ShopHealth
     public static function checks(bool $force = false): array
     {
         if (!$force) {
-            $cached = wp_cache_get(self::CACHE_KEY, self::CACHE_GROUP);
+            $cached = wp_cache_get(self::CACHE_KEY, Names::section('health'));
             if (is_array($cached)) {
                 return $cached;
             }
@@ -170,7 +171,7 @@ class ShopHealth
             self::automationChecks()
         );
 
-        wp_cache_set(self::CACHE_KEY, $items, self::CACHE_GROUP);
+        wp_cache_set(self::CACHE_KEY, $items, Names::section('health'));
 
         return $items;
     }
@@ -335,8 +336,8 @@ class ShopHealth
                    AND (pm_hs1.meta_value IS NULL OR TRIM(pm_hs1.meta_value) = '')
                    AND (pm_hs2.meta_value IS NULL OR TRIM(pm_hs2.meta_value) = '')",
                 '_virtual',
-                '_lix_hs_code',
-                'lix_hs_code',
+                '_' . Names::productMeta('hs_code'),
+                Names::productMeta('hs_code'),
                 'product',
                 'publish',
                 'yes'
@@ -602,9 +603,9 @@ class ShopHealth
                 admin_url('admin.php?page=wc-settings&tab=checkout&section=bacs')
             );
         } else {
-            $bin = trim((string) ShopSettings::get('lix_shop_bank_bin', ''));
-            $acc_no = trim((string) ShopSettings::get('lix_shop_bank_account_no', ''));
-            $acc_name = trim((string) ShopSettings::get('lix_shop_bank_account_name', ''));
+            $bin = trim((string) ShopSettings::get('bank_bin', ''));
+            $acc_no = trim((string) ShopSettings::get('bank_account_no', ''));
+            $acc_name = trim((string) ShopSettings::get('bank_account_name', ''));
 
             $missing = [];
             if ($bin === '') {
@@ -691,7 +692,7 @@ class ShopHealth
         }
 
         // 2.3 PayPal thu USD + tỷ giá
-        $pp_usd_on = ShopSettings::get('lix_shop_paypal_usd_enabled', 'no') === 'yes';
+        $pp_usd_on = ShopSettings::get('paypal_usd_enabled', 'no') === 'yes';
         $fx_rate = class_exists(Money::class) ? Money::usdVndRate() : 0.0;
         if (!$pp_usd_on) {
             $items[] = self::item(
@@ -739,7 +740,7 @@ class ShopHealth
         } else {
             $has_key = ShopSettings::sepayApiKey() !== '';
             $source = self::credentialSource(ShopSettings::hasSepayKeyConstant(), ShopSettings::sepayApiKey());
-            $webhook_url = self::webhookUrlWithoutSecret('lix/v1/webhook/sepay');
+            $webhook_url = self::webhookUrlWithoutSecret(Names::restNamespace() . '/webhook/sepay');
 
             if (!$has_key) {
                 $items[] = self::item(
@@ -773,7 +774,7 @@ class ShopHealth
 
         // 2.5 Thời gian tự huỷ đơn chưa thanh toán
         $lix_orders_url = self::lixSettingsUrl('orders');
-        $timeout_h = (float) ShopSettings::get('lix_shop_unpaid_timeout_hours', 48);
+        $timeout_h = (float) ShopSettings::get('unpaid_timeout_hours', 48);
         if ($timeout_h > 0) {
             $items[] = self::item(
                 'payment_unpaid_timeout',
@@ -814,22 +815,22 @@ class ShopHealth
         // 3.1 Thông tin kho gửi hàng
         $is_new_mode = class_exists(GhnAddress::class) && GhnAddress::isNewMode();
         $missing_sender = [];
-        if (trim((string) ShopSettings::get('lix_ship_sender_name', '')) === '') {
+        if (trim((string) ShopSettings::get('ship_sender_name', '')) === '') {
             $missing_sender[] = __('tên người gửi', 'laca');
         }
-        if (trim((string) ShopSettings::get('lix_ship_sender_phone', '')) === '') {
+        if (trim((string) ShopSettings::get('ship_sender_phone', '')) === '') {
             $missing_sender[] = __('số điện thoại', 'laca');
         }
-        if (trim((string) ShopSettings::get('lix_ship_sender_address', '')) === '') {
+        if (trim((string) ShopSettings::get('ship_sender_address', '')) === '') {
             $missing_sender[] = __('địa chỉ kho', 'laca');
         }
-        if (absint(ShopSettings::get('lix_ship_sender_province_id', 0)) <= 0) {
+        if (absint(ShopSettings::get('ship_sender_province_id', 0)) <= 0) {
             $missing_sender[] = __('mã Tỉnh/Thành', 'laca');
         }
-        if (!$is_new_mode && absint(ShopSettings::get('lix_ship_sender_district_id', 0)) <= 0) {
+        if (!$is_new_mode && absint(ShopSettings::get('ship_sender_district_id', 0)) <= 0) {
             $missing_sender[] = __('mã Quận/Huyện', 'laca');
         }
-        if (trim((string) ShopSettings::get('lix_ship_sender_ward_code', '')) === '') {
+        if (trim((string) ShopSettings::get('ship_sender_ward_code', '')) === '') {
             $missing_sender[] = __('mã Phường/Xã', 'laca');
         }
 
@@ -858,10 +859,10 @@ class ShopHealth
         }
 
         // 3.2 Bao bì & kích thước hộp mặc định
-        $pack_g = (int) ShopSettings::get('lix_ship_packaging_weight_g', 100);
-        $len_cm = (int) ShopSettings::get('lix_ship_box_length_cm', 20);
-        $wid_cm = (int) ShopSettings::get('lix_ship_box_width_cm', 15);
-        $hei_cm = (int) ShopSettings::get('lix_ship_box_height_cm', 10);
+        $pack_g = (int) ShopSettings::get('ship_packaging_weight_g', 100);
+        $len_cm = (int) ShopSettings::get('ship_box_length_cm', 20);
+        $wid_cm = (int) ShopSettings::get('ship_box_width_cm', 15);
+        $hei_cm = (int) ShopSettings::get('ship_box_height_cm', 10);
 
         if ($len_cm <= 0 || $wid_cm <= 0 || $hei_cm <= 0) {
             $items[] = self::item(
@@ -908,7 +909,7 @@ class ShopHealth
         // 3.3 Sản phẩm thiếu cân nặng (tối đa 2 truy vấn)
         $weight_stats = self::missingWeightStats();
         $missing_count = $weight_stats['count'];
-        $raw_default_w = ShopSettings::get('lix_ship_default_item_weight_g', 250);
+        $raw_default_w = ShopSettings::get('ship_default_item_weight_g', 250);
         $default_weight_g = ($raw_default_w !== '' && is_numeric($raw_default_w)) ? (int) $raw_default_w : 0;
 
         if ($missing_count === 0) {
@@ -1018,19 +1019,19 @@ class ShopHealth
             }
             $is_new_mode = class_exists(GhnAddress::class) && GhnAddress::isNewMode();
             if ($is_new_mode) {
-                if (absint(ShopSettings::get('lix_ship_sender_province_id', 0)) <= 0) {
+                if (absint(ShopSettings::get('ship_sender_province_id', 0)) <= 0) {
                     $missing[] = __('mã Tỉnh/Thành kho gửi', 'laca');
                 }
-            } elseif (absint(ShopSettings::get('lix_ship_sender_district_id', 0)) <= 0) {
+            } elseif (absint(ShopSettings::get('ship_sender_district_id', 0)) <= 0) {
                 $missing[] = __('mã Quận/Huyện kho gửi', 'laca');
             }
-            if (trim((string) ShopSettings::get('lix_ship_sender_ward_code', '')) === '') {
+            if (trim((string) ShopSettings::get('ship_sender_ward_code', '')) === '') {
                 $missing[] = __('mã Phường/Xã kho gửi', 'laca');
             }
 
             $token_src = self::credentialSource(ShopSettings::hasGhnTokenConstant(), ShopSettings::ghnToken());
-            $has_wh_secret = trim((string) get_option('lix_ghn_webhook_secret', '')) !== '';
-            $wh_url = self::webhookUrlWithoutSecret('lix/v1/webhook/ghn');
+            $has_wh_secret = trim((string) get_option(Names::option('ghn_webhook_secret'), '')) !== '';
+            $wh_url = self::webhookUrlWithoutSecret(Names::restNamespace() . '/webhook/ghn');
             $wh_info = $has_wh_secret
                 ? sprintf(
                     /* translators: %s: URL webhook GHN không chứa token */
@@ -1121,8 +1122,8 @@ class ShopHealth
                     ShopSettings::hasVtpUsernameConstant() && ShopSettings::hasVtpPasswordConstant(),
                     ShopSettings::hasVtpAuth() ? '1' : ''
                 );
-            $has_wh_secret = trim((string) get_option('lix_viettelpost_webhook_secret', '')) !== '';
-            $wh_url = self::webhookUrlWithoutSecret('lix/v1/webhook/viettelpost');
+            $has_wh_secret = trim((string) get_option(Names::option('viettelpost_webhook_secret'), '')) !== '';
+            $wh_url = self::webhookUrlWithoutSecret(Names::restNamespace() . '/webhook/viettelpost');
             $wh_info = $has_wh_secret
                 ? sprintf(
                     /* translators: %s: URL webhook Viettel Post */
@@ -1526,7 +1527,12 @@ class ShopHealth
         }
         $zone_objects[] = new WC_Shipping_Zone(0);
 
-        $lix_api_ids = ['lix_ghn', 'lix_viettelpost', 'lix_dhl', 'lix_ups'];
+        $lix_api_ids = [
+            Names::method('ghn'),
+            Names::method('viettelpost'),
+            Names::method('dhl'),
+            Names::method('ups'),
+        ];
 
         // Xác định trước xem có ít nhất 1 vùng khác (zone_id > 0) đã có phương thức bật hay chưa.
         $has_other_active_zone = false;
@@ -1661,7 +1667,13 @@ class ShopHealth
         $items = [];
         $datetime_fmt = trim((string) get_option('date_format', 'Y-m-d') . ' ' . (string) get_option('time_format', 'H:i'));
 
-        // 7.1 Lịch poll hành trình `lix_ship_poll` (chỉ yêu cầu khi có ít nhất 1 hãng hỗ trợ poll đang bật)
+        // 7.1 Lịch poll hành trình (chỉ yêu cầu khi có ít nhất 1 hãng hỗ trợ poll đang bật)
+        $poll_hook = Names::asHook('ship_poll');
+        $cleanup_hook = Names::asHook('sepay_cleanup');
+        $as_group = Names::asGroup();
+        $poll_url = admin_url('admin.php?page=wc-status&tab=action-scheduler&s=' . rawurlencode($poll_hook));
+        $cleanup_url = admin_url('admin.php?page=wc-status&tab=action-scheduler&s=' . rawurlencode($cleanup_hook));
+
         if (!self::hasEnabledPollableCarrier()) {
             $items[] = self::item(
                 'auto_ship_poll',
@@ -1673,7 +1685,7 @@ class ShopHealth
             );
         } else {
             $poll_next = function_exists('as_next_scheduled_action')
-                ? as_next_scheduled_action(ShippingWebhook::ACTION_POLL, [], ShippingWebhook::GROUP)
+                ? as_next_scheduled_action($poll_hook, [], $as_group)
                 : false;
 
             if ($poll_next) {
@@ -1690,7 +1702,7 @@ class ShopHealth
                         __('Đang lên lịch định kỳ mỗi 6 giờ (lần tới: %s).', 'laca'),
                         $next_label
                     ),
-                    admin_url('admin.php?page=wc-status&tab=action-scheduler&s=lix_ship_poll')
+                    $poll_url
                 );
             } else {
                 $items[] = self::item(
@@ -1699,12 +1711,12 @@ class ShopHealth
                     self::SEVERITY_ERROR,
                     __('Lịch cập nhật hành trình (lix_ship_poll)', 'laca'),
                     __('Chưa có lịch định kỳ — lịch tự tạo khi vào quản trị sau khi bật ít nhất 1 hãng hỗ trợ tra cứu (GHN/DHL/UPS).', 'laca'),
-                    admin_url('admin.php?page=wc-status&tab=action-scheduler&s=lix_ship_poll')
+                    $poll_url
                 );
             }
         }
 
-        // 7.2 Lịch dọn dữ liệu SePay `lix_shop_sepay_cleanup`
+        // 7.2 Lịch dọn dữ liệu SePay
         if (!ShopSettings::isSepayEnabled()) {
             $items[] = self::item(
                 'auto_sepay_cleanup',
@@ -1716,7 +1728,7 @@ class ShopHealth
             );
         } else {
             $cleanup_next = function_exists('as_next_scheduled_action')
-                ? as_next_scheduled_action(SepayWebhook::ACTION_CLEANUP, [], SepayWebhook::GROUP)
+                ? as_next_scheduled_action($cleanup_hook, [], $as_group)
                 : false;
 
             if ($cleanup_next) {
@@ -1733,7 +1745,7 @@ class ShopHealth
                         __('Đang lên lịch định kỳ hằng ngày (lần tới: %s).', 'laca'),
                         $next_label
                     ),
-                    admin_url('admin.php?page=wc-status&tab=action-scheduler&s=lix_shop_sepay_cleanup')
+                    $cleanup_url
                 );
             } else {
                 $items[] = self::item(
@@ -1742,17 +1754,17 @@ class ShopHealth
                     self::SEVERITY_ERROR,
                     __('Lịch dọn dữ liệu giao dịch SePay', 'laca'),
                     __('SePay đang bật nhưng chưa có lịch dọn dữ liệu cũ (lix_shop_sepay_cleanup).', 'laca'),
-                    admin_url('admin.php?page=wc-status&tab=action-scheduler&s=lix_shop_sepay_cleanup')
+                    $cleanup_url
                 );
             }
         }
 
-        // 7.3 Số tác vụ failed của group `lix-shop` trong 7 ngày
+        // 7.3 Số tác vụ failed của group Action Scheduler trong 7 ngày
         $failed_count = 0;
         if (function_exists('as_get_scheduled_actions') && class_exists('ActionScheduler_Store')) {
             $failed_ids = as_get_scheduled_actions(
                 [
-                    'group'        => ShippingWebhook::GROUP,
+                    'group'        => $as_group,
                     'status'       => ActionScheduler_Store::STATUS_FAILED,
                     'date'         => time() - (7 * DAY_IN_SECONDS),
                     'date_compare' => '>=',
@@ -1765,7 +1777,7 @@ class ShopHealth
             }
         }
 
-        $failed_url = admin_url('admin.php?page=wc-status&tab=action-scheduler&status=failed&s=lix-shop');
+        $failed_url = admin_url('admin.php?page=wc-status&tab=action-scheduler&status=failed&s=' . rawurlencode($as_group));
         if ($failed_count > 0) {
             $count_display = $failed_count >= 50 ? '50+' : (string) $failed_count;
             $items[] = self::item(
@@ -1791,15 +1803,16 @@ class ShopHealth
             );
         }
 
-        // 7.4 Email "Đơn hàng đã được gửi đi" (`LixEmailShipped`)
+        // 7.4 Email "Đơn hàng đã được gửi đi"
         $shipped_enabled = false;
+        $email_key = Names::emailKey();
         if (function_exists('WC') && WC()->mailer()) {
             $emails = WC()->mailer()->get_emails();
-            if (isset($emails['LixEmailShipped']) && method_exists($emails['LixEmailShipped'], 'is_enabled')) {
-                $shipped_enabled = (bool) $emails['LixEmailShipped']->is_enabled();
+            if (isset($emails[$email_key]) && method_exists($emails[$email_key], 'is_enabled')) {
+                $shipped_enabled = (bool) $emails[$email_key]->is_enabled();
             }
         }
-        $email_url = admin_url('admin.php?page=wc-settings&tab=email&section=lixemailshipped');
+        $email_url = admin_url('admin.php?page=wc-settings&tab=email&section=' . strtolower($email_key));
         if ($shipped_enabled) {
             $items[] = self::item(
                 'auto_shipped_email',
@@ -1875,7 +1888,7 @@ class ShopHealth
             return ShopSettings::tabUrl($tab);
         }
 
-        return admin_url('admin.php?page=wc-settings&tab=advanced&section=' . ShopSettings::SECTION_ID);
+        return admin_url('admin.php?page=wc-settings&tab=advanced&section=' . Names::section());
     }
 
     /**

@@ -16,6 +16,7 @@
 namespace App\Features\Shop\Shipping\Carriers;
 
 use App\Features\Shop\Shipping\Http;
+use App\Features\Shop\Support\Names;
 use App\Features\Shop\Support\ShopSettings;
 use RuntimeException;
 use Throwable;
@@ -37,7 +38,7 @@ class VtpClient
      */
     public static function downTransientKey(): string
     {
-        return 'lix_vtp_down_' . (ShopSettings::isVtpSandbox() ? 'sb' : 'lv');
+        return Names::optionPrefix('vtp_down_') . (ShopSettings::isVtpSandbox() ? 'sb' : 'lv');
     }
 
     /**
@@ -152,7 +153,7 @@ class VtpClient
      */
     public static function tokenCacheKey(string $username): string
     {
-        return 'lix_vtp_token_' . md5(ShopSettings::vtpBaseUrl() . '|' . $username);
+        return Names::optionPrefix('vtp_token_') . md5(ShopSettings::vtpBaseUrl() . '|' . $username);
     }
 
     /**
@@ -271,7 +272,7 @@ class VtpClient
             ? 'tok_' . md5(ShopSettings::vtpToken())
             : 'usr_' . md5(ShopSettings::vtpUsername());
 
-        return 'lix_vtp_inv_' . md5(ShopSettings::vtpBaseUrl() . '|' . $auth_id);
+        return Names::optionPrefix('vtp_inv_') . md5(ShopSettings::vtpBaseUrl() . '|' . $auth_id);
     }
 
     /**

@@ -14,6 +14,7 @@
 
 namespace App\Features\Shop\Checkout;
 
+use App\Features\Shop\Support\Names;
 use App\Features\Shop\Support\ShopSettings;
 use WC_Order;
 
@@ -53,7 +54,7 @@ class PaypalFee
     public static function gatewayIds(): array
     {
         $raw = (string) ShopSettings::get(
-            'lix_shop_paypal_gateway_ids',
+            'paypal_gateway_ids',
             ShopSettings::DEFAULT_PAYPAL_GATEWAY_IDS
         );
 
@@ -68,7 +69,7 @@ class PaypalFee
      */
     public static function feePercent(): float
     {
-        $pct = (float) ShopSettings::get('lix_shop_paypal_fee_percent', 5);
+        $pct = (float) ShopSettings::get('paypal_fee_percent', 5);
 
         return $pct > 0 ? $pct : 0.0;
     }
@@ -228,7 +229,7 @@ JS;
         }
 
         if ($fee > 0) {
-            $order->update_meta_data('_lix_paypal_fee', $fee);
+            $order->update_meta_data(Names::orderMeta('paypal_fee'), $fee);
         }
     }
 }

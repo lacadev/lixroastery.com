@@ -18,6 +18,7 @@
 
 namespace App\Features\Shop\Payment;
 
+use App\Features\Shop\Support\Names;
 use App\Features\Shop\Support\ShopSettings;
 use RuntimeException;
 use Throwable;
@@ -33,15 +34,29 @@ if (!defined('ABSPATH')) {
 
 class SepayWebhook
 {
-    public const REST_NAMESPACE = 'lix/v1';
+    /** @deprecated Dùng Names::restNamespace(). */
+    public const REST_NAMESPACE = Names::REST_NS_LEGACY;
     public const REST_ROUTE = '/webhook/sepay';
-    public const ACTION_CLEANUP = 'lix_shop_sepay_cleanup';
-    public const GROUP = 'lix-shop';
-    public const META_TXNS = '_lix_bank_txns';
-    public const META_PAID_AMOUNT = '_lix_paid_amount';
-    public const CLAIM_PREFIX = 'lix_sepay_txn_';
-    public const LOCK_PREFIX = 'lix_sepay_lock_';
 
+    /** @deprecated Dùng Names::asHook('sepay_cleanup'). */
+    public const ACTION_CLEANUP = Names::AS_HOOKS['sepay_cleanup'];
+
+    /** @deprecated Dùng Names::asGroup(). */
+    public const GROUP = Names::AS_GROUP_LEGACY;
+
+    /** @deprecated Dùng Names::orderMeta('bank_txns'). */
+    public const META_TXNS = Names::ORDER_META['bank_txns'];
+
+    /** @deprecated Dùng Names::orderMeta('paid_amount'). */
+    public const META_PAID_AMOUNT = Names::ORDER_META['paid_amount'];
+
+    /** @deprecated Dùng Names::optionPrefix('sepay_txn_'). */
+    public const CLAIM_PREFIX = Names::OPTION_PREFIXES['sepay_txn_'];
+
+    /** @deprecated Dùng Names::optionPrefix('sepay_lock_'). */
+    public const LOCK_PREFIX = Names::OPTION_PREFIXES['sepay_lock_'];
+
+    private const LOG_SOURCE = 'lix-shop';
     private const LOCK_TTL = 30;
     private const LOCK_MAX_RETRIES = 10;
     private const LOCK_RETRY_US = 300000;
@@ -51,7 +66,7 @@ class SepayWebhook
         add_action('rest_api_init', [$this, 'registerRoute']);
         add_filter('laca_rest_public_routes', [$this, 'allowPublicRoute']);
         add_action('admin_init', [$this, 'scheduleCleanup'], 20);
-        add_action(self::ACTION_CLEANUP, [$this, 'handleCleanup']);
+        add_action(Names::asHook('sepay_cleanup'), [$this, 'handleCleanup']);
     }
 
     /**
@@ -64,7 +79,9 @@ class SepayWebhook
     public function allowPublicRoute(array $routes): array
     {
         if (ShopSettings::isSepayEnabled()) {
-            $routes[] = '/' . self::REST_NAMESPACE . self::REST_ROUTE;
+            foreach (Names::restNamespaces() as $ns) {
+                $routes[] = '/' . $ns . self::REST_ROUTE;
+            }
         }
 
         return $routes;
@@ -79,15 +96,17 @@ class SepayWebhook
             return;
         }
 
-        register_rest_route(
-            self::REST_NAMESPACE,
-            self::REST_ROUTE,
-            [
-                'methods'             => WP_REST_Server::CREATABLE,
-                'callback'            => [$this, 'handleWebhook'],
-                'permission_callback' => [$this, 'authorize'],
-            ]
-        );
+        foreach (Names::restNamespaces() as $ns) {
+            register_rest_route(
+                $ns,
+                self::REST_ROUTE,
+                [
+                    'methods'             => WP_REST_Server::CREATABLE,
+                    'callback'            => [$this, 'handleWebhook'],
+                    'permission_callback' => [$this, 'authorize'],
+                ]
+            );
+        }
     }
 
     /**
@@ -99,27 +118,30 @@ class SepayWebhook
             return;
         }
 
+        $cleanup_hook = Names::asHook('sepay_cleanup');
+        $as_group = Names::asGroup();
+
         if (!ShopSettings::isSepayEnabled()) {
             if (function_exists('as_unschedule_all_actions')) {
-                as_unschedule_all_actions(self::ACTION_CLEANUP, [], self::GROUP);
+                as_unschedule_all_actions($cleanup_hook, [], $as_group);
             }
             return;
         }
 
-        if (!as_next_scheduled_action(self::ACTION_CLEANUP, [], self::GROUP)) {
-            as_schedule_recurring_action(time() + HOUR_IN_SECONDS, DAY_IN_SECONDS, self::ACTION_CLEANUP, [], self::GROUP);
+        if (!as_next_scheduled_action($cleanup_hook, [], $as_group)) {
+            as_schedule_recurring_action(time() + HOUR_IN_SECONDS, DAY_IN_SECONDS, $cleanup_hook, [], $as_group);
         }
     }
 
     /**
-     * Xoá các option claim `lix_sepay_txn_%` cũ hơn 60 ngày (tối đa 500 dòng/lần).
+     * Xoá các option claim cũ hơn 60 ngày (tối đa 500 dòng/lần).
      */
     public function handleCleanup(): void
     {
         global $wpdb;
 
         $cutoff = time() - (60 * DAY_IN_SECONDS);
-        $like = $wpdb->esc_like(self::CLAIM_PREFIX) . '%';
+        $like = $wpdb->esc_like(Names::optionPrefix('sepay_txn_')) . '%';
 
         $deleted = $wpdb->query(
             $wpdb->prepare(
@@ -227,7 +249,7 @@ class SepayWebhook
         }
 
         // Lọc theo số tài khoản đã cấu hình (so bằng chữ số thuần; nếu chưa cấu hình thì bỏ qua bước lọc).
-        $configured_acc = (string) preg_replace('/[^0-9]/', '', (string) ShopSettings::get('lix_shop_bank_account_no', ''));
+        $configured_acc = (string) preg_replace('/[^0-9]/', '', (string) ShopSettings::get('bank_account_no', ''));
         $incoming_acc = (string) preg_replace('/[^0-9]/', '', $account_number);
         if ($configured_acc !== '' && $incoming_acc !== $configured_acc) {
             $this->logInfo(sprintf(
@@ -331,7 +353,7 @@ class SepayWebhook
      */
     public static function claimOptionName(string $txn_id): string
     {
-        return self::CLAIM_PREFIX . md5($txn_id);
+        return Names::optionPrefix('sepay_txn_') . md5($txn_id);
     }
 
     /**
@@ -339,7 +361,7 @@ class SepayWebhook
      */
     public static function lockOptionName(int $order_id): string
     {
-        return self::LOCK_PREFIX . $order_id;
+        return Names::optionPrefix('sepay_lock_') . $order_id;
     }
 
     /**
@@ -430,18 +452,21 @@ class SepayWebhook
      */
     private function processMatchedOrder(WC_Order $order, array $txn): void
     {
-        $prev_txns = $order->get_meta(self::META_TXNS);
+        $txns_key = Names::orderMeta('bank_txns');
+        $paid_key = Names::orderMeta('paid_amount');
+
+        $prev_txns = $order->get_meta($txns_key);
         if (!is_array($prev_txns)) {
             $prev_txns = [];
         }
-        $prev_paid = (int) $order->get_meta(self::META_PAID_AMOUNT);
+        $prev_paid = (int) $order->get_meta($paid_key);
 
         $txns = $prev_txns;
         $txns[] = $txn;
 
         $paid_amount = $prev_paid + $txn['amount'];
-        $order->update_meta_data(self::META_TXNS, $txns);
-        $order->update_meta_data(self::META_PAID_AMOUNT, $paid_amount);
+        $order->update_meta_data($txns_key, $txns);
+        $order->update_meta_data($paid_key, $paid_amount);
         $order->save();
 
         $order_id = $order->get_id();
@@ -462,8 +487,8 @@ class SepayWebhook
                 $completed = $order->payment_complete($txn_ref);
                 if (!$completed) {
                     // WC_Order::payment_complete() tự bắt Exception và trả false — hoàn lại meta trước khi ném lỗi để nhả claim.
-                    $order->update_meta_data(self::META_TXNS, $prev_txns);
-                    $order->update_meta_data(self::META_PAID_AMOUNT, $prev_paid);
+                    $order->update_meta_data($txns_key, $prev_txns);
+                    $order->update_meta_data($paid_key, $prev_paid);
                     $order->save();
                     throw new RuntimeException(sprintf('payment_complete() failed for order #%d.', $order_id));
                 }
@@ -748,14 +773,14 @@ class SepayWebhook
      */
     private static function normalizedPrefix(): string
     {
-        return self::sanitizePrefix((string) ShopSettings::get('lix_shop_order_code_prefix', 'LIX'));
+        return self::sanitizePrefix((string) ShopSettings::get('order_code_prefix', Names::defaultOrderPrefix()));
     }
 
     private static function sanitizePrefix(string $raw_prefix): string
     {
         $prefix = (string) preg_replace('/[^A-Z0-9]/', '', strtoupper($raw_prefix));
 
-        return $prefix !== '' ? $prefix : 'LIX';
+        return $prefix !== '' ? $prefix : Names::defaultOrderPrefix();
     }
 
     /**
@@ -785,21 +810,21 @@ class SepayWebhook
     private function logInfo(string $message): void
     {
         if (function_exists('wc_get_logger')) {
-            wc_get_logger()->info($message, ['source' => self::GROUP]);
+            wc_get_logger()->info($message, ['source' => self::LOG_SOURCE]);
         }
     }
 
     private function logWarning(string $message): void
     {
         if (function_exists('wc_get_logger')) {
-            wc_get_logger()->warning($message, ['source' => self::GROUP]);
+            wc_get_logger()->warning($message, ['source' => self::LOG_SOURCE]);
         }
     }
 
     private function logError(string $message): void
     {
         if (function_exists('wc_get_logger')) {
-            wc_get_logger()->error($message, ['source' => self::GROUP]);
+            wc_get_logger()->error($message, ['source' => self::LOG_SOURCE]);
         }
     }
 }

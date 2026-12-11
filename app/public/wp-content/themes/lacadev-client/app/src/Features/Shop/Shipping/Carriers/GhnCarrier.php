@@ -26,6 +26,7 @@ use App\Features\Shop\Shipping\DTO\Shipment;
 use App\Features\Shop\Shipping\DTO\TrackingEvent;
 use App\Features\Shop\Shipping\Http;
 use App\Features\Shop\Shipping\ShippingWebhook;
+use App\Features\Shop\Support\Names;
 use App\Features\Shop\Support\ShopSettings;
 use RuntimeException;
 use WC_Order;
@@ -146,8 +147,8 @@ class GhnCarrier implements Carrier
             return [];
         }
 
-        $from_district = absint(ShopSettings::get('lix_ship_sender_district_id', 0));
-        $from_ward = trim((string) ShopSettings::get('lix_ship_sender_ward_code', ''));
+        $from_district = absint(ShopSettings::get('ship_sender_district_id', 0));
+        $from_ward = trim((string) ShopSettings::get('ship_sender_ward_code', ''));
         $to_district = (int) ($package->to_district_id ?? 0);
 
         if ($package->to_ward_code === '' || (!GhnAddress::isNewMode() && ($from_district <= 0 || $to_district <= 0))) {
@@ -247,25 +248,25 @@ class GhnCarrier implements Carrier
             ];
         }
 
-        $required_note = (string) ShopSettings::get('lix_ship_required_note', 'KHONGCHOXEMHANG');
+        $required_note = (string) ShopSettings::get('ship_required_note', 'KHONGCHOXEMHANG');
         if (!in_array($required_note, ['CHOTHUHANG', 'CHOXEMHANGKHONGTHU', 'KHONGCHOXEMHANG'], true)) {
             $required_note = 'KHONGCHOXEMHANG';
         }
 
         $client_order_code = class_exists(BankTransfer::class)
             ? BankTransfer::reference($order)
-            : ('LIX' . $order->get_order_number());
+            : (Names::defaultOrderPrefix() . $order->get_order_number());
 
         $payload = [
             'payment_type_id'   => 1,
             'cod_amount'        => 0,
             'required_note'     => $required_note,
             'client_order_code' => $client_order_code,
-            'from_name'         => sanitize_text_field((string) ShopSettings::get('lix_ship_sender_name', get_bloginfo('name'))),
-            'from_phone'        => sanitize_text_field((string) ShopSettings::get('lix_ship_sender_phone', '')),
-            'from_address'      => sanitize_text_field((string) ShopSettings::get('lix_ship_sender_address', '')),
-            'from_district_id'  => absint(ShopSettings::get('lix_ship_sender_district_id', 0)),
-            'from_ward_code'    => trim((string) ShopSettings::get('lix_ship_sender_ward_code', '')),
+            'from_name'         => sanitize_text_field((string) ShopSettings::get('ship_sender_name', get_bloginfo('name'))),
+            'from_phone'        => sanitize_text_field((string) ShopSettings::get('ship_sender_phone', '')),
+            'from_address'      => sanitize_text_field((string) ShopSettings::get('ship_sender_address', '')),
+            'from_district_id'  => absint(ShopSettings::get('ship_sender_district_id', 0)),
+            'from_ward_code'    => trim((string) ShopSettings::get('ship_sender_ward_code', '')),
             'to_name'           => $package->to_name,
             'to_phone'          => $package->to_phone,
             'to_address'        => $package->to_address,

@@ -17,6 +17,7 @@
 namespace App\Features\Shop\Shipping;
 
 use App\Features\Shop\Shipping\Carriers\GhnAddress;
+use App\Features\Shop\Support\Names;
 use App\Features\Shop\Support\ShopSettings;
 use WC_Order;
 use WP_Error;
@@ -30,7 +31,8 @@ if (!defined('ABSPATH')) {
 
 class VnAddressFields
 {
-    public const REST_NAMESPACE = 'lix/v1';
+    /** @deprecated Dùng Names::restNamespace(). */
+    public const REST_NAMESPACE = Names::REST_NS_LEGACY;
 
     public function __construct()
     {
@@ -51,37 +53,39 @@ class VnAddressFields
      */
     public function registerRestRoutes(): void
     {
-        register_rest_route(
-            self::REST_NAMESPACE,
-            '/address/provinces',
-            [
-                'methods'             => WP_REST_Server::READABLE,
-                'callback'            => [$this, 'restProvinces'],
-                'permission_callback' => '__return_true',
-            ]
-        );
-
-        if (!GhnAddress::isNewMode()) {
+        foreach (Names::restNamespaces() as $ns) {
             register_rest_route(
-                self::REST_NAMESPACE,
-                '/address/districts',
+                $ns,
+                '/address/provinces',
                 [
                     'methods'             => WP_REST_Server::READABLE,
-                    'callback'            => [$this, 'restDistricts'],
+                    'callback'            => [$this, 'restProvinces'],
+                    'permission_callback' => '__return_true',
+                ]
+            );
+
+            if (!GhnAddress::isNewMode()) {
+                register_rest_route(
+                    $ns,
+                    '/address/districts',
+                    [
+                        'methods'             => WP_REST_Server::READABLE,
+                        'callback'            => [$this, 'restDistricts'],
+                        'permission_callback' => '__return_true',
+                    ]
+                );
+            }
+
+            register_rest_route(
+                $ns,
+                '/address/wards',
+                [
+                    'methods'             => WP_REST_Server::READABLE,
+                    'callback'            => [$this, 'restWards'],
                     'permission_callback' => '__return_true',
                 ]
             );
         }
-
-        register_rest_route(
-            self::REST_NAMESPACE,
-            '/address/wards',
-            [
-                'methods'             => WP_REST_Server::READABLE,
-                'callback'            => [$this, 'restWards'],
-                'permission_callback' => '__return_true',
-            ]
-        );
     }
 
     /**
@@ -92,11 +96,13 @@ class VnAddressFields
      */
     public function allowPublicRoutes(array $routes): array
     {
-        $routes[] = '/' . self::REST_NAMESPACE . '/address/provinces';
-        if (!GhnAddress::isNewMode()) {
-            $routes[] = '/' . self::REST_NAMESPACE . '/address/districts';
+        foreach (Names::restNamespaces() as $ns) {
+            $routes[] = '/' . $ns . '/address/provinces';
+            if (!GhnAddress::isNewMode()) {
+                $routes[] = '/' . $ns . '/address/districts';
+            }
+            $routes[] = '/' . $ns . '/address/wards';
         }
-        $routes[] = '/' . self::REST_NAMESPACE . '/address/wards';
 
         return $routes;
     }
@@ -139,13 +145,17 @@ class VnAddressFields
             return $fields;
         }
 
+        $province_field = Names::checkoutField('province');
+        $district_field = Names::checkoutField('district');
+        $ward_field = Names::checkoutField('ward');
+
         foreach (['billing', 'shipping'] as $group) {
             if (!isset($fields[$group]) || !is_array($fields[$group])) {
                 continue;
             }
 
             $prefix = $group . '_';
-            $province_key = $prefix . 'lix_province';
+            $province_key = $prefix . $province_field;
             $fields[$group][$province_key] = [
                 'type'              => 'select',
                 'label'             => __('Tỉnh / Thành phố', 'laca'),
@@ -159,7 +169,7 @@ class VnAddressFields
             ];
 
             if (!GhnAddress::isNewMode()) {
-                $district_key = $prefix . 'lix_district';
+                $district_key = $prefix . $district_field;
                 $fields[$group][$district_key] = [
                     'type'              => 'select',
                     'label'             => __('Quận / Huyện', 'laca'),
@@ -173,7 +183,7 @@ class VnAddressFields
                 ];
             }
 
-            $ward_key = $prefix . 'lix_ward';
+            $ward_key = $prefix . $ward_field;
             $fields[$group][$ward_key] = [
                 'type'              => 'select',
                 'label'             => __('Phường / Xã', 'laca'),
@@ -211,9 +221,9 @@ class VnAddressFields
                 continue;
             }
 
-            $province = absint($data[$group . '_lix_province'] ?? 0);
-            $district = GhnAddress::isNewMode() ? 0 : absint($data[$group . '_lix_district'] ?? 0);
-            $ward = sanitize_text_field((string) ($data[$group . '_lix_ward'] ?? ''));
+            $province = absint($data[$group . '_' . Names::checkoutField('province')] ?? 0);
+            $district = GhnAddress::isNewMode() ? 0 : absint($data[$group . '_' . Names::checkoutField('district')] ?? 0);
+            $ward = sanitize_text_field((string) ($data[$group . '_' . Names::checkoutField('ward')] ?? ''));
 
             if ($province <= 0) {
                 $errors->add('lix_vn_province_' . $group, __('Vui lòng chọn Tỉnh / Thành phố.', 'laca'));
@@ -252,20 +262,20 @@ class VnAddressFields
             return;
         }
 
-        $province_id = absint($data[$prefix . 'lix_province'] ?? 0);
-        $district_id = GhnAddress::isNewMode() ? 0 : absint($data[$prefix . 'lix_district'] ?? 0);
-        $ward_code = sanitize_text_field((string) ($data[$prefix . 'lix_ward'] ?? ''));
+        $province_id = absint($data[$prefix . Names::checkoutField('province')] ?? 0);
+        $district_id = GhnAddress::isNewMode() ? 0 : absint($data[$prefix . Names::checkoutField('district')] ?? 0);
+        $ward_code = sanitize_text_field((string) ($data[$prefix . Names::checkoutField('ward')] ?? ''));
 
         if ($province_id > 0) {
-            $order->update_meta_data(PackageBuilder::META_PROVINCE_ID, $province_id);
+            $order->update_meta_data(Names::orderMeta('ship_province_id'), $province_id);
         }
         if ($district_id > 0) {
-            $order->update_meta_data(PackageBuilder::META_DISTRICT_ID, $district_id);
+            $order->update_meta_data(Names::orderMeta('ship_district_id'), $district_id);
         }
         if ($ward_code !== '') {
-            $order->update_meta_data(PackageBuilder::META_WARD_CODE, $ward_code);
+            $order->update_meta_data(Names::orderMeta('ship_ward_code'), $ward_code);
         }
-        $order->update_meta_data(PackageBuilder::META_ADDRESS_MODE, GhnAddress::MODE);
+        $order->update_meta_data(Names::orderMeta('ship_address_mode'), GhnAddress::MODE);
     }
 
     /**
@@ -288,17 +298,21 @@ class VnAddressFields
         $ship_diff = !empty($posted['ship_to_different_address']);
         $prefix = $ship_diff ? 'shipping_' : 'billing_';
 
-        $province_id = absint($posted[$prefix . 'lix_province'] ?? 0);
-        $district_id = GhnAddress::isNewMode() ? 0 : absint($posted[$prefix . 'lix_district'] ?? 0);
-        $ward_code = sanitize_text_field((string) ($posted[$prefix . 'lix_ward'] ?? ''));
+        $province_id = absint($posted[$prefix . Names::checkoutField('province')] ?? 0);
+        $district_id = GhnAddress::isNewMode() ? 0 : absint($posted[$prefix . Names::checkoutField('district')] ?? 0);
+        $ward_code = sanitize_text_field((string) ($posted[$prefix . Names::checkoutField('ward')] ?? ''));
+
+        $dest_province_key = Names::checkoutField('province_id');
+        $dest_district_key = Names::checkoutField('district_id');
+        $dest_ward_key = Names::checkoutField('ward_code');
 
         foreach ($packages as $idx => $package) {
             if (!isset($packages[$idx]['destination']) || !is_array($packages[$idx]['destination'])) {
                 $packages[$idx]['destination'] = [];
             }
-            $packages[$idx]['destination']['lix_province_id'] = $province_id;
-            $packages[$idx]['destination']['lix_district_id'] = $district_id;
-            $packages[$idx]['destination']['lix_ward_code'] = $ward_code;
+            $packages[$idx]['destination'][$dest_province_key] = $province_id;
+            $packages[$idx]['destination'][$dest_district_key] = $district_id;
+            $packages[$idx]['destination'][$dest_ward_key] = $ward_code;
         }
 
         return $packages;
@@ -317,15 +331,16 @@ class VnAddressFields
             return;
         }
 
+        $ns = Names::restNamespace();
         wp_localize_script(
             'child-theme-js',
             'lixVnAddress',
             [
                 'mode'       => GhnAddress::MODE,
                 'endpoints'  => [
-                    'provinces' => esc_url_raw(rest_url(self::REST_NAMESPACE . '/address/provinces')),
-                    'districts' => esc_url_raw(rest_url(self::REST_NAMESPACE . '/address/districts')),
-                    'wards'     => esc_url_raw(rest_url(self::REST_NAMESPACE . '/address/wards')),
+                    'provinces' => esc_url_raw(rest_url($ns . '/address/provinces')),
+                    'districts' => esc_url_raw(rest_url($ns . '/address/districts')),
+                    'wards'     => esc_url_raw(rest_url($ns . '/address/wards')),
                 ],
                 'labels'     => [
                     'provincePlaceholder' => __('Chọn Tỉnh / Thành phố', 'laca'),
@@ -368,7 +383,8 @@ class VnAddressFields
             return is_array($parsed) ? $parsed : [];
         }
 
-        if (!empty($_POST['billing_lix_province']) || !empty($_POST['shipping_lix_province'])) {
+        $province_field = Names::checkoutField('province');
+        if (!empty($_POST['billing_' . $province_field]) || !empty($_POST['shipping_' . $province_field])) {
             return wp_unslash($_POST);
         }
         // phpcs:enable WordPress.Security.NonceVerification.Missing

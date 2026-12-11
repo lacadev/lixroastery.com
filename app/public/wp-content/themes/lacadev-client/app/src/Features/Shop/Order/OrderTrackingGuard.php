@@ -18,6 +18,7 @@
 
 namespace App\Features\Shop\Order;
 
+use App\Features\Shop\Support\Names;
 use WC_Geolocation;
 use WC_Order;
 
@@ -27,7 +28,8 @@ if (!defined('ABSPATH')) {
 
 class OrderTrackingGuard
 {
-    public const TRANSIENT_PREFIX = 'lix_track_fail_';
+    /** @deprecated Dùng Names::optionPrefix('track_fail_'). */
+    public const TRANSIENT_PREFIX = Names::OPTION_PREFIXES['track_fail_'];
     public const DEFAULT_MAX_FAILURES = 10;
     public const DEFAULT_WINDOW_SEC = 15 * MINUTE_IN_SECONDS;
     public const GROUP = 'lix-shop';
@@ -173,7 +175,7 @@ class OrderTrackingGuard
      */
     public static function transientKey(string $ip_hash): string
     {
-        return self::TRANSIENT_PREFIX . $ip_hash;
+        return Names::optionPrefix('track_fail_') . $ip_hash;
     }
 
     /**

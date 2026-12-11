@@ -40,7 +40,7 @@ class Money
      */
     public static function usdVndRate(): float
     {
-        $rate = (float) ShopSettings::get('lix_shop_usd_vnd_rate', 0);
+        $rate = (float) ShopSettings::get('usd_vnd_rate', 0);
 
         return $rate > 0 ? $rate : 0.0;
     }
@@ -55,7 +55,7 @@ class Money
         $store = self::storeCurrency();
 
         if ($from === '') {
-            self::logWarning('LixMoney::toStoreCurrency called with empty currency.');
+            self::logWarning('Money::toStoreCurrency called with empty currency.');
             return null;
         }
 
@@ -66,11 +66,11 @@ class Money
         if ($from === 'USD' && $store === 'VND') {
             $rate = self::usdVndRate();
             if ($rate <= 0) {
-                self::logWarning('LixMoney::toStoreCurrency cannot convert USD to VND: lix_shop_usd_vnd_rate is missing or <= 0.');
+                self::logWarning(sprintf('Money::toStoreCurrency cannot convert USD to VND: %s is missing or <= 0.', Names::option('usd_vnd_rate')));
                 return null;
             }
 
-            $surcharge_pct = max(0.0, min(100.0, (float) ShopSettings::get('lix_ship_intl_surcharge_pct', 10)));
+            $surcharge_pct = max(0.0, min(100.0, (float) ShopSettings::get('ship_intl_surcharge_pct', 10)));
             $raw_vnd = $amount * $rate * (1.0 + ($surcharge_pct / 100.0));
             // Làm tròn 6 chữ số thập phân trước khi ceil để tránh lệch dấu phẩy động IEEE-754 (vd 10*25000*1.1 = 275000.00000000006).
             $clean_vnd = round($raw_vnd, 6);
@@ -81,7 +81,7 @@ class Money
             return (int) (ceil($clean_vnd / 1000) * 1000);
         }
 
-        self::logWarning(sprintf('LixMoney::toStoreCurrency unsupported currency pair %s -> %s.', $from, $store));
+        self::logWarning(sprintf('Money::toStoreCurrency unsupported currency pair %s -> %s.', $from, $store));
 
         return null;
     }
@@ -96,7 +96,7 @@ class Money
         $store = self::storeCurrency();
 
         if ($to === '') {
-            self::logWarning('LixMoney::fromStoreCurrency called with empty target currency.');
+            self::logWarning('Money::fromStoreCurrency called with empty target currency.');
             return null;
         }
 
@@ -107,14 +107,14 @@ class Money
         if ($store === 'VND' && $to === 'USD') {
             $rate = self::usdVndRate();
             if ($rate <= 0) {
-                self::logWarning('LixMoney::fromStoreCurrency cannot convert VND to USD: lix_shop_usd_vnd_rate is missing or <= 0.');
+                self::logWarning(sprintf('Money::fromStoreCurrency cannot convert VND to USD: %s is missing or <= 0.', Names::option('usd_vnd_rate')));
                 return null;
             }
 
             return round($amount_store / $rate, 2);
         }
 
-        self::logWarning(sprintf('LixMoney::fromStoreCurrency unsupported currency pair %s -> %s.', $store, $to));
+        self::logWarning(sprintf('Money::fromStoreCurrency unsupported currency pair %s -> %s.', $store, $to));
 
         return null;
     }

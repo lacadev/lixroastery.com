@@ -23,7 +23,8 @@ if (!defined('ABSPATH')) {
 
 class ShopSettings
 {
-    public const SECTION_ID = 'lix_shop';
+    /** @deprecated Dùng Names::section(). */
+    public const SECTION_ID = Names::SECTIONS[''];
 
     public const TAB_QUERY_VAR = 'lix_tab';
 
@@ -53,17 +54,17 @@ class ShopSettings
     {
         add_filter('woocommerce_get_sections_advanced', [$this, 'addSection']);
         add_filter('woocommerce_get_settings_advanced', [$this, 'addSettings'], 10, 2);
-        add_filter('woocommerce_admin_settings_sanitize_option_lix_shop_sepay_api_key', [$this, 'sanitizeSepayApiKey'], 10, 3);
-        add_filter('woocommerce_admin_settings_sanitize_option_lix_ghn_token', [$this, 'sanitizeGhnToken'], 10, 3);
-        add_filter('woocommerce_admin_settings_sanitize_option_lix_vtp_token', [$this, 'sanitizeVtpToken'], 10, 3);
-        add_filter('woocommerce_admin_settings_sanitize_option_lix_vtp_password', [$this, 'sanitizeVtpPassword'], 10, 3);
-        add_filter('woocommerce_admin_settings_sanitize_option_lix_vtp_services', [$this, 'sanitizeVtpServices'], 10, 3);
-        add_filter('woocommerce_admin_settings_sanitize_option_lix_dhl_api_secret', [$this, 'sanitizeDhlApiSecret'], 10, 3);
-        add_filter('woocommerce_admin_settings_sanitize_option_lix_dhl_products', [$this, 'sanitizeDhlProducts'], 10, 3);
-        add_filter('woocommerce_admin_settings_sanitize_option_lix_ups_client_secret', [$this, 'sanitizeUpsClientSecret'], 10, 3);
-        add_filter('woocommerce_admin_settings_sanitize_option_lix_ups_shipper_number', [$this, 'sanitizeUpsShipperNumber'], 10, 3);
-        add_filter('woocommerce_admin_settings_sanitize_option_lix_ups_services', [$this, 'sanitizeUpsServices'], 10, 3);
-        add_action('woocommerce_update_options_advanced_' . self::SECTION_ID, [$this, 'afterSaveSettings'], 20);
+        add_filter('woocommerce_admin_settings_sanitize_option_' . Names::option('sepay_api_key'), [$this, 'sanitizeSepayApiKey'], 10, 3);
+        add_filter('woocommerce_admin_settings_sanitize_option_' . Names::option('ghn_token'), [$this, 'sanitizeGhnToken'], 10, 3);
+        add_filter('woocommerce_admin_settings_sanitize_option_' . Names::option('vtp_token'), [$this, 'sanitizeVtpToken'], 10, 3);
+        add_filter('woocommerce_admin_settings_sanitize_option_' . Names::option('vtp_password'), [$this, 'sanitizeVtpPassword'], 10, 3);
+        add_filter('woocommerce_admin_settings_sanitize_option_' . Names::option('vtp_services'), [$this, 'sanitizeVtpServices'], 10, 3);
+        add_filter('woocommerce_admin_settings_sanitize_option_' . Names::option('dhl_api_secret'), [$this, 'sanitizeDhlApiSecret'], 10, 3);
+        add_filter('woocommerce_admin_settings_sanitize_option_' . Names::option('dhl_products'), [$this, 'sanitizeDhlProducts'], 10, 3);
+        add_filter('woocommerce_admin_settings_sanitize_option_' . Names::option('ups_client_secret'), [$this, 'sanitizeUpsClientSecret'], 10, 3);
+        add_filter('woocommerce_admin_settings_sanitize_option_' . Names::option('ups_shipper_number'), [$this, 'sanitizeUpsShipperNumber'], 10, 3);
+        add_filter('woocommerce_admin_settings_sanitize_option_' . Names::option('ups_services'), [$this, 'sanitizeUpsServices'], 10, 3);
+        add_action('woocommerce_update_options_advanced_' . Names::section(), [$this, 'afterSaveSettings'], 20);
 
         if (!self::$uiHooksRegistered) {
             self::$uiHooksRegistered = true;
@@ -127,7 +128,7 @@ class ShopSettings
     public static function tabUrl(string $tab): string
     {
         return admin_url(
-            'admin.php?page=wc-settings&tab=advanced&section=' . self::SECTION_ID . '&' . self::TAB_QUERY_VAR . '=' . self::normalizeTab($tab)
+            'admin.php?page=wc-settings&tab=advanced&section=' . Names::section() . '&' . self::TAB_QUERY_VAR . '=' . self::normalizeTab($tab)
         );
     }
 
@@ -294,7 +295,7 @@ class ShopSettings
     {
         global $current_section;
 
-        if ($current_section !== self::SECTION_ID) {
+        if ($current_section !== Names::section()) {
             return;
         }
 
@@ -305,7 +306,7 @@ class ShopSettings
         $total_errors = (int) $overview['total_errors'];
         $health_url = class_exists(ShopHealthPage::class)
             ? ShopHealthPage::pageUrl()
-            : admin_url('admin.php?page=wc-settings&tab=advanced&section=lix_shop_health');
+            : admin_url('admin.php?page=wc-settings&tab=advanced&section=' . Names::section('health'));
         ?>
         <div class="lix-settings" data-lix-settings="1">
             <div class="lix-settings__header">
@@ -390,7 +391,7 @@ class ShopSettings
     {
         global $current_section;
 
-        if ($current_section !== self::SECTION_ID) {
+        if ($current_section !== Names::section()) {
             return;
         }
         ?>
@@ -616,22 +617,28 @@ class ShopSettings
     }
 
     /**
-     * Đọc option có prefix `lix_shop_`, `lix_ship_`, `lix_ghn_`, `lix_vtp_`, `lix_dhl_` hoặc `lix_ups_`.
+     * Đọc option cài đặt Shop theo key logical (vd `bank_bin`, `ghn_token`, `ship_sender_name`).
+     * Tương thích ngược: key cũ bắt đầu bằng `lix_` được tra ngược qua `Names::fromLegacyOption()`.
      *
-     * @param string $key     Tên option (tự thêm `lix_shop_` nếu chưa có tiền tố).
+     * @param string $key     Key logical (hoặc tên option cũ `lix_*`).
      * @param mixed  $default Giá trị mặc định khi chưa lưu trong DB.
      * @return mixed
      */
     public static function get(string $key, $default = '')
     {
-        $has_prefix = strpos($key, 'lix_shop_') === 0
-            || strpos($key, 'lix_ship_') === 0
-            || strpos($key, 'lix_ghn_') === 0
-            || strpos($key, 'lix_vtp_') === 0
-            || strpos($key, 'lix_viettelpost_') === 0
-            || strpos($key, 'lix_dhl_') === 0
-            || strpos($key, 'lix_ups_') === 0;
-        $option_name = $has_prefix ? $key : 'lix_shop_' . $key;
+        $option_name = Names::resolveOption($key);
+        if ($option_name === null) {
+            if (function_exists('_doing_it_wrong')) {
+                _doing_it_wrong(
+                    __METHOD__,
+                    esc_html(sprintf('Unknown Shop option "%s".', $key)),
+                    '2.0.0'
+                );
+            }
+
+            return $default;
+        }
+
         $value = get_option($option_name, false);
 
         return $value === false ? $default : $value;
@@ -642,7 +649,7 @@ class ShopSettings
      */
     public static function trackingPageId(): int
     {
-        return absint(self::get('lix_shop_tracking_page_id', 0));
+        return absint(self::get('tracking_page_id', 0));
     }
 
     /**
@@ -711,17 +718,17 @@ class ShopSettings
     public static function intlShipper(): array
     {
         return [
-            'company'   => trim(sanitize_text_field((string) self::get('lix_ship_intl_company', ''))),
-            'contact'   => trim(sanitize_text_field((string) self::get('lix_ship_intl_contact', ''))),
-            'phone'     => trim(sanitize_text_field((string) self::get('lix_ship_intl_phone', ''))),
-            'email'     => sanitize_email((string) self::get('lix_ship_intl_email', '')),
-            'address_1' => trim(sanitize_text_field((string) self::get('lix_ship_intl_address_1', ''))),
-            'address_2' => trim(sanitize_text_field((string) self::get('lix_ship_intl_address_2', ''))),
-            'city'      => trim(sanitize_text_field((string) self::get('lix_ship_intl_city', ''))),
-            'postcode'  => trim(sanitize_text_field((string) self::get('lix_ship_intl_postcode', ''))),
-            'state'     => trim(sanitize_text_field((string) self::get('lix_ship_intl_state', ''))),
+            'company'   => trim(sanitize_text_field((string) self::get('ship_intl_company', ''))),
+            'contact'   => trim(sanitize_text_field((string) self::get('ship_intl_contact', ''))),
+            'phone'     => trim(sanitize_text_field((string) self::get('ship_intl_phone', ''))),
+            'email'     => sanitize_email((string) self::get('ship_intl_email', '')),
+            'address_1' => trim(sanitize_text_field((string) self::get('ship_intl_address_1', ''))),
+            'address_2' => trim(sanitize_text_field((string) self::get('ship_intl_address_2', ''))),
+            'city'      => trim(sanitize_text_field((string) self::get('ship_intl_city', ''))),
+            'postcode'  => trim(sanitize_text_field((string) self::get('ship_intl_postcode', ''))),
+            'state'     => trim(sanitize_text_field((string) self::get('ship_intl_state', ''))),
             'country'   => 'VN',
-            'tax_id'    => trim(sanitize_text_field((string) self::get('lix_ship_intl_tax_id', ''))),
+            'tax_id'    => trim(sanitize_text_field((string) self::get('ship_intl_tax_id', ''))),
         ];
     }
 
@@ -730,7 +737,7 @@ class ShopSettings
      */
     public static function intlIncoterm(): string
     {
-        $val = strtoupper(trim((string) self::get('lix_ship_intl_incoterm', 'DAP')));
+        $val = strtoupper(trim((string) self::get('ship_intl_incoterm', 'DAP')));
 
         return $val === 'DDP' ? 'DDP' : 'DAP';
     }
@@ -740,7 +747,7 @@ class ShopSettings
      */
     public static function intlSurchargePct(): float
     {
-        $raw = self::get('lix_ship_intl_surcharge_pct', 10);
+        $raw = self::get('ship_intl_surcharge_pct', 10);
         if ($raw === '' || $raw === null) {
             return 0.0;
         }
@@ -755,7 +762,7 @@ class ShopSettings
      */
     public static function intlBlockedCountries(): array
     {
-        $raw = self::get('lix_ship_intl_blocked_countries', []);
+        $raw = self::get('ship_intl_blocked_countries', []);
         if (is_string($raw)) {
             $raw = $raw !== '' ? explode(',', $raw) : [];
         }
@@ -779,7 +786,7 @@ class ShopSettings
      */
     public static function isDhlEnabled(): bool
     {
-        return self::get('lix_dhl_enabled', 'no') === 'yes';
+        return self::get('dhl_enabled', 'no') === 'yes';
     }
 
     /**
@@ -787,7 +794,7 @@ class ShopSettings
      */
     public static function isDhlSandbox(): bool
     {
-        return self::get('lix_dhl_sandbox', 'yes') === 'yes';
+        return self::get('dhl_sandbox', 'yes') === 'yes';
     }
 
     /**
@@ -809,7 +816,7 @@ class ShopSettings
             return trim((string) constant('LIX_DHL_API_KEY'));
         }
 
-        return trim((string) self::get('lix_dhl_api_key', ''));
+        return trim((string) self::get('dhl_api_key', ''));
     }
 
     /**
@@ -831,7 +838,7 @@ class ShopSettings
             return trim((string) constant('LIX_DHL_API_SECRET'));
         }
 
-        return trim((string) self::get('lix_dhl_api_secret', ''));
+        return trim((string) self::get('dhl_api_secret', ''));
     }
 
     /**
@@ -839,7 +846,7 @@ class ShopSettings
      */
     public static function dhlAccountNumber(): string
     {
-        return trim(sanitize_text_field((string) self::get('lix_dhl_account_number', '')));
+        return trim(sanitize_text_field((string) self::get('dhl_account_number', '')));
     }
 
     /**
@@ -859,7 +866,7 @@ class ShopSettings
      */
     public static function dhlAllowedProducts(): array
     {
-        $raw = (string) self::get('lix_dhl_products', '');
+        $raw = (string) self::get('dhl_products', '');
         if (trim($raw) === '') {
             return [];
         }
@@ -880,7 +887,7 @@ class ShopSettings
      */
     public static function isDhlInvoiceEnabled(): bool
     {
-        return self::get('lix_dhl_invoice', 'yes') === 'yes';
+        return self::get('dhl_invoice', 'yes') === 'yes';
     }
 
     /**
@@ -922,12 +929,12 @@ class ShopSettings
     public function sanitizeDhlApiSecret($value, $option, $raw_value): string
     {
         if (self::hasDhlApiSecretConstant()) {
-            return (string) get_option('lix_dhl_api_secret', '');
+            return (string) get_option(Names::option('dhl_api_secret'), '');
         }
 
         $trimmed = trim((string) $raw_value);
         if ($trimmed === '') {
-            return (string) get_option('lix_dhl_api_secret', '');
+            return (string) get_option(Names::option('dhl_api_secret'), '');
         }
 
         return $trimmed;
@@ -959,7 +966,7 @@ class ShopSettings
      */
     public static function isUpsEnabled(): bool
     {
-        return self::get('lix_ups_enabled', 'no') === 'yes';
+        return self::get('ups_enabled', 'no') === 'yes';
     }
 
     /**
@@ -967,7 +974,7 @@ class ShopSettings
      */
     public static function isUpsSandbox(): bool
     {
-        return self::get('lix_ups_sandbox', 'yes') === 'yes';
+        return self::get('ups_sandbox', 'yes') === 'yes';
     }
 
     /**
@@ -989,7 +996,7 @@ class ShopSettings
             return trim((string) constant('LIX_UPS_CLIENT_ID'));
         }
 
-        return trim((string) self::get('lix_ups_client_id', ''));
+        return trim((string) self::get('ups_client_id', ''));
     }
 
     /**
@@ -1011,7 +1018,7 @@ class ShopSettings
             return trim((string) constant('LIX_UPS_CLIENT_SECRET'));
         }
 
-        return trim((string) self::get('lix_ups_client_secret', ''));
+        return trim((string) self::get('ups_client_secret', ''));
     }
 
     /**
@@ -1019,7 +1026,7 @@ class ShopSettings
      */
     public static function upsShipperNumber(): string
     {
-        $raw = strtoupper(trim((string) self::get('lix_ups_shipper_number', '')));
+        $raw = strtoupper(trim((string) self::get('ups_shipper_number', '')));
 
         return substr((string) preg_replace('/[^A-Z0-9]/', '', $raw), 0, 6);
     }
@@ -1041,7 +1048,7 @@ class ShopSettings
      */
     public static function upsAllowedServices(): array
     {
-        $raw = (string) self::get('lix_ups_services', '');
+        $raw = (string) self::get('ups_services', '');
         if (trim($raw) === '') {
             return [];
         }
@@ -1062,7 +1069,7 @@ class ShopSettings
      */
     public static function isUpsNegotiated(): bool
     {
-        return self::get('lix_ups_negotiated', 'no') === 'yes';
+        return self::get('ups_negotiated', 'no') === 'yes';
     }
 
     /**
@@ -1108,12 +1115,12 @@ class ShopSettings
         }
 
         if (self::hasUpsClientSecretConstant()) {
-            return (string) get_option('lix_ups_client_secret', '');
+            return (string) get_option(Names::option('ups_client_secret'), '');
         }
 
         $trimmed = trim((string) $raw_value);
         if ($trimmed === '') {
-            return (string) get_option('lix_ups_client_secret', '');
+            return (string) get_option(Names::option('ups_client_secret'), '');
         }
 
         return $trimmed;
@@ -1163,7 +1170,7 @@ class ShopSettings
      */
     public static function isGhnEnabled(): bool
     {
-        return self::get('lix_ghn_enabled', 'no') === 'yes';
+        return self::get('ghn_enabled', 'no') === 'yes';
     }
 
     /**
@@ -1171,7 +1178,7 @@ class ShopSettings
      */
     public static function isGhnSandbox(): bool
     {
-        return self::get('lix_ghn_sandbox', 'yes') === 'yes';
+        return self::get('ghn_sandbox', 'yes') === 'yes';
     }
 
     /**
@@ -1193,7 +1200,7 @@ class ShopSettings
             return trim((string) constant('LIX_GHN_TOKEN'));
         }
 
-        return trim((string) self::get('lix_ghn_token', ''));
+        return trim((string) self::get('ghn_token', ''));
     }
 
     /**
@@ -1214,7 +1221,7 @@ class ShopSettings
             return (int) constant('LIX_GHN_SHOP_ID');
         }
 
-        return absint(self::get('lix_ghn_shop_id', 0));
+        return absint(self::get('ghn_shop_id', 0));
     }
 
     /**
@@ -1235,17 +1242,17 @@ class ShopSettings
             return false;
         }
 
-        $ward_code = trim((string) self::get('lix_ship_sender_ward_code', ''));
+        $ward_code = trim((string) self::get('ship_sender_ward_code', ''));
         if ($ward_code === '') {
             return false;
         }
 
         $is_new_mode = class_exists(GhnAddress::class) && GhnAddress::isNewMode();
         if ($is_new_mode) {
-            return absint(self::get('lix_ship_sender_province_id', 0)) > 0;
+            return absint(self::get('ship_sender_province_id', 0)) > 0;
         }
 
-        return absint(self::get('lix_ship_sender_district_id', 0)) > 0;
+        return absint(self::get('ship_sender_district_id', 0)) > 0;
     }
 
     /**
@@ -1278,7 +1285,12 @@ class ShopSettings
             return '';
         }
 
-        $option_key = 'lix_' . $slug . '_webhook_secret';
+        $logical = $slug . '_webhook_secret';
+        if (!Names::hasOption($logical)) {
+            return '';
+        }
+
+        $option_key = Names::option($logical);
         $secret = trim((string) get_option($option_key, ''));
         if ($secret === '') {
             $secret = wp_generate_password(32, false);
@@ -1306,12 +1318,12 @@ class ShopSettings
     public function sanitizeGhnToken($value, $option, $raw_value): string
     {
         if (self::hasGhnTokenConstant()) {
-            return (string) get_option('lix_ghn_token', '');
+            return (string) get_option(Names::option('ghn_token'), '');
         }
 
         $trimmed = trim((string) $raw_value);
         if ($trimmed === '') {
-            return (string) get_option('lix_ghn_token', '');
+            return (string) get_option(Names::option('ghn_token'), '');
         }
 
         return sanitize_text_field($trimmed);
@@ -1322,7 +1334,7 @@ class ShopSettings
      */
     public static function isVtpEnabled(): bool
     {
-        return self::get('lix_vtp_enabled', 'no') === 'yes';
+        return self::get('vtp_enabled', 'no') === 'yes';
     }
 
     /**
@@ -1330,7 +1342,7 @@ class ShopSettings
      */
     public static function isVtpSandbox(): bool
     {
-        return self::get('lix_vtp_sandbox', 'yes') === 'yes';
+        return self::get('vtp_sandbox', 'yes') === 'yes';
     }
 
     /**
@@ -1362,7 +1374,7 @@ class ShopSettings
             return trim((string) constant('LIX_VTP_TOKEN'));
         }
 
-        return trim((string) self::get('lix_vtp_token', ''));
+        return trim((string) self::get('vtp_token', ''));
     }
 
     /**
@@ -1384,7 +1396,7 @@ class ShopSettings
             return trim((string) constant('LIX_VTP_USERNAME'));
         }
 
-        return trim((string) self::get('lix_vtp_username', ''));
+        return trim((string) self::get('vtp_username', ''));
     }
 
     /**
@@ -1406,7 +1418,7 @@ class ShopSettings
             return trim((string) constant('LIX_VTP_PASSWORD'));
         }
 
-        return trim((string) self::get('lix_vtp_password', ''));
+        return trim((string) self::get('vtp_password', ''));
     }
 
     /**
@@ -1423,7 +1435,7 @@ class ShopSettings
      */
     public static function vtpInventoryId(): int
     {
-        return absint(self::get('lix_vtp_inventory_id', 0));
+        return absint(self::get('vtp_inventory_id', 0));
     }
 
     /**
@@ -1433,7 +1445,7 @@ class ShopSettings
      */
     public static function vtpAllowedServices(): array
     {
-        $raw = (string) self::get('lix_vtp_services', '');
+        $raw = (string) self::get('vtp_services', '');
         if (trim($raw) === '') {
             return [];
         }
@@ -1454,7 +1466,7 @@ class ShopSettings
      */
     public static function vtpOrderNote(): string
     {
-        return sanitize_text_field((string) self::get('lix_vtp_order_note', ''));
+        return sanitize_text_field((string) self::get('vtp_order_note', ''));
     }
 
     /**
@@ -1486,12 +1498,12 @@ class ShopSettings
     public function sanitizeVtpToken($value, $option, $raw_value): string
     {
         if (self::hasVtpTokenConstant()) {
-            return (string) get_option('lix_vtp_token', '');
+            return (string) get_option(Names::option('vtp_token'), '');
         }
 
         $trimmed = trim((string) $raw_value);
         if ($trimmed === '') {
-            return (string) get_option('lix_vtp_token', '');
+            return (string) get_option(Names::option('vtp_token'), '');
         }
 
         return sanitize_text_field($trimmed);
@@ -1507,12 +1519,12 @@ class ShopSettings
     public function sanitizeVtpPassword($value, $option, $raw_value): string
     {
         if (self::hasVtpPasswordConstant()) {
-            return (string) get_option('lix_vtp_password', '');
+            return (string) get_option(Names::option('vtp_password'), '');
         }
 
         $trimmed = trim((string) $raw_value);
         if ($trimmed === '') {
-            return (string) get_option('lix_vtp_password', '');
+            return (string) get_option(Names::option('vtp_password'), '');
         }
 
         return $trimmed;
@@ -1544,7 +1556,7 @@ class ShopSettings
      */
     public static function isSepayEnabled(): bool
     {
-        return self::get('lix_shop_sepay_enabled', 'no') === 'yes';
+        return self::get('sepay_enabled', 'no') === 'yes';
     }
 
     /**
@@ -1556,7 +1568,7 @@ class ShopSettings
             return trim((string) constant('LIX_SEPAY_API_KEY'));
         }
 
-        return trim((string) self::get('lix_shop_sepay_api_key', ''));
+        return trim((string) self::get('sepay_api_key', ''));
     }
 
     /**
@@ -1580,12 +1592,12 @@ class ShopSettings
     public function sanitizeSepayApiKey($value, $option, $raw_value): string
     {
         if (self::hasSepayKeyConstant()) {
-            return (string) get_option('lix_shop_sepay_api_key', '');
+            return (string) get_option(Names::option('sepay_api_key'), '');
         }
 
         $trimmed = trim((string) $raw_value);
         if ($trimmed === '') {
-            return (string) get_option('lix_shop_sepay_api_key', '');
+            return (string) get_option(Names::option('sepay_api_key'), '');
         }
 
         return sanitize_text_field($trimmed);
@@ -1599,7 +1611,7 @@ class ShopSettings
      */
     public function addSection(array $sections): array
     {
-        $sections[self::SECTION_ID] = __('Lix – Tự động hoá đơn hàng', 'laca');
+        $sections[Names::section()] = __('Lix – Tự động hoá đơn hàng', 'laca');
 
         return $sections;
     }
@@ -1613,7 +1625,7 @@ class ShopSettings
      */
     public function addSettings(array $settings, string $current_section): array
     {
-        if ($current_section !== self::SECTION_ID) {
+        if ($current_section !== Names::section()) {
             return $settings;
         }
 
@@ -1687,7 +1699,7 @@ class ShopSettings
             [
                 'title'             => __('Phí giao dịch PayPal (%)', 'laca'),
                 'desc'              => __('Phần trăm phụ phí cộng thêm khi khách chọn thanh toán qua PayPal (nhập 0 để tắt).', 'laca'),
-                'id'                => 'lix_shop_paypal_fee_percent',
+                'id'                => Names::option('paypal_fee_percent'),
                 'type'              => 'number',
                 'default'           => '5',
                 'custom_attributes' => [
@@ -1702,7 +1714,7 @@ class ShopSettings
                     __('Số VND cho 1 USD dùng để quy đổi khi thu PayPal (nên cộng thêm biên an toàn so với tỷ giá ngân hàng).', 'laca'),
                     'payment-paypal'
                 ),
-                'id'                => 'lix_shop_usd_vnd_rate',
+                'id'                => Names::option('usd_vnd_rate'),
                 'type'              => 'number',
                 'default'           => '',
                 'custom_attributes' => [
@@ -1716,7 +1728,7 @@ class ShopSettings
                     __('Các payment gateway ID chịu phí PayPal, phân tách bằng dấu phẩy.', 'laca'),
                     'payment-paypal'
                 ),
-                'id'        => 'lix_shop_paypal_gateway_ids',
+                'id'        => Names::option('paypal_gateway_ids'),
                 'type'      => 'text',
                 'default'   => self::DEFAULT_PAYPAL_GATEWAY_IDS,
                 'row_class' => 'lix-full',
@@ -1724,7 +1736,7 @@ class ShopSettings
             [
                 'title'     => __('Thu PayPal bằng USD', 'laca'),
                 'desc'      => __('Quy đổi tổng đơn VND sang USD khi khách thanh toán qua PayPal (PayPal không nhận VND). Chỉ bật sau khi đã thử trên PayPal Sandbox. Hoàn tiền PayPal phải làm tay.', 'laca'),
-                'id'        => 'lix_shop_paypal_usd_enabled',
+                'id'        => Names::option('paypal_usd_enabled'),
                 'type'      => 'checkbox',
                 'default'   => 'no',
                 'row_class' => 'lix-full',
@@ -1744,7 +1756,7 @@ class ShopSettings
      */
     private function bankTabSettings(): array
     {
-        $sepay_webhook_url = esc_html(rest_url('lix/v1/webhook/sepay'));
+        $sepay_webhook_url = esc_html(rest_url(Names::restNamespace() . '/webhook/sepay'));
         $sepay_webhook_html = sprintf(
             /* translators: %s: URL webhook SePay */
             __('URL webhook để dán vào SePay: %s — chọn kiểu chứng thực "API Key" và nhập cùng khoá ở bên dưới.', 'laca'),
@@ -1767,7 +1779,7 @@ class ShopSettings
                     __('Mã BIN 6 chữ số theo chuẩn Napas/VietQR (ví dụ Vietcombank: 970436, Techcombank: 970407, MB: 970422).', 'laca'),
                     'bank-vietqr'
                 ),
-                'id'      => 'lix_shop_bank_bin',
+                'id'      => Names::option('bank_bin'),
                 'type'    => 'text',
                 'default' => '',
             ],
@@ -1777,21 +1789,21 @@ class ShopSettings
                     __('Số tài khoản nhận chuyển khoản VND.', 'laca'),
                     'bank-vietqr'
                 ),
-                'id'      => 'lix_shop_bank_account_no',
+                'id'      => Names::option('bank_account_no'),
                 'type'    => 'text',
                 'default' => '',
             ],
             [
                 'title'   => __('Tiền tố mã nội dung chuyển khoản', 'laca'),
                 'desc'    => __('Chỉ dùng chữ in hoa và số (A–Z, 0–9), không dấu. Ví dụ: LIX → LIX10235.', 'laca'),
-                'id'      => 'lix_shop_order_code_prefix',
+                'id'      => Names::option('order_code_prefix'),
                 'type'    => 'text',
-                'default' => 'LIX',
+                'default' => Names::defaultOrderPrefix(),
             ],
             [
                 'title'   => __('Mẫu hình ảnh VietQR', 'laca'),
                 'desc'    => __('Chọn bố cục ảnh mã QR hiển thị trên trang cảm ơn, tài khoản khách và email.', 'laca'),
-                'id'      => 'lix_shop_bank_qr_template',
+                'id'      => Names::option('bank_qr_template'),
                 'type'    => 'select',
                 'default' => 'compact2',
                 'options' => [
@@ -1807,7 +1819,7 @@ class ShopSettings
                     __('Viết IN HOA không dấu, đúng theo tên tài khoản ngân hàng.', 'laca'),
                     'bank-vietqr'
                 ),
-                'id'        => 'lix_shop_bank_account_name',
+                'id'        => Names::option('bank_account_name'),
                 'type'      => 'text',
                 'default'   => '',
                 'row_class' => 'lix-full',
@@ -1823,7 +1835,7 @@ class ShopSettings
                 'id'           => 'lix_sepay_card',
                 'title'        => __('SePay – Tự xác nhận chuyển khoản', 'laca'),
                 'desc'         => __('Bật nhận webhook từ SePay để tự động chuyển đơn chuyển khoản sang Đang xử lý khi nhận đủ tiền.', 'laca'),
-                'toggle_id'    => 'lix_shop_sepay_enabled',
+                'toggle_id'    => Names::option('sepay_enabled'),
                 'enabled'      => self::isSepayEnabled(),
                 'health_id'    => 'payment_sepay',
                 'webhook_html' => $sepay_webhook_html,
@@ -1832,7 +1844,7 @@ class ShopSettings
             [
                 'title'     => __('Tự xác nhận chuyển khoản qua SePay', 'laca'),
                 'desc'      => __('Bật nhận webhook từ SePay để tự động chuyển đơn chuyển khoản sang Đang xử lý khi nhận đủ tiền.', 'laca'),
-                'id'        => 'lix_shop_sepay_enabled',
+                'id'        => Names::option('sepay_enabled'),
                 'type'      => 'checkbox',
                 'default'   => 'no',
                 'row_class' => 'lix-toggle-row',
@@ -1869,7 +1881,7 @@ class ShopSettings
                     __('Tự huỷ đơn chuyển khoản ngân hàng ở trạng thái Tạm giữ sau số giờ này (nhập 0 để tắt). Hệ thống gửi 1 email nhắc ở mốc nửa thời hạn.', 'laca'),
                     'orders-timeout'
                 ),
-                'id'                => 'lix_shop_unpaid_timeout_hours',
+                'id'                => Names::option('unpaid_timeout_hours'),
                 'type'              => 'number',
                 'default'           => '48',
                 'custom_attributes' => [
@@ -1883,7 +1895,7 @@ class ShopSettings
                     __('Trang có shortcode [woocommerce_order_tracking]. Để trống nếu chưa có.', 'laca'),
                     'orders-tracking-page'
                 ),
-                'id'       => 'lix_shop_tracking_page_id',
+                'id'       => Names::option('tracking_page_id'),
                 'type'     => 'single_select_page',
                 'default'  => '',
                 'class'    => 'wc-enhanced-select-nostd',
@@ -1895,7 +1907,7 @@ class ShopSettings
                     __('Chỉ áp dụng cho đơn đã chọn phương thức vận chuyển API hợp lệ; chạy nền qua Action Scheduler.', 'laca'),
                     'orders-auto-create'
                 ),
-                'id'        => 'lix_ship_auto_create_on_packing',
+                'id'        => Names::option('ship_auto_create_on_packing'),
                 'type'      => 'checkbox',
                 'default'   => 'no',
                 'row_class' => 'lix-full',
@@ -1929,19 +1941,19 @@ class ShopSettings
             ],
             [
                 'title'   => __('Tên người gửi / kho', 'laca'),
-                'id'      => 'lix_ship_sender_name',
+                'id'      => Names::option('ship_sender_name'),
                 'type'    => 'text',
                 'default' => '',
             ],
             [
                 'title'   => __('Số điện thoại kho gửi', 'laca'),
-                'id'      => 'lix_ship_sender_phone',
+                'id'      => Names::option('ship_sender_phone'),
                 'type'    => 'text',
                 'default' => '',
             ],
             [
                 'title'     => __('Địa chỉ kho gửi', 'laca'),
-                'id'        => 'lix_ship_sender_address',
+                'id'        => Names::option('ship_sender_address'),
                 'type'      => 'text',
                 'default'   => '',
                 'row_class' => 'lix-full',
@@ -1952,7 +1964,7 @@ class ShopSettings
                     __('Nhập ProvinceID lấy từ trang quản trị hoặc API master-data của GHN.', 'laca'),
                     'warehouse-ghn-codes'
                 ),
-                'id'      => 'lix_ship_sender_province_id',
+                'id'      => Names::option('ship_sender_province_id'),
                 'type'    => 'text',
                 'default' => '',
             ],
@@ -1965,7 +1977,7 @@ class ShopSettings
                     __('Nhập DistrictID lấy từ trang quản trị hoặc API master-data của GHN.', 'laca'),
                     'warehouse-ghn-codes'
                 ),
-                'id'      => 'lix_ship_sender_district_id',
+                'id'      => Names::option('ship_sender_district_id'),
                 'type'    => 'text',
                 'default' => '',
             ];
@@ -1978,7 +1990,7 @@ class ShopSettings
                     __('Nhập WardCode lấy từ trang quản trị hoặc API master-data của GHN.', 'laca'),
                     'warehouse-ghn-codes'
                 ),
-                'id'      => 'lix_ship_sender_ward_code',
+                'id'      => Names::option('ship_sender_ward_code'),
                 'type'    => 'text',
                 'default' => '',
             ],
@@ -1999,7 +2011,7 @@ class ShopSettings
             [
                 'title'             => __('Khối lượng bao bì (gram)', 'laca'),
                 'desc'              => __('Cộng thêm vào tổng cân nặng sản phẩm của mỗi đơn hàng.', 'laca'),
-                'id'                => 'lix_ship_packaging_weight_g',
+                'id'                => Names::option('ship_packaging_weight_g'),
                 'type'              => 'number',
                 'default'           => '100',
                 'custom_attributes' => [
@@ -2010,7 +2022,7 @@ class ShopSettings
             [
                 'title'             => __('Cân nặng mặc định mỗi sản phẩm (gram)', 'laca'),
                 'desc'              => __('Dùng khi sản phẩm chưa nhập cân nặng trong WooCommerce.', 'laca'),
-                'id'                => 'lix_ship_default_item_weight_g',
+                'id'                => Names::option('ship_default_item_weight_g'),
                 'type'              => 'number',
                 'default'           => '250',
                 'custom_attributes' => [
@@ -2020,7 +2032,7 @@ class ShopSettings
             ],
             [
                 'title'             => __('Chiều dài hộp mặc định (cm)', 'laca'),
-                'id'                => 'lix_ship_box_length_cm',
+                'id'                => Names::option('ship_box_length_cm'),
                 'type'              => 'number',
                 'default'           => '20',
                 'custom_attributes' => [
@@ -2030,7 +2042,7 @@ class ShopSettings
             ],
             [
                 'title'             => __('Chiều rộng hộp mặc định (cm)', 'laca'),
-                'id'                => 'lix_ship_box_width_cm',
+                'id'                => Names::option('ship_box_width_cm'),
                 'type'              => 'number',
                 'default'           => '15',
                 'custom_attributes' => [
@@ -2040,7 +2052,7 @@ class ShopSettings
             ],
             [
                 'title'             => __('Chiều cao hộp mặc định (cm)', 'laca'),
-                'id'                => 'lix_ship_box_height_cm',
+                'id'                => Names::option('ship_box_height_cm'),
                 'type'              => 'number',
                 'default'           => '10',
                 'custom_attributes' => [
@@ -2050,7 +2062,7 @@ class ShopSettings
             ],
             [
                 'title'   => __('Lưu ý giao hàng GHN (required_note)', 'laca'),
-                'id'      => 'lix_ship_required_note',
+                'id'      => Names::option('ship_required_note'),
                 'type'    => 'select',
                 'default' => 'KHONGCHOXEMHANG',
                 'options' => [
@@ -2062,7 +2074,7 @@ class ShopSettings
             [
                 'title'     => __('Khai giá bảo hiểm hàng hoá', 'laca'),
                 'desc'      => __('Bật để gửi giá trị khai báo bằng tổng tiền hàng sau giảm giá lên đơn vị vận chuyển.', 'laca'),
-                'id'        => 'lix_ship_insurance',
+                'id'        => Names::option('ship_insurance'),
                 'type'      => 'checkbox',
                 'default'   => 'no',
                 'row_class' => 'lix-full',
@@ -2120,7 +2132,7 @@ class ShopSettings
     private function ghnSettings(): array
     {
         $secret = self::ghnWebhookSecret();
-        $webhook_url = esc_html(add_query_arg('token', $secret, rest_url('lix/v1/webhook/ghn')));
+        $webhook_url = esc_html(add_query_arg('token', $secret, rest_url(Names::restNamespace() . '/webhook/ghn')));
         $ghn_webhook_html = sprintf(
             /* translators: %s: URL webhook GHN đầy đủ có kèm token */
             __('URL webhook để dán vào GHN: %s', 'laca'),
@@ -2134,7 +2146,7 @@ class ShopSettings
                 'id'           => 'lix_ghn_card',
                 'title'        => __('GHN (Giao Hàng Nhanh)', 'laca'),
                 'desc'         => __('Kết nối API Giao Hàng Nhanh để báo giá, chọn địa chỉ hành chính VN và tạo vận đơn.', 'laca'),
-                'toggle_id'    => 'lix_ghn_enabled',
+                'toggle_id'    => Names::option('ghn_enabled'),
                 'enabled'      => self::isGhnEnabled(),
                 'health_id'    => 'carrier_ghn',
                 'webhook_html' => $ghn_webhook_html,
@@ -2143,7 +2155,7 @@ class ShopSettings
             [
                 'title'     => __('Bật tích hợp GHN', 'laca'),
                 'desc'      => __('Kích hoạt báo giá GHN, chọn địa chỉ hành chính VN ở checkout và tạo vận đơn GHN.', 'laca'),
-                'id'        => 'lix_ghn_enabled',
+                'id'        => Names::option('ghn_enabled'),
                 'type'      => 'checkbox',
                 'default'   => 'no',
                 'row_class' => 'lix-toggle-row',
@@ -2156,7 +2168,7 @@ class ShopSettings
                     __('Gọi môi trường thử nghiệm dev-online-gateway.ghn.vn thay vì môi trường thật.', 'laca'),
                     'ghn'
                 ),
-                'id'        => 'lix_ghn_sandbox',
+                'id'        => Names::option('ghn_sandbox'),
                 'type'      => 'checkbox',
                 'default'   => 'yes',
                 'row_class' => 'lix-full',
@@ -2167,7 +2179,7 @@ class ShopSettings
                     __('Tự sinh lần đầu; dùng làm tham số ?token= khi cấu hình webhook trên cổng GHN.', 'laca'),
                     'ghn'
                 ),
-                'id'        => 'lix_ghn_webhook_secret',
+                'id'        => Names::option('ghn_webhook_secret'),
                 'type'      => 'text',
                 'default'   => $secret,
                 'row_class' => 'lix-full',
@@ -2188,7 +2200,7 @@ class ShopSettings
     private function vtpSettings(): array
     {
         $secret = self::vtpWebhookSecret();
-        $webhook_url = esc_html(rest_url('lix/v1/webhook/viettelpost'));
+        $webhook_url = esc_html(rest_url(Names::restNamespace() . '/webhook/viettelpost'));
         $vtp_webhook_html = sprintf(
             /* translators: %s: URL webhook Viettel Post */
             __('Cần nhập token + ShopID GHN để có danh sách Tỉnh/Quận/Phường (dù không bật giao GHN). URL webhook: %s — nhập chuỗi bí mật bên dưới vào ô Token webhook.', 'laca'),
@@ -2202,7 +2214,7 @@ class ShopSettings
                 'id'           => 'lix_vtp_card',
                 'title'        => __('Viettel Post', 'laca'),
                 'desc'         => __('Bật công tắc để mở biểu mẫu cấu hình tài khoản, kho gửi và mã dịch vụ Viettel Post.', 'laca'),
-                'toggle_id'    => 'lix_vtp_enabled',
+                'toggle_id'    => Names::option('vtp_enabled'),
                 'enabled'      => self::isVtpEnabled(),
                 'health_id'    => 'carrier_viettelpost',
                 'webhook_html' => $vtp_webhook_html,
@@ -2211,7 +2223,7 @@ class ShopSettings
             [
                 'title'     => __('Bật tích hợp Viettel Post', 'laca'),
                 'desc'      => __('Kích hoạt báo giá Viettel Post ở checkout và tạo vận đơn Viettel Post.', 'laca'),
-                'id'        => 'lix_vtp_enabled',
+                'id'        => Names::option('vtp_enabled'),
                 'type'      => 'checkbox',
                 'default'   => 'no',
                 'row_class' => 'lix-toggle-row',
@@ -2219,7 +2231,7 @@ class ShopSettings
             [
                 'title'     => __('Chế độ Sandbox (thử nghiệm)', 'laca'),
                 'desc'      => __('Gọi môi trường thử nghiệm partnerdev.viettelpost.vn thay vì partner.viettelpost.vn.', 'laca'),
-                'id'        => 'lix_vtp_sandbox',
+                'id'        => Names::option('vtp_sandbox'),
                 'type'      => 'checkbox',
                 'default'   => 'yes',
                 'row_class' => 'lix-full',
@@ -2231,7 +2243,7 @@ class ShopSettings
             [
                 'title'       => __('Mã dịch vụ Viettel Post cho phép', 'laca'),
                 'desc'        => __('Tuỳ chọn, phân cách bằng dấu phẩy (VD: VCN,VTK). Để trống để hiển thị tất cả dịch vụ Viettel Post trả về.', 'laca'),
-                'id'          => 'lix_vtp_services',
+                'id'          => Names::option('vtp_services'),
                 'type'        => 'text',
                 'default'     => '',
                 'placeholder' => 'VCN,VTK',
@@ -2239,14 +2251,14 @@ class ShopSettings
             [
                 'title'   => __('Ghi chú giao hàng Viettel Post', 'laca'),
                 'desc'    => __('Tuỳ chọn — gửi kèm trường ORDER_NOTE khi tạo vận đơn Viettel Post.', 'laca'),
-                'id'      => 'lix_vtp_order_note',
+                'id'      => Names::option('vtp_order_note'),
                 'type'    => 'text',
                 'default' => '',
             ],
             [
                 'title'             => __('Khoá bí mật webhook Viettel Post', 'laca'),
                 'desc'              => __('Khai báo URL ở trên tại trang đối tác Viettel Post và nhập chuỗi bí mật này vào ô Token webhook.', 'laca'),
-                'id'                => 'lix_viettelpost_webhook_secret',
+                'id'                => Names::option('viettelpost_webhook_secret'),
                 'type'              => 'text',
                 'value'             => $secret,
                 'default'           => $secret,
@@ -2281,14 +2293,14 @@ class ShopSettings
             ],
             [
                 'title'       => __('Tên công ty gửi hàng (EN)', 'laca'),
-                'id'          => 'lix_ship_intl_company',
+                'id'          => Names::option('ship_intl_company'),
                 'type'        => 'text',
                 'default'     => '',
                 'placeholder' => 'Lix Coffee Roastery',
             ],
             [
                 'title'       => __('Người liên hệ (EN)', 'laca'),
-                'id'          => 'lix_ship_intl_contact',
+                'id'          => Names::option('ship_intl_contact'),
                 'type'        => 'text',
                 'default'     => '',
                 'placeholder' => 'Nguyen Van A',
@@ -2296,20 +2308,20 @@ class ShopSettings
             [
                 'title'       => __('Số điện thoại quốc tế', 'laca'),
                 'desc'        => __('Gồm mã vùng quốc tế, ví dụ: +84901234567.', 'laca'),
-                'id'          => 'lix_ship_intl_phone',
+                'id'          => Names::option('ship_intl_phone'),
                 'type'        => 'text',
                 'default'     => '',
                 'placeholder' => '+84901234567',
             ],
             [
                 'title'   => __('Email người gửi', 'laca'),
-                'id'      => 'lix_ship_intl_email',
+                'id'      => Names::option('ship_intl_email'),
                 'type'    => 'email',
                 'default' => '',
             ],
             [
                 'title'       => __('Địa chỉ dòng 1 (EN)', 'laca'),
-                'id'          => 'lix_ship_intl_address_1',
+                'id'          => Names::option('ship_intl_address_1'),
                 'type'        => 'text',
                 'default'     => '',
                 'placeholder' => '123 Le Loi Street, District 1',
@@ -2317,21 +2329,21 @@ class ShopSettings
             ],
             [
                 'title'     => __('Địa chỉ dòng 2 (EN, tuỳ chọn)', 'laca'),
-                'id'        => 'lix_ship_intl_address_2',
+                'id'        => Names::option('ship_intl_address_2'),
                 'type'      => 'text',
                 'default'   => '',
                 'row_class' => 'lix-full',
             ],
             [
                 'title'       => __('Thành phố (EN)', 'laca'),
-                'id'          => 'lix_ship_intl_city',
+                'id'          => Names::option('ship_intl_city'),
                 'type'        => 'text',
                 'default'     => '',
                 'placeholder' => 'Ho Chi Minh City',
             ],
             [
                 'title'       => __('Mã bưu chính (Postcode)', 'laca'),
-                'id'          => 'lix_ship_intl_postcode',
+                'id'          => Names::option('ship_intl_postcode'),
                 'type'        => 'text',
                 'default'     => '',
                 'placeholder' => '700000',
@@ -2339,14 +2351,14 @@ class ShopSettings
             [
                 'title'   => __('Tỉnh/Bang (EN, tuỳ chọn)', 'laca'),
                 'desc'    => __('Quốc gia xuất khẩu cố định là Việt Nam (VN).', 'laca'),
-                'id'      => 'lix_ship_intl_state',
+                'id'      => Names::option('ship_intl_state'),
                 'type'    => 'text',
                 'default' => '',
             ],
             [
                 'title'   => __('Mã số thuế người xuất khẩu (Tax ID / VAT)', 'laca'),
                 'desc'    => __('Tuỳ chọn — in lên hoá đơn thương mại khi khai báo hải quan.', 'laca'),
-                'id'      => 'lix_ship_intl_tax_id',
+                'id'      => Names::option('ship_intl_tax_id'),
                 'type'    => 'text',
                 'default' => '',
             ],
@@ -2356,7 +2368,7 @@ class ShopSettings
                     __('DAP: người nhận trả thuế nhập khẩu tại nước đến. DDP: người gửi trả thuế nhập khẩu (DHL tính thêm dịch vụ DD).', 'laca'),
                     'intl-sender'
                 ),
-                'id'      => 'lix_ship_intl_incoterm',
+                'id'      => Names::option('ship_intl_incoterm'),
                 'type'    => 'select',
                 'default' => 'DAP',
                 'options' => [
@@ -2367,7 +2379,7 @@ class ShopSettings
             [
                 'title'             => __('Phụ phí dự phòng cước quốc tế (%)', 'laca'),
                 'desc'              => __('Cộng thêm vào cước hãng quy đổi sang VND để dự phòng biến động tỷ giá/phụ phí nhiên liệu (0–100%).', 'laca'),
-                'id'                => 'lix_ship_intl_surcharge_pct',
+                'id'                => Names::option('ship_intl_surcharge_pct'),
                 'type'              => 'number',
                 'default'           => '10',
                 'custom_attributes' => [
@@ -2379,7 +2391,7 @@ class ShopSettings
             [
                 'title'     => __('Quốc gia chặn giao hàng quốc tế', 'laca'),
                 'desc'      => __('Không hiển thị phương thức vận chuyển quốc tế cho các quốc gia được chọn.', 'laca'),
-                'id'        => 'lix_ship_intl_blocked_countries',
+                'id'        => Names::option('ship_intl_blocked_countries'),
                 'type'      => 'multi_select_countries',
                 'default'   => [],
                 'row_class' => 'lix-full',
@@ -2406,7 +2418,7 @@ class ShopSettings
                 'id'        => 'lix_dhl_card',
                 'title'     => __('DHL Express (MyDHL API)', 'laca'),
                 'desc'      => __('Kết nối MyDHL API để báo giá quốc tế, tạo vận đơn kèm nhãn PDF / hoá đơn thương mại và cập nhật hành trình định kỳ mỗi 6 giờ.', 'laca'),
-                'toggle_id' => 'lix_dhl_enabled',
+                'toggle_id' => Names::option('dhl_enabled'),
                 'enabled'   => self::isDhlEnabled(),
                 'health_id' => 'carrier_dhl',
                 'guide'     => 'dhl',
@@ -2414,7 +2426,7 @@ class ShopSettings
             [
                 'title'     => __('Bật tích hợp DHL Express', 'laca'),
                 'desc'      => __('Kích hoạt báo giá DHL Express ở checkout quốc tế và tạo vận đơn DHL trong quản trị đơn hàng.', 'laca'),
-                'id'        => 'lix_dhl_enabled',
+                'id'        => Names::option('dhl_enabled'),
                 'type'      => 'checkbox',
                 'default'   => 'no',
                 'row_class' => 'lix-toggle-row',
@@ -2422,7 +2434,7 @@ class ShopSettings
             [
                 'title'     => __('Chế độ Sandbox (thử nghiệm)', 'laca'),
                 'desc'      => __('Gọi môi trường thử nghiệm express.api.dhl.com/mydhlapi/test thay vì môi trường thật.', 'laca'),
-                'id'        => 'lix_dhl_sandbox',
+                'id'        => Names::option('dhl_sandbox'),
                 'type'      => 'checkbox',
                 'default'   => 'yes',
                 'row_class' => 'lix-full',
@@ -2435,7 +2447,7 @@ class ShopSettings
                     __('Mã tài khoản shipper 9 chữ số do DHL Express cấp.', 'laca'),
                     'dhl'
                 ),
-                'id'          => 'lix_dhl_account_number',
+                'id'          => Names::option('dhl_account_number'),
                 'type'        => 'text',
                 'default'     => '',
                 'placeholder' => '123456789',
@@ -2443,7 +2455,7 @@ class ShopSettings
             [
                 'title'       => __('Mã sản phẩm DHL cho phép', 'laca'),
                 'desc'        => __('Tuỳ chọn, phân cách bằng dấu phẩy (VD: P = Express Worldwide). Để trống để hiển thị tất cả gói dịch vụ DHL trả về.', 'laca'),
-                'id'          => 'lix_dhl_products',
+                'id'          => Names::option('dhl_products'),
                 'type'        => 'text',
                 'default'     => '',
                 'placeholder' => 'P',
@@ -2451,7 +2463,7 @@ class ShopSettings
             [
                 'title'     => __('Sinh hoá đơn thương mại (Commercial Invoice)', 'laca'),
                 'desc'      => __('Yêu cầu DHL Express tự tạo file PDF hoá đơn thương mại kèm theo nhãn vận đơn.', 'laca'),
-                'id'        => 'lix_dhl_invoice',
+                'id'        => Names::option('dhl_invoice'),
                 'type'      => 'checkbox',
                 'default'   => 'yes',
                 'row_class' => 'lix-full',
@@ -2478,7 +2490,7 @@ class ShopSettings
                 'id'        => 'lix_ups_card',
                 'title'     => __('UPS (OAuth2 REST API)', 'laca'),
                 'desc'      => __('Kết nối UPS REST API (OAuth2 Client Credentials) để báo giá quốc tế, tạo vận đơn, huỷ trước khi quét và cập nhật hành trình mỗi 6 giờ.', 'laca'),
-                'toggle_id' => 'lix_ups_enabled',
+                'toggle_id' => Names::option('ups_enabled'),
                 'enabled'   => self::isUpsEnabled(),
                 'health_id' => 'carrier_ups',
                 'guide'     => 'ups',
@@ -2486,7 +2498,7 @@ class ShopSettings
             [
                 'title'     => __('Bật tích hợp UPS', 'laca'),
                 'desc'      => __('Kích hoạt báo giá UPS ở checkout quốc tế và tạo vận đơn UPS trong quản trị đơn hàng.', 'laca'),
-                'id'        => 'lix_ups_enabled',
+                'id'        => Names::option('ups_enabled'),
                 'type'      => 'checkbox',
                 'default'   => 'no',
                 'row_class' => 'lix-toggle-row',
@@ -2494,7 +2506,7 @@ class ShopSettings
             [
                 'title'     => __('Chế độ Sandbox (CIE)', 'laca'),
                 'desc'      => __('Gọi môi trường thử nghiệm wwwcie.ups.com thay vì onlinetools.ups.com.', 'laca'),
-                'id'        => 'lix_ups_sandbox',
+                'id'        => Names::option('ups_sandbox'),
                 'type'      => 'checkbox',
                 'default'   => 'yes',
                 'row_class' => 'lix-full',
@@ -2507,7 +2519,7 @@ class ShopSettings
                     __('Mã tài khoản UPS gồm 6 ký tự chữ và số (tự động chuyển in hoa).', 'laca'),
                     'ups'
                 ),
-                'id'                => 'lix_ups_shipper_number',
+                'id'                => Names::option('ups_shipper_number'),
                 'type'              => 'text',
                 'default'           => '',
                 'placeholder'       => 'A12345',
@@ -2518,7 +2530,7 @@ class ShopSettings
             [
                 'title'       => __('Mã dịch vụ UPS cho phép', 'laca'),
                 'desc'        => __('Tuỳ chọn, phân cách bằng dấu phẩy (VD: 65,07). Để trống để hiển thị tất cả gói dịch vụ UPS trả về.', 'laca'),
-                'id'          => 'lix_ups_services',
+                'id'          => Names::option('ups_services'),
                 'type'        => 'text',
                 'default'     => '',
                 'placeholder' => '65,07',
@@ -2526,7 +2538,7 @@ class ShopSettings
             [
                 'title'     => __('Dùng giá thoả thuận (Negotiated Rates)', 'laca'),
                 'desc'      => __('Yêu cầu và áp dụng mức cước thoả thuận theo hợp đồng nếu tài khoản UPS có hỗ trợ.', 'laca'),
-                'id'        => 'lix_ups_negotiated',
+                'id'        => Names::option('ups_negotiated'),
                 'type'      => 'checkbox',
                 'default'   => 'no',
                 'row_class' => 'lix-full',
@@ -2553,7 +2565,7 @@ class ShopSettings
                     __('Đang dùng hằng số LIX_UPS_CLIENT_ID trong wp-config.php (ưu tiên hơn ô này).', 'laca'),
                     'ups'
                 ),
-                'id'                => 'lix_ups_client_id',
+                'id'                => Names::option('ups_client_id'),
                 'type'              => 'text',
                 'value'             => '',
                 'default'           => '',
@@ -2569,7 +2581,7 @@ class ShopSettings
                 __('Lấy tại developer.ups.com › Apps (hoặc khai báo hằng số LIX_UPS_CLIENT_ID trong wp-config.php).', 'laca'),
                 'ups'
             ),
-            'id'      => 'lix_ups_client_id',
+            'id'      => Names::option('ups_client_id'),
             'type'    => 'text',
             'default' => '',
         ];
@@ -2589,7 +2601,7 @@ class ShopSettings
                     __('Đang dùng hằng số LIX_UPS_CLIENT_SECRET trong wp-config.php (ưu tiên hơn ô này).', 'laca'),
                     'ups'
                 ),
-                'id'                => 'lix_ups_client_secret',
+                'id'                => Names::option('ups_client_secret'),
                 'type'              => 'password',
                 'value'             => '',
                 'default'           => '',
@@ -2600,7 +2612,7 @@ class ShopSettings
             ];
         }
 
-        $has_saved = trim((string) get_option('lix_ups_client_secret', '')) !== '';
+        $has_saved = trim((string) get_option(Names::option('ups_client_secret'), '')) !== '';
         $desc = $has_saved
             ? __('Đã lưu Client Secret. Để trống nếu không muốn thay đổi; có thể khai báo hằng số LIX_UPS_CLIENT_SECRET trong wp-config.php.', 'laca')
             : __('Lấy tại developer.ups.com › Apps (hoặc khai báo hằng số LIX_UPS_CLIENT_SECRET trong wp-config.php).', 'laca');
@@ -2608,7 +2620,7 @@ class ShopSettings
         return [
             'title'             => __('UPS Client Secret', 'laca'),
             'desc'              => self::descWithGuide($desc, 'ups'),
-            'id'                => 'lix_ups_client_secret',
+            'id'                => Names::option('ups_client_secret'),
             'type'              => 'password',
             'value'             => '',
             'default'           => '',
@@ -2633,7 +2645,7 @@ class ShopSettings
                     __('Đang dùng hằng số LIX_DHL_API_KEY trong wp-config.php (ưu tiên hơn ô này).', 'laca'),
                     'dhl'
                 ),
-                'id'                => 'lix_dhl_api_key',
+                'id'                => Names::option('dhl_api_key'),
                 'type'              => 'text',
                 'value'             => '',
                 'default'           => '',
@@ -2649,7 +2661,7 @@ class ShopSettings
                 __('API Key cấp trên DHL Developer Portal cho ứng dụng MyDHL API (hoặc khai báo hằng số LIX_DHL_API_KEY trong wp-config.php).', 'laca'),
                 'dhl'
             ),
-            'id'      => 'lix_dhl_api_key',
+            'id'      => Names::option('dhl_api_key'),
             'type'    => 'text',
             'default' => '',
         ];
@@ -2669,7 +2681,7 @@ class ShopSettings
                     __('Đang dùng hằng số LIX_DHL_API_SECRET trong wp-config.php (ưu tiên hơn ô này).', 'laca'),
                     'dhl'
                 ),
-                'id'                => 'lix_dhl_api_secret',
+                'id'                => Names::option('dhl_api_secret'),
                 'type'              => 'password',
                 'value'             => '',
                 'default'           => '',
@@ -2680,7 +2692,7 @@ class ShopSettings
             ];
         }
 
-        $has_saved = trim((string) get_option('lix_dhl_api_secret', '')) !== '';
+        $has_saved = trim((string) get_option(Names::option('dhl_api_secret'), '')) !== '';
         $desc = $has_saved
             ? __('Đã lưu API Secret. Để trống nếu không muốn thay đổi; có thể khai báo hằng số LIX_DHL_API_SECRET trong wp-config.php.', 'laca')
             : __('API Secret đi kèm API Key trên DHL Developer Portal (hoặc khai báo hằng số LIX_DHL_API_SECRET trong wp-config.php).', 'laca');
@@ -2688,7 +2700,7 @@ class ShopSettings
         return [
             'title'             => __('DHL API Secret', 'laca'),
             'desc'              => self::descWithGuide($desc, 'dhl'),
-            'id'                => 'lix_dhl_api_secret',
+            'id'                => Names::option('dhl_api_secret'),
             'type'              => 'password',
             'value'             => '',
             'default'           => '',
@@ -2713,7 +2725,7 @@ class ShopSettings
                     __('Đang dùng hằng số LIX_VTP_TOKEN trong wp-config.php (ưu tiên hơn ô này và tài khoản/mật khẩu).', 'laca'),
                     'vtp'
                 ),
-                'id'                => 'lix_vtp_token',
+                'id'                => Names::option('vtp_token'),
                 'type'              => 'password',
                 'value'             => '',
                 'default'           => '',
@@ -2725,7 +2737,7 @@ class ShopSettings
             ];
         }
 
-        $saved = trim((string) get_option('lix_vtp_token', ''));
+        $saved = trim((string) get_option(Names::option('vtp_token'), ''));
         $masked = $saved !== '' ? '••••' . substr($saved, -4) : '';
         $desc = $masked !== ''
             ? sprintf(
@@ -2738,7 +2750,7 @@ class ShopSettings
         return [
             'title'             => __('Viettel Post Token dài hạn', 'laca'),
             'desc'              => self::descWithGuide($desc, 'vtp'),
-            'id'                => 'lix_vtp_token',
+            'id'                => Names::option('vtp_token'),
             'type'              => 'password',
             'value'             => '',
             'default'           => '',
@@ -2761,7 +2773,7 @@ class ShopSettings
             return [
                 'title'             => __('Tài khoản Viettel Post', 'laca'),
                 'desc'              => __('Đang dùng hằng số LIX_VTP_USERNAME trong wp-config.php (ưu tiên hơn ô này).', 'laca'),
-                'id'                => 'lix_vtp_username',
+                'id'                => Names::option('vtp_username'),
                 'type'              => 'text',
                 'value'             => '',
                 'default'           => '',
@@ -2774,7 +2786,7 @@ class ShopSettings
         return [
             'title'   => __('Tài khoản Viettel Post', 'laca'),
             'desc'    => __('Email / số điện thoại đăng nhập cổng đối tác Viettel Post (chỉ dùng khi không cấu hình token dài hạn).', 'laca'),
-            'id'      => 'lix_vtp_username',
+            'id'      => Names::option('vtp_username'),
             'type'    => 'text',
             'default' => '',
         ];
@@ -2791,7 +2803,7 @@ class ShopSettings
             return [
                 'title'             => __('Mật khẩu Viettel Post', 'laca'),
                 'desc'              => __('Đang dùng hằng số LIX_VTP_PASSWORD trong wp-config.php (ưu tiên hơn ô này).', 'laca'),
-                'id'                => 'lix_vtp_password',
+                'id'                => Names::option('vtp_password'),
                 'type'              => 'password',
                 'value'             => '',
                 'default'           => '',
@@ -2802,7 +2814,7 @@ class ShopSettings
             ];
         }
 
-        $has_saved = trim((string) get_option('lix_vtp_password', '')) !== '';
+        $has_saved = trim((string) get_option(Names::option('vtp_password'), '')) !== '';
         $desc = $has_saved
             ? __('Đã lưu mật khẩu. Để trống nếu không muốn thay đổi; có thể khai báo hằng số LIX_VTP_PASSWORD trong wp-config.php.', 'laca')
             : __('Mật khẩu tài khoản đối tác Viettel Post (hoặc khai báo hằng số LIX_VTP_PASSWORD trong wp-config.php).', 'laca');
@@ -2810,7 +2822,7 @@ class ShopSettings
         return [
             'title'             => __('Mật khẩu Viettel Post', 'laca'),
             'desc'              => $desc,
-            'id'                => 'lix_vtp_password',
+            'id'                => Names::option('vtp_password'),
             'type'              => 'password',
             'value'             => '',
             'default'           => '',
@@ -2866,7 +2878,7 @@ class ShopSettings
         return [
             'title'   => __('Kho gửi hàng Viettel Post', 'laca'),
             'desc'    => self::descWithGuide($desc, 'vtp'),
-            'id'      => 'lix_vtp_inventory_id',
+            'id'      => Names::option('vtp_inventory_id'),
             'type'    => 'select',
             'default' => '',
             'options' => $options,
@@ -2887,7 +2899,7 @@ class ShopSettings
         $section = isset($_GET['section']) ? sanitize_key(wp_unslash((string) $_GET['section'])) : '';
         // phpcs:enable WordPress.Security.NonceVerification.Recommended
 
-        return $page === 'wc-settings' && $section === self::SECTION_ID;
+        return $page === 'wc-settings' && $section === Names::section();
     }
 
     /**
@@ -2904,7 +2916,7 @@ class ShopSettings
                     __('Đang dùng hằng số LIX_GHN_TOKEN trong wp-config.php (ưu tiên hơn ô này).', 'laca'),
                     'ghn'
                 ),
-                'id'                => 'lix_ghn_token',
+                'id'                => Names::option('ghn_token'),
                 'type'              => 'password',
                 'value'             => '',
                 'default'           => '',
@@ -2915,7 +2927,7 @@ class ShopSettings
             ];
         }
 
-        $saved = trim((string) get_option('lix_ghn_token', ''));
+        $saved = trim((string) get_option(Names::option('ghn_token'), ''));
         $masked = $saved !== '' ? '••••' . substr($saved, -4) : '';
         $desc = $masked !== ''
             ? sprintf(
@@ -2928,7 +2940,7 @@ class ShopSettings
         return [
             'title'             => __('GHN API Token', 'laca'),
             'desc'              => self::descWithGuide($desc, 'ghn'),
-            'id'                => 'lix_ghn_token',
+            'id'                => Names::option('ghn_token'),
             'type'              => 'password',
             'value'             => '',
             'default'           => '',
@@ -2953,7 +2965,7 @@ class ShopSettings
                     __('Đang dùng hằng số LIX_GHN_SHOP_ID trong wp-config.php (ưu tiên hơn ô này).', 'laca'),
                     'ghn'
                 ),
-                'id'                => 'lix_ghn_shop_id',
+                'id'                => Names::option('ghn_shop_id'),
                 'type'              => 'text',
                 'value'             => '',
                 'default'           => '',
@@ -2969,7 +2981,7 @@ class ShopSettings
                 __('Mã cửa hàng (số nguyên) trên hệ thống GHN (hoặc khai báo hằng số LIX_GHN_SHOP_ID trong wp-config.php).', 'laca'),
                 'ghn'
             ),
-            'id'      => 'lix_ghn_shop_id',
+            'id'      => Names::option('ghn_shop_id'),
             'type'    => 'text',
             'default' => '',
         ];
@@ -2989,7 +3001,7 @@ class ShopSettings
                     __('Đang dùng hằng số LIX_SEPAY_API_KEY trong wp-config.php (ưu tiên hơn ô này).', 'laca'),
                     'bank-sepay'
                 ),
-                'id'                => 'lix_shop_sepay_api_key',
+                'id'                => Names::option('sepay_api_key'),
                 'type'              => 'password',
                 'value'             => '',
                 'default'           => '',
@@ -3001,7 +3013,7 @@ class ShopSettings
             ];
         }
 
-        $saved = trim((string) get_option('lix_shop_sepay_api_key', ''));
+        $saved = trim((string) get_option(Names::option('sepay_api_key'), ''));
         $masked = $saved !== '' ? '••••' . substr($saved, -4) : '';
         $desc = $masked !== ''
             ? sprintf(
@@ -3014,7 +3026,7 @@ class ShopSettings
         return [
             'title'             => __('SePay API Key', 'laca'),
             'desc'              => self::descWithGuide($desc, 'bank-sepay'),
-            'id'                => 'lix_shop_sepay_api_key',
+            'id'                => Names::option('sepay_api_key'),
             'type'              => 'password',
             'value'             => '',
             'default'           => '',

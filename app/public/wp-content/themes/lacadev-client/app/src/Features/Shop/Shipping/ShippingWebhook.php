@@ -20,6 +20,7 @@ use App\Features\Shop\Order\OrderStatuses;
 use App\Features\Shop\Payment\BankTransfer;
 use App\Features\Shop\Shipping\Contracts\Carrier;
 use App\Features\Shop\Shipping\DTO\Shipment;
+use App\Features\Shop\Support\Names;
 use App\Features\Shop\Support\OrderLock;
 use Throwable;
 use WC_Order;
@@ -34,10 +35,16 @@ if (!defined('ABSPATH')) {
 
 class ShippingWebhook
 {
-    public const REST_NAMESPACE = 'lix/v1';
-    public const ACTION_POLL = 'lix_ship_poll';
-    public const GROUP = 'lix-shop';
+    /** @deprecated Dùng Names::restNamespace(). */
+    public const REST_NAMESPACE = Names::REST_NS_LEGACY;
 
+    /** @deprecated Dùng Names::asHook('ship_poll'). */
+    public const ACTION_POLL = Names::AS_HOOKS['ship_poll'];
+
+    /** @deprecated Dùng Names::asGroup(). */
+    public const GROUP = Names::AS_GROUP_LEGACY;
+
+    private const LOG_SOURCE = 'lix-shop';
     private const POLL_INTERVAL_SEC = 6 * HOUR_IN_SECONDS;
     private const POLL_STALE_SEC = 12 * HOUR_IN_SECONDS;
     private const POLL_MAX_AGE_DAYS = 30;
@@ -48,26 +55,29 @@ class ShippingWebhook
         add_action('rest_api_init', [$this, 'registerRoute']);
         add_filter('laca_rest_public_routes', [$this, 'allowPublicRoutes']);
         add_action('admin_init', [$this, 'schedulePoll'], 20);
-        add_action(self::ACTION_POLL, [$this, 'handlePoll']);
+        add_action(Names::asHook('ship_poll'), [$this, 'handlePoll']);
     }
 
     /**
-     * Whitelist route webhook `/lix/v1/webhook/{id}` chỉ cho carrier API có `supportsWebhook() === true`.
+     * Whitelist route webhook `/{namespace}/webhook/{id}` chỉ cho carrier API có `supportsWebhook() === true`.
      *
      * @param string[] $routes
      * @return string[]
      */
     public function allowPublicRoutes(array $routes): array
     {
-        foreach (array_keys($this->webhookCarriers()) as $carrier_id) {
-            $routes[] = '/' . self::REST_NAMESPACE . '/webhook/' . $carrier_id;
+        $carrier_ids = array_keys($this->webhookCarriers());
+        foreach (Names::restNamespaces() as $ns) {
+            foreach ($carrier_ids as $carrier_id) {
+                $routes[] = '/' . $ns . '/webhook/' . $carrier_id;
+            }
         }
 
         return $routes;
     }
 
     /**
-     * Đăng ký REST endpoint `POST /lix/v1/webhook/(?P<carrier>...)` chỉ khớp
+     * Đăng ký REST endpoint `POST /{namespace}/webhook/(?P<carrier>...)` chỉ khớp
      * các hãng vận chuyển API hỗ trợ webhook (tránh trùng route `/webhook/sepay` và bỏ qua hãng chỉ poll như DHL).
      */
     public function registerRoute(): void
@@ -79,15 +89,17 @@ class ShippingWebhook
 
         $pattern = implode('|', array_map(static fn (string $id): string => preg_quote($id, '/'), $carrier_ids));
 
-        register_rest_route(
-            self::REST_NAMESPACE,
-            '/webhook/(?P<carrier>' . $pattern . ')',
-            [
-                'methods'             => WP_REST_Server::CREATABLE,
-                'callback'            => [$this, 'handleWebhook'],
-                'permission_callback' => [$this, 'authorize'],
-            ]
-        );
+        foreach (Names::restNamespaces() as $ns) {
+            register_rest_route(
+                $ns,
+                '/webhook/(?P<carrier>' . $pattern . ')',
+                [
+                    'methods'             => WP_REST_Server::CREATABLE,
+                    'callback'            => [$this, 'handleWebhook'],
+                    'permission_callback' => [$this, 'authorize'],
+                ]
+            );
+        }
     }
 
     /**
@@ -190,7 +202,8 @@ class ShippingWebhook
         }
 
         $order_id = $order->get_id();
-        if (!OrderLock::acquire($order_id, ShipmentService::LOCK_PREFIX)) {
+        $ship_lock_prefix = Names::optionPrefix('ship_lock_');
+        if (!OrderLock::acquire($order_id, $ship_lock_prefix)) {
             $this->logWarning(sprintf('Shipping webhook (%s): lock busy for order #%d.', $carrier_id, $order_id));
             return new WP_REST_Response(['success' => false], 503);
         }
@@ -215,7 +228,7 @@ class ShippingWebhook
             ));
             return new WP_REST_Response(['success' => false], 500);
         } finally {
-            OrderLock::release($order_id, ShipmentService::LOCK_PREFIX);
+            OrderLock::release($order_id, $ship_lock_prefix);
         }
 
         return new WP_REST_Response(['success' => true], 200);
@@ -230,21 +243,24 @@ class ShippingWebhook
             return;
         }
 
+        $poll_hook = Names::asHook('ship_poll');
+        $as_group = Names::asGroup();
+
         $has_poller = !empty($this->pollableCarriers());
         if (!$has_poller) {
             if (function_exists('as_unschedule_all_actions')) {
-                as_unschedule_all_actions(self::ACTION_POLL, [], self::GROUP);
+                as_unschedule_all_actions($poll_hook, [], $as_group);
             }
             return;
         }
 
-        if (!as_next_scheduled_action(self::ACTION_POLL, [], self::GROUP)) {
+        if (!as_next_scheduled_action($poll_hook, [], $as_group)) {
             as_schedule_recurring_action(
                 time() + HOUR_IN_SECONDS,
                 self::POLL_INTERVAL_SEC,
-                self::ACTION_POLL,
+                $poll_hook,
                 [],
-                self::GROUP
+                $as_group
             );
         }
     }
@@ -278,24 +294,24 @@ class ShippingWebhook
             $carrier_id = $carrier->id();
 
             $orders = wc_get_orders([
-                'status'       => [OrderStatuses::STATUS_SHIPPED, OrderStatuses::SLUG_SHIPPED],
+                'status'       => [OrderStatuses::wcShipped(), OrderStatuses::shipped()],
                 'limit'        => $quota,
                 'date_created' => '>' . $created_after,
                 'meta_query'   => [
                     'relation' => 'AND',
                     [
-                        'key'     => ShipmentService::META_POLL_CARRIERS,
+                        'key'     => Names::orderMeta('poll_carriers'),
                         'value'   => '|' . $carrier_id . '|',
                         'compare' => 'LIKE',
                     ],
                     [
                         'relation' => 'OR',
                         [
-                            'key'     => ShipmentService::META_TRACKING_CHECKED_AT,
+                            'key'     => Names::orderMeta('tracking_checked_at'),
                             'compare' => 'NOT EXISTS',
                         ],
                         [
-                            'key'     => ShipmentService::META_TRACKING_CHECKED_AT,
+                            'key'     => Names::orderMeta('tracking_checked_at'),
                             'value'   => $stale_before,
                             'compare' => '<',
                             'type'    => 'NUMERIC',
@@ -321,13 +337,14 @@ class ShippingWebhook
                 );
 
                 if (empty($api_shipments)) {
-                    $order->update_meta_data(ShipmentService::META_TRACKING_CHECKED_AT, time());
+                    $order->update_meta_data(Names::orderMeta('tracking_checked_at'), time());
                     $order->save();
                     continue;
                 }
 
                 $order_id = $order->get_id();
-                if (!OrderLock::acquire($order_id, ShipmentService::LOCK_PREFIX, 30, 1, 100000)) {
+                $ship_lock_prefix = Names::optionPrefix('ship_lock_');
+                if (!OrderLock::acquire($order_id, $ship_lock_prefix, 30, 1, 100000)) {
                     continue;
                 }
 
@@ -357,7 +374,7 @@ class ShippingWebhook
                         ShipmentService::applyEvents($fresh, $all_events);
                     }
                 } finally {
-                    OrderLock::release($order_id, ShipmentService::LOCK_PREFIX);
+                    OrderLock::release($order_id, $ship_lock_prefix);
                 }
             }
         }
@@ -372,7 +389,7 @@ class ShippingWebhook
             'limit'      => 1,
             'meta_query' => [
                 [
-                    'key'     => ShipmentService::META_TRACKING_NUMBERS,
+                    'key'     => Names::orderMeta('tracking_numbers'),
                     'value'   => '|' . $code . '|',
                     'compare' => 'LIKE',
                 ],
@@ -438,14 +455,14 @@ class ShippingWebhook
     private function logWarning(string $message): void
     {
         if (function_exists('wc_get_logger')) {
-            wc_get_logger()->warning($message, ['source' => self::GROUP]);
+            wc_get_logger()->warning($message, ['source' => self::LOG_SOURCE]);
         }
     }
 
     private function logError(string $message): void
     {
         if (function_exists('wc_get_logger')) {
-            wc_get_logger()->error($message, ['source' => self::GROUP]);
+            wc_get_logger()->error($message, ['source' => self::LOG_SOURCE]);
         }
     }
 }

@@ -15,6 +15,7 @@
 namespace App\Features\Shop\Shipping\Carriers;
 
 use App\Features\Shop\Shipping\Http;
+use App\Features\Shop\Support\Names;
 use App\Features\Shop\Support\ShopSettings;
 use RuntimeException;
 
@@ -33,7 +34,7 @@ class DhlClient
      */
     public static function downTransientKey(): string
     {
-        return 'lix_dhl_down_' . (ShopSettings::isDhlSandbox() ? 'sb' : 'lv');
+        return Names::optionPrefix('dhl_down_') . (ShopSettings::isDhlSandbox() ? 'sb' : 'lv');
     }
 
     /**

@@ -23,6 +23,7 @@ use App\Features\Shop\Shipping\DTO\Package;
 use App\Features\Shop\Shipping\DTO\Rate;
 use App\Features\Shop\Shipping\DTO\Shipment;
 use App\Features\Shop\Shipping\DTO\TrackingEvent;
+use App\Features\Shop\Support\Names;
 use App\Features\Shop\Support\ShopSettings;
 use DateTimeImmutable;
 use RuntimeException;
@@ -36,9 +37,14 @@ if (!defined('ABSPATH')) {
 
 class VtpCarrier implements Carrier
 {
-    public const META_PROVINCE_ID = '_lix_vtp_province_id';
-    public const META_DISTRICT_ID = '_lix_vtp_district_id';
-    public const META_WARD_ID = '_lix_vtp_ward_id';
+    /** @deprecated Dùng Names::orderMeta('vtp_province_id'). */
+    public const META_PROVINCE_ID = Names::ORDER_META['vtp_province_id'];
+
+    /** @deprecated Dùng Names::orderMeta('vtp_district_id'). */
+    public const META_DISTRICT_ID = Names::ORDER_META['vtp_district_id'];
+
+    /** @deprecated Dùng Names::orderMeta('vtp_ward_id'). */
+    public const META_WARD_ID = Names::ORDER_META['vtp_ward_id'];
 
     public const DEFAULT_PRINT_URL_TEMPLATE = 'https://digitalize.viettelpost.vn/DigitalizePrint/report.do?type=1&bill=%s&showPostage=1';
 
@@ -371,7 +377,7 @@ class VtpCarrier implements Carrier
 
         $reference = class_exists(BankTransfer::class)
             ? BankTransfer::reference($order)
-            : ('LIX' . $order->get_order_number());
+            : (Names::defaultOrderPrefix() . $order->get_order_number());
 
         $payload = [
             'ORDER_NUMBER'      => $reference,
@@ -540,9 +546,13 @@ class VtpCarrier implements Carrier
      */
     private function resolveOrderVtpAddress(WC_Order $order, Package $package): ?array
     {
-        $saved_province = absint($order->get_meta(self::META_PROVINCE_ID));
-        $saved_district = absint($order->get_meta(self::META_DISTRICT_ID));
-        $saved_ward = absint($order->get_meta(self::META_WARD_ID));
+        $province_key = Names::orderMeta('vtp_province_id');
+        $district_key = Names::orderMeta('vtp_district_id');
+        $ward_key = Names::orderMeta('vtp_ward_id');
+
+        $saved_province = absint($order->get_meta($province_key));
+        $saved_district = absint($order->get_meta($district_key));
+        $saved_ward = absint($order->get_meta($ward_key));
 
         if ($saved_province > 0 && $saved_district > 0 && $saved_ward > 0) {
             return [
@@ -562,9 +572,9 @@ class VtpCarrier implements Carrier
             return null;
         }
 
-        $order->update_meta_data(self::META_PROVINCE_ID, $mapped['province']);
-        $order->update_meta_data(self::META_DISTRICT_ID, $mapped['district']);
-        $order->update_meta_data(self::META_WARD_ID, $mapped['ward']);
+        $order->update_meta_data($province_key, $mapped['province']);
+        $order->update_meta_data($district_key, $mapped['district']);
+        $order->update_meta_data($ward_key, $mapped['ward']);
         $order->save();
 
         return $mapped;

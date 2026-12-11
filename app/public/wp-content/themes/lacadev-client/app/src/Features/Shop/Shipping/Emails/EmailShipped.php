@@ -16,6 +16,7 @@ namespace App\Features\Shop\Shipping\Emails;
 use App\Features\Shop\Order\OrderLocale;
 use App\Features\Shop\Order\OrderStatuses;
 use App\Features\Shop\Shipping\ShipmentService;
+use App\Features\Shop\Support\Names;
 use App\Features\Shop\Support\ShopSettings;
 use WC_Email;
 use WC_Order;
@@ -39,7 +40,7 @@ class EmailShipped extends WC_Email
 
     public function __construct()
     {
-        $this->id = 'lix_customer_shipped';
+        $this->id = Names::emailId();
         $this->customer_email = true;
         $this->title = __('Đơn hàng đã được gửi đi', 'laca');
         $this->description = __('Email thông báo khách hàng khi đơn hàng đã có mã vận đơn và bắt đầu giao.', 'laca');
@@ -56,7 +57,7 @@ class EmailShipped extends WC_Email
         ];
 
         add_action(
-            'woocommerce_order_status_' . OrderStatuses::SLUG_SHIPPED . '_notification',
+            'woocommerce_order_status_' . OrderStatuses::shipped() . '_notification',
             [$this, 'trigger'],
             10,
             2
@@ -106,7 +107,8 @@ class EmailShipped extends WC_Email
             return;
         }
 
-        $emailed = $order->get_meta(ShipmentService::META_SHIPPED_EMAILED);
+        $emailed_key = Names::orderMeta('shipped_emailed');
+        $emailed = $order->get_meta($emailed_key);
         if (!is_array($emailed)) {
             $emailed = [];
         }
@@ -133,7 +135,7 @@ class EmailShipped extends WC_Email
             foreach ($unsent as $shipment) {
                 $emailed[] = $shipment->tracking_no;
             }
-            $order->update_meta_data(ShipmentService::META_SHIPPED_EMAILED, array_values(array_unique($emailed)));
+            $order->update_meta_data($emailed_key, array_values(array_unique($emailed)));
             $order->save();
 
             $this->send(

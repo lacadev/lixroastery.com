@@ -10,6 +10,7 @@
 
 namespace App\Features\Shop\Shipping\Methods;
 
+use App\Features\Shop\Support\Names;
 use App\Features\Shop\Support\ShopSettings;
 
 if (!defined('ABSPATH')) {
@@ -22,7 +23,13 @@ if (!class_exists(ApiShippingMethod::class)) {
 
 class GhnShippingMethod extends ApiShippingMethod
 {
-    public const METHOD_ID = 'lix_ghn';
+    /** @deprecated Dùng self::methodId() hoặc Names::method('ghn'). */
+    public const METHOD_ID = Names::METHODS['ghn'];
+
+    public static function methodId(): string
+    {
+        return Names::method('ghn');
+    }
 
     protected function carrierId(): string
     {

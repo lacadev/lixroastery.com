@@ -11,6 +11,7 @@
 
 namespace App\Features\Shop\Shipping\Methods;
 
+use App\Features\Shop\Support\Names;
 use App\Features\Shop\Support\ShopSettings;
 
 if (!defined('ABSPATH')) {
@@ -23,7 +24,13 @@ if (!class_exists(ApiShippingMethod::class)) {
 
 class UpsShippingMethod extends ApiShippingMethod
 {
-    public const METHOD_ID = 'lix_ups';
+    /** @deprecated Dùng self::methodId() hoặc Names::method('ups'). */
+    public const METHOD_ID = Names::METHODS['ups'];
+
+    public static function methodId(): string
+    {
+        return Names::method('ups');
+    }
 
     protected function scope(): string
     {

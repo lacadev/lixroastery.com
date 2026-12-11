@@ -17,6 +17,7 @@
 namespace App\Features\Shop\Shipping\Carriers;
 
 use App\Features\Shop\Shipping\Http;
+use App\Features\Shop\Support\Names;
 use App\Features\Shop\Support\ShopSettings;
 use RuntimeException;
 use wpdb;
@@ -45,7 +46,7 @@ class UpsClient
      */
     public static function downTransientKey(): string
     {
-        return 'lix_ups_down_' . self::envSuffix();
+        return Names::optionPrefix('ups_down_') . self::envSuffix();
     }
 
     /**
@@ -64,7 +65,7 @@ class UpsClient
             12
         );
 
-        return 'lix_ups_token_' . self::envSuffix() . '_' . $fingerprint;
+        return Names::optionPrefix('ups_token_') . self::envSuffix() . '_' . $fingerprint;
     }
 
     /**
@@ -112,7 +113,7 @@ class UpsClient
         }
 
         $prefix = '_transient_';
-        $like = $wpdb->esc_like($prefix . 'lix_ups_token_') . '%';
+        $like = $wpdb->esc_like($prefix . Names::optionPrefix('ups_token_')) . '%';
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Dọn toàn bộ transient token UPS cũ khi đổi thông tin xác thực.
         $option_names = $wpdb->get_col(
             $wpdb->prepare(

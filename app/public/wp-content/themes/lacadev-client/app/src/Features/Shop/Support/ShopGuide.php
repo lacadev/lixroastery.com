@@ -22,7 +22,8 @@ if (!defined('ABSPATH')) {
 
 class ShopGuide
 {
-    public const SECTION_ID = 'lix_shop_guide';
+    /** @deprecated Dùng Names::section('guide'). */
+    public const SECTION_ID = Names::SECTIONS['guide'];
     public const SCRIPT_HANDLE = 'lix-shop-guide';
     public const GHN_LOOKUP_ACTION = 'lix_ghn_address_lookup';
     public const GHN_LOOKUP_NONCE = 'lix_ghn_address_lookup';
@@ -52,19 +53,22 @@ class ShopGuide
     public function addSection(array $sections): array
     {
         $label = __('Hướng dẫn cài đặt', 'laca');
-        if (isset($sections['lix_shop_health'])) {
+        $health_section = Names::section('health');
+        $guide_section = Names::section('guide');
+
+        if (isset($sections[$health_section])) {
             $ordered = [];
             foreach ($sections as $key => $val) {
                 $ordered[$key] = $val;
-                if ($key === 'lix_shop_health') {
-                    $ordered[self::SECTION_ID] = $label;
+                if ($key === $health_section) {
+                    $ordered[$guide_section] = $label;
                 }
             }
 
             return $ordered;
         }
 
-        $sections[self::SECTION_ID] = $label;
+        $sections[$guide_section] = $label;
 
         return $sections;
     }
@@ -78,7 +82,7 @@ class ShopGuide
      */
     public function filterSettings(array $settings, string $current_section): array
     {
-        if ($current_section === self::SECTION_ID) {
+        if ($current_section === Names::section('guide')) {
             return [];
         }
 
@@ -92,7 +96,7 @@ class ShopGuide
     {
         global $current_section;
 
-        if ($current_section !== self::SECTION_ID) {
+        if ($current_section !== Names::section('guide')) {
             return;
         }
 
@@ -125,7 +129,7 @@ class ShopGuide
         $section = isset($_GET['section']) ? sanitize_key(wp_unslash((string) $_GET['section'])) : '';
         // phpcs:enable
 
-        return $page === 'wc-settings' && $tab === 'advanced' && $section === self::SECTION_ID;
+        return $page === 'wc-settings' && $tab === 'advanced' && $section === Names::section('guide');
     }
 
     /**
@@ -151,7 +155,7 @@ class ShopGuide
     {
         $health_url = class_exists(ShopHealthPage::class)
             ? ShopHealthPage::pageUrl()
-            : admin_url('admin.php?page=wc-settings&tab=advanced&section=lix_shop_health');
+            : admin_url('admin.php?page=wc-settings&tab=advanced&section=' . Names::section('health'));
         $zones_url = admin_url('admin.php?page=wc-settings&tab=shipping');
 
         return [
@@ -421,7 +425,10 @@ class ShopGuide
                 'commands'     => [
                     [
                         'caption' => __('Kiểm tra nhanh endpoint webhook GHN (có ?token= phải trả {"success":true}, bỏ ?token= phải trả HTTP 401):', 'laca'),
-                        'code'    => "curl -s -X POST \"https://ten-mien-cua-ban/wp-json/lix/v1/webhook/ghn?token=KHOA_WEBHOOK\" \\\n  -H \"Content-Type: application/json\" -d '{}'\n# Bo tham so ?token= phai tra HTTP 401:\ncurl -i -s -X POST \"https://ten-mien-cua-ban/wp-json/lix/v1/webhook/ghn\" \\\n  -H \"Content-Type: application/json\" -d '{}'",
+                        'code'    => sprintf(
+                            "curl -s -X POST \"https://ten-mien-cua-ban/wp-json/%1\$s/webhook/ghn?token=KHOA_WEBHOOK\" \\\n  -H \"Content-Type: application/json\" -d '{}'\n# Bo tham so ?token= phai tra HTTP 401:\ncurl -i -s -X POST \"https://ten-mien-cua-ban/wp-json/%1\$s/webhook/ghn\" \\\n  -H \"Content-Type: application/json\" -d '{}'",
+                            Names::restNamespace()
+                        ),
                     ],
                 ],
                 'check'        => [
@@ -621,7 +628,7 @@ class ShopGuide
      */
     public static function url(string $anchor = ''): string
     {
-        $base = admin_url('admin.php?page=wc-settings&tab=advanced&section=' . self::SECTION_ID);
+        $base = admin_url('admin.php?page=wc-settings&tab=advanced&section=' . Names::section('guide'));
         $clean = sanitize_key($anchor);
         if ($clean === '') {
             return $base;
@@ -686,7 +693,7 @@ class ShopGuide
         $settings_url = ShopSettings::tabUrl(ShopSettings::DEFAULT_TAB);
         $health_url = class_exists(ShopHealthPage::class)
             ? ShopHealthPage::pageUrl()
-            : admin_url('admin.php?page=wc-settings&tab=advanced&section=lix_shop_health');
+            : admin_url('admin.php?page=wc-settings&tab=advanced&section=' . Names::section('health'));
 
         $grouped = [];
         foreach (array_keys($groups) as $gkey) {

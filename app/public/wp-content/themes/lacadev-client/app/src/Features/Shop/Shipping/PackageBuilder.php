@@ -17,6 +17,7 @@
 namespace App\Features\Shop\Shipping;
 
 use App\Features\Shop\Shipping\DTO\Package;
+use App\Features\Shop\Support\Names;
 use App\Features\Shop\Support\ShopSettings;
 use WC_Order;
 use WC_Order_Item_Product;
@@ -28,10 +29,17 @@ if (!defined('ABSPATH')) {
 
 class PackageBuilder
 {
-    public const META_PROVINCE_ID = '_lix_ship_province_id';
-    public const META_DISTRICT_ID = '_lix_ship_district_id';
-    public const META_WARD_CODE = '_lix_ship_ward_code';
-    public const META_ADDRESS_MODE = '_lix_ship_address_mode';
+    /** @deprecated Dùng Names::orderMeta('ship_province_id'). */
+    public const META_PROVINCE_ID = Names::ORDER_META['ship_province_id'];
+
+    /** @deprecated Dùng Names::orderMeta('ship_district_id'). */
+    public const META_DISTRICT_ID = Names::ORDER_META['ship_district_id'];
+
+    /** @deprecated Dùng Names::orderMeta('ship_ward_code'). */
+    public const META_WARD_CODE = Names::ORDER_META['ship_ward_code'];
+
+    /** @deprecated Dùng Names::orderMeta('ship_address_mode'). */
+    public const META_ADDRESS_MODE = Names::ORDER_META['ship_address_mode'];
 
     public const DEFAULT_HS_CODE = '090121';
     public const DEFAULT_ORIGIN_COUNTRY = 'VN';
@@ -85,9 +93,9 @@ class PackageBuilder
         $contents_cost = max(0, (int) round((float) ($wc_package['contents_cost'] ?? 0)));
         $declared = ($is_intl || self::isInsuranceEnabled()) ? $contents_cost : 0;
 
-        $province_id = absint($dest['lix_province_id'] ?? 0);
-        $district_id = absint($dest['lix_district_id'] ?? 0);
-        $ward_code = sanitize_text_field((string) ($dest['lix_ward_code'] ?? ''));
+        $province_id = absint($dest[Names::checkoutField('province_id')] ?? 0);
+        $district_id = absint($dest[Names::checkoutField('district_id')] ?? 0);
+        $ward_code = sanitize_text_field((string) ($dest[Names::checkoutField('ward_code')] ?? ''));
 
         return new Package(
             $total_weight,
@@ -225,9 +233,9 @@ class PackageBuilder
 
         $to_email = trim((string) $order->get_billing_email());
 
-        $province_id = absint($order->get_meta(self::META_PROVINCE_ID));
-        $district_id = absint($order->get_meta(self::META_DISTRICT_ID));
-        $ward_code = sanitize_text_field((string) $order->get_meta(self::META_WARD_CODE));
+        $province_id = absint($order->get_meta(Names::orderMeta('ship_province_id')));
+        $district_id = absint($order->get_meta(Names::orderMeta('ship_district_id')));
+        $ward_code = sanitize_text_field((string) $order->get_meta(Names::orderMeta('ship_ward_code')));
 
         return new Package(
             $total_weight,
@@ -354,9 +362,9 @@ class PackageBuilder
         $desc_en = '';
 
         if ($pid > 0) {
-            $hs = self::readField($pid, 'lix_hs_code');
-            $origin = self::readField($pid, 'lix_origin_country');
-            $desc_en = self::readField($pid, 'lix_customs_desc_en');
+            $hs = self::readField($pid, Names::productMeta('hs_code'));
+            $origin = self::readField($pid, Names::productMeta('origin_country'));
+            $desc_en = self::readField($pid, Names::productMeta('customs_desc_en'));
         }
 
         $hs_trimmed = trim($hs);
@@ -414,7 +422,7 @@ class PackageBuilder
             }
 
             $pid = $product->get_id();
-            $transient_key = 'lix_ship_no_weight_' . $pid;
+            $transient_key = Names::optionPrefix('ship_no_weight_') . $pid;
             if ($pid > 0 && !get_transient($transient_key)) {
                 set_transient($transient_key, 1, DAY_IN_SECONDS);
                 if (function_exists('wc_get_logger')) {
@@ -427,33 +435,33 @@ class PackageBuilder
         }
 
         return [
-            'weight_g'        => max(1, absint(ShopSettings::get('lix_ship_default_item_weight_g', 250))),
+            'weight_g'        => max(1, absint(ShopSettings::get('ship_default_item_weight_g', 250))),
             'has_real_weight' => false,
         ];
     }
 
     private static function packagingWeightGrams(): int
     {
-        return max(0, absint(ShopSettings::get('lix_ship_packaging_weight_g', 100)));
+        return max(0, absint(ShopSettings::get('ship_packaging_weight_g', 100)));
     }
 
     private static function boxLengthCm(): int
     {
-        return max(1, absint(ShopSettings::get('lix_ship_box_length_cm', 20)));
+        return max(1, absint(ShopSettings::get('ship_box_length_cm', 20)));
     }
 
     private static function boxWidthCm(): int
     {
-        return max(1, absint(ShopSettings::get('lix_ship_box_width_cm', 15)));
+        return max(1, absint(ShopSettings::get('ship_box_width_cm', 15)));
     }
 
     private static function boxHeightCm(): int
     {
-        return max(1, absint(ShopSettings::get('lix_ship_box_height_cm', 10)));
+        return max(1, absint(ShopSettings::get('ship_box_height_cm', 10)));
     }
 
     private static function isInsuranceEnabled(): bool
     {
-        return ShopSettings::get('lix_ship_insurance', 'no') === 'yes';
+        return ShopSettings::get('ship_insurance', 'no') === 'yes';
     }
 }

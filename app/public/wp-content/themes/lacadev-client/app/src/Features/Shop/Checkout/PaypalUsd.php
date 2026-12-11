@@ -28,6 +28,7 @@
 
 namespace App\Features\Shop\Checkout;
 
+use App\Features\Shop\Support\Names;
 use App\Features\Shop\Support\ShopSettings;
 use WC_Order;
 use WC_Order_Refund;
@@ -41,9 +42,14 @@ class PaypalUsd
     public const TARGET_CURRENCY = 'USD';
     public const SOURCE_CURRENCY = 'VND';
 
-    public const SESSION_RATE = 'lix_paypal_usd_rate';
-    public const META_RATE = '_lix_usd_vnd_rate';
-    public const META_USD_AMOUNT = '_lix_paypal_usd_amount';
+    /** @deprecated Dùng Names::option('paypal_usd_rate'). */
+    public const SESSION_RATE = Names::OPTIONS['paypal_usd_rate'];
+
+    /** @deprecated Dùng Names::orderMeta('usd_vnd_rate'). */
+    public const META_RATE = Names::ORDER_META['usd_vnd_rate'];
+
+    /** @deprecated Dùng Names::orderMeta('paypal_usd_amount'). */
+    public const META_USD_AMOUNT = Names::ORDER_META['paypal_usd_amount'];
 
     public function __construct()
     {
@@ -67,7 +73,7 @@ class PaypalUsd
      */
     public static function isActive(): bool
     {
-        if (ShopSettings::get('lix_shop_paypal_usd_enabled', 'no') !== 'yes') {
+        if (ShopSettings::get('paypal_usd_enabled', 'no') !== 'yes') {
             return false;
         }
 
@@ -80,7 +86,7 @@ class PaypalUsd
      */
     public static function currentRate(): float
     {
-        $rate = (float) ShopSettings::get('lix_shop_usd_vnd_rate', 0);
+        $rate = (float) ShopSettings::get('usd_vnd_rate', 0);
 
         return $rate > 0 ? $rate : 0.0;
     }
@@ -224,7 +230,7 @@ class PaypalUsd
     private static function lockedRate(): float
     {
         if (function_exists('WC') && WC()->session) {
-            $locked = (float) WC()->session->get(self::SESSION_RATE);
+            $locked = (float) WC()->session->get(Names::option('paypal_usd_rate'));
             if ($locked > 0) {
                 return $locked;
             }
@@ -275,7 +281,7 @@ class PaypalUsd
 
         $rate = self::currentRate();
         if (function_exists('WC') && WC()->session) {
-            WC()->session->set(self::SESSION_RATE, $rate);
+            WC()->session->set(Names::option('paypal_usd_rate'), $rate);
         }
 
         return self::convertCreateBody($data, $rate);
@@ -327,7 +333,7 @@ class PaypalUsd
             return;
         }
 
-        $rate = (float) $order->get_meta(self::META_RATE);
+        $rate = (float) $order->get_meta(Names::orderMeta('usd_vnd_rate'));
         if ($rate <= 0) {
             return;
         }
@@ -415,8 +421,8 @@ class PaypalUsd
         }
 
         $rate = self::lockedRate();
-        $order->update_meta_data(self::META_RATE, $rate);
-        $order->update_meta_data(self::META_USD_AMOUNT, number_format(self::toUsd((float) $order->get_total(), $rate), 2, '.', ''));
+        $order->update_meta_data(Names::orderMeta('usd_vnd_rate'), $rate);
+        $order->update_meta_data(Names::orderMeta('paypal_usd_amount'), number_format(self::toUsd((float) $order->get_total(), $rate), 2, '.', ''));
     }
 
     /**
@@ -431,8 +437,8 @@ class PaypalUsd
             return;
         }
 
-        $usd = (string) $order->get_meta(self::META_USD_AMOUNT);
-        $rate = (float) $order->get_meta(self::META_RATE);
+        $usd = (string) $order->get_meta(Names::orderMeta('paypal_usd_amount'));
+        $rate = (float) $order->get_meta(Names::orderMeta('usd_vnd_rate'));
         if ($usd !== '' && $rate > 0) {
             $order->add_order_note(sprintf(
                 /* translators: 1: số tiền USD, 2: tỷ giá */
@@ -443,7 +449,7 @@ class PaypalUsd
         }
 
         if (function_exists('WC') && WC()->session) {
-            WC()->session->set(self::SESSION_RATE, null);
+            WC()->session->set(Names::option('paypal_usd_rate'), null);
         }
     }
 }

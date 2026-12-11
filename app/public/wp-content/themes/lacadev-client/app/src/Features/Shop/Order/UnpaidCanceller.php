@@ -16,6 +16,7 @@
 
 namespace App\Features\Shop\Order;
 
+use App\Features\Shop\Support\Names;
 use App\Features\Shop\Support\ShopSettings;
 use WC_Order;
 
@@ -25,10 +26,17 @@ if (!defined('ABSPATH')) {
 
 class UnpaidCanceller
 {
-    public const ACTION_CANCEL = 'lix_shop_cancel_unpaid';
-    public const ACTION_REMIND = 'lix_shop_remind_unpaid';
-    public const GROUP = 'lix-shop';
-    public const META_REMINDED = '_lix_reminded';
+    /** @deprecated Dùng Names::asHook('cancel_unpaid'). */
+    public const ACTION_CANCEL = Names::AS_HOOKS['cancel_unpaid'];
+
+    /** @deprecated Dùng Names::asHook('remind_unpaid'). */
+    public const ACTION_REMIND = Names::AS_HOOKS['remind_unpaid'];
+
+    /** @deprecated Dùng Names::asGroup(). */
+    public const GROUP = Names::AS_GROUP_LEGACY;
+
+    /** @deprecated Dùng Names::orderMeta('reminded'). */
+    public const META_REMINDED = Names::ORDER_META['reminded'];
 
     public function __construct()
     {
@@ -36,8 +44,8 @@ class UnpaidCanceller
         add_action('woocommerce_order_status_processing', [$this, 'unscheduleForOrder'], 10, 1);
         add_action('woocommerce_order_status_cancelled', [$this, 'unscheduleForOrder'], 10, 1);
 
-        add_action(self::ACTION_CANCEL, [$this, 'handleCancel'], 10, 1);
-        add_action(self::ACTION_REMIND, [$this, 'handleRemind'], 10, 1);
+        add_action(Names::asHook('cancel_unpaid'), [$this, 'handleCancel'], 10, 1);
+        add_action(Names::asHook('remind_unpaid'), [$this, 'handleRemind'], 10, 1);
     }
 
     /**
@@ -53,7 +61,7 @@ class UnpaidCanceller
             return;
         }
 
-        $hours = (float) ShopSettings::get('lix_shop_unpaid_timeout_hours', 48);
+        $hours = (float) ShopSettings::get('unpaid_timeout_hours', 48);
         if ($hours <= 0) {
             return;
         }
@@ -65,15 +73,18 @@ class UnpaidCanceller
         $id = $order->get_id();
         $args = ['order_id' => $id];
         $now = time();
+        $cancel_hook = Names::asHook('cancel_unpaid');
+        $remind_hook = Names::asHook('remind_unpaid');
+        $as_group = Names::asGroup();
 
         $cancel_at = $now + (int) round($hours * HOUR_IN_SECONDS);
-        if (!as_next_scheduled_action(self::ACTION_CANCEL, $args, self::GROUP)) {
-            as_schedule_single_action($cancel_at, self::ACTION_CANCEL, $args, self::GROUP);
+        if (!as_next_scheduled_action($cancel_hook, $args, $as_group)) {
+            as_schedule_single_action($cancel_at, $cancel_hook, $args, $as_group);
         }
 
         $remind_at = $now + (int) round(($hours / 2) * HOUR_IN_SECONDS);
-        if (!$order->get_meta(self::META_REMINDED) && !as_next_scheduled_action(self::ACTION_REMIND, $args, self::GROUP)) {
-            as_schedule_single_action($remind_at, self::ACTION_REMIND, $args, self::GROUP);
+        if (!$order->get_meta(Names::orderMeta('reminded')) && !as_next_scheduled_action($remind_hook, $args, $as_group)) {
+            as_schedule_single_action($remind_at, $remind_hook, $args, $as_group);
         }
     }
 
@@ -89,8 +100,9 @@ class UnpaidCanceller
         }
 
         $args = ['order_id' => (int) $order_id];
-        as_unschedule_all_actions(self::ACTION_CANCEL, $args, self::GROUP);
-        as_unschedule_all_actions(self::ACTION_REMIND, $args, self::GROUP);
+        $as_group = Names::asGroup();
+        as_unschedule_all_actions(Names::asHook('cancel_unpaid'), $args, $as_group);
+        as_unschedule_all_actions(Names::asHook('remind_unpaid'), $args, $as_group);
     }
 
     /**
@@ -145,13 +157,13 @@ class UnpaidCanceller
             !$order->has_status('on-hold')
             || $order->is_paid()
             || $order->get_payment_method() !== 'bacs'
-            || (bool) $order->get_meta(self::META_REMINDED)
+            || (bool) $order->get_meta(Names::orderMeta('reminded'))
         ) {
             return;
         }
 
         // Đánh dấu trước khi gửi email để chống gửi trùng nếu job bị thử lại.
-        $order->update_meta_data(self::META_REMINDED, '1');
+        $order->update_meta_data(Names::orderMeta('reminded'), '1');
         $order->save();
 
         $mailer = function_exists('WC') ? WC()->mailer() : null;

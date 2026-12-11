@@ -10,6 +10,7 @@
 
 namespace App\Features\Shop\Shipping\Methods;
 
+use App\Features\Shop\Support\Names;
 use App\Features\Shop\Support\ShopSettings;
 
 if (!defined('ABSPATH')) {
@@ -22,7 +23,13 @@ if (!class_exists(ApiShippingMethod::class)) {
 
 class VtpShippingMethod extends ApiShippingMethod
 {
-    public const METHOD_ID = 'lix_viettelpost';
+    /** @deprecated Dùng self::methodId() hoặc Names::method('viettelpost'). */
+    public const METHOD_ID = Names::METHODS['viettelpost'];
+
+    public static function methodId(): string
+    {
+        return Names::method('viettelpost');
+    }
 
     protected function carrierId(): string
     {

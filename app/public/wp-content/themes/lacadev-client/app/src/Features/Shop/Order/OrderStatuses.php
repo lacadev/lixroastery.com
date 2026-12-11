@@ -14,17 +14,45 @@
 
 namespace App\Features\Shop\Order;
 
+use App\Features\Shop\Support\Names;
+
 if (!defined('ABSPATH')) {
     exit;
 }
 
 class OrderStatuses
 {
-    public const STATUS_PACKING = 'wc-lix-packing';
-    public const STATUS_SHIPPED = 'wc-lix-shipped';
+    /** @deprecated Dùng OrderStatuses::wcPacking() hoặc Names::wcStatus('packing'). */
+    public const STATUS_PACKING = 'wc-' . Names::STATUSES['packing'];
 
-    public const SLUG_PACKING = 'lix-packing';
-    public const SLUG_SHIPPED = 'lix-shipped';
+    /** @deprecated Dùng OrderStatuses::wcShipped() hoặc Names::wcStatus('shipped'). */
+    public const STATUS_SHIPPED = 'wc-' . Names::STATUSES['shipped'];
+
+    /** @deprecated Dùng OrderStatuses::packing() hoặc Names::status('packing'). */
+    public const SLUG_PACKING = Names::STATUSES['packing'];
+
+    /** @deprecated Dùng OrderStatuses::shipped() hoặc Names::status('shipped'). */
+    public const SLUG_SHIPPED = Names::STATUSES['shipped'];
+
+    public static function packing(): string
+    {
+        return Names::status('packing');
+    }
+
+    public static function shipped(): string
+    {
+        return Names::status('shipped');
+    }
+
+    public static function wcPacking(): string
+    {
+        return Names::wcStatus('packing');
+    }
+
+    public static function wcShipped(): string
+    {
+        return Names::wcStatus('shipped');
+    }
 
     public function __construct()
     {
@@ -44,7 +72,7 @@ class OrderStatuses
      */
     public function registerPostStatuses(): void
     {
-        register_post_status(self::STATUS_PACKING, [
+        register_post_status(self::wcPacking(), [
             'label'                     => _x('Đang đóng gói', 'Order status', 'laca'),
             'public'                    => false,
             'exclude_from_search'       => false,
@@ -58,7 +86,7 @@ class OrderStatuses
             ),
         ]);
 
-        register_post_status(self::STATUS_SHIPPED, [
+        register_post_status(self::wcShipped(), [
             'label'                     => _x('Đã giao vận chuyển', 'Order status', 'laca'),
             'public'                    => false,
             'exclude_from_search'       => false,
@@ -87,15 +115,15 @@ class OrderStatuses
         foreach ($statuses as $key => $label) {
             $new_statuses[$key] = $label;
             if ($key === 'wc-processing') {
-                $new_statuses[self::STATUS_PACKING] = _x('Đang đóng gói', 'Order status', 'laca');
-                $new_statuses[self::STATUS_SHIPPED] = _x('Đã giao vận chuyển', 'Order status', 'laca');
+                $new_statuses[self::wcPacking()] = _x('Đang đóng gói', 'Order status', 'laca');
+                $new_statuses[self::wcShipped()] = _x('Đã giao vận chuyển', 'Order status', 'laca');
                 $inserted = true;
             }
         }
 
         if (!$inserted) {
-            $new_statuses[self::STATUS_PACKING] = _x('Đang đóng gói', 'Order status', 'laca');
-            $new_statuses[self::STATUS_SHIPPED] = _x('Đã giao vận chuyển', 'Order status', 'laca');
+            $new_statuses[self::wcPacking()] = _x('Đang đóng gói', 'Order status', 'laca');
+            $new_statuses[self::wcShipped()] = _x('Đã giao vận chuyển', 'Order status', 'laca');
         }
 
         return $new_statuses;
@@ -110,8 +138,8 @@ class OrderStatuses
     public function addPaidStatuses(array $statuses): array
     {
         return array_values(array_unique(array_merge($statuses, [
-            self::SLUG_PACKING,
-            self::SLUG_SHIPPED,
+            self::packing(),
+            self::shipped(),
         ])));
     }
 
@@ -128,8 +156,8 @@ class OrderStatuses
         }
 
         return array_values(array_unique(array_merge($statuses, [
-            self::SLUG_PACKING,
-            self::SLUG_SHIPPED,
+            self::packing(),
+            self::shipped(),
         ])));
     }
 
@@ -142,8 +170,8 @@ class OrderStatuses
     public function addOrderAgainStatuses(array $statuses): array
     {
         return array_values(array_unique(array_merge($statuses, [
-            self::SLUG_PACKING,
-            self::SLUG_SHIPPED,
+            self::packing(),
+            self::shipped(),
         ])));
     }
 
@@ -162,13 +190,13 @@ class OrderStatuses
         foreach ($actions as $key => $label) {
             $new_actions[$key] = $label;
             if ($key === 'mark_processing') {
-                $new_actions['mark_' . self::SLUG_PACKING] = __('Chuyển sang Đang đóng gói', 'laca');
+                $new_actions['mark_' . self::packing()] = __('Chuyển sang Đang đóng gói', 'laca');
                 $inserted = true;
             }
         }
 
         if (!$inserted) {
-            $new_actions['mark_' . self::SLUG_PACKING] = __('Chuyển sang Đang đóng gói', 'laca');
+            $new_actions['mark_' . self::packing()] = __('Chuyển sang Đang đóng gói', 'laca');
         }
 
         return $new_actions;

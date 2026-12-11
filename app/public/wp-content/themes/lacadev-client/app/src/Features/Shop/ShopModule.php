@@ -21,6 +21,7 @@ use App\Features\Shop\Order\OrderTrackingGuard;
 use App\Features\Shop\Order\UnpaidCanceller;
 use App\Features\Shop\Payment\BankTransfer;
 use App\Features\Shop\Payment\SepayWebhook;
+use App\Features\Shop\Shipping\Admin\CustomsFields;
 use App\Features\Shop\Shipping\Admin\ShippingMetaBox;
 use App\Features\Shop\Shipping\Emails\EmailShipped;
 use App\Features\Shop\Shipping\Front\OrderTracking;
@@ -32,6 +33,7 @@ use App\Features\Shop\Shipping\ShipmentService;
 use App\Features\Shop\Shipping\ShippingWebhook;
 use App\Features\Shop\Shipping\VnAddressFields;
 use App\Features\Shop\Support\LegacyAliases;
+use App\Features\Shop\Support\Names;
 use App\Features\Shop\Support\ShopGuide;
 use App\Features\Shop\Support\ShopHealth;
 use App\Features\Shop\Support\ShopHealthAjax;
@@ -90,23 +92,24 @@ class ShopModule
         new VnAddressFields();
         new ShipmentService();
         new ShippingMetaBox();
+        new CustomsFields();
         new OrderTracking();
         new ShippingWebhook();
 
         // Đăng ký các phương thức vận chuyển API khi WooCommerce khởi tạo shipping.
         add_filter('woocommerce_shipping_methods', static function (array $methods): array {
             LegacyAliases::registerShippingAliases();
-            $methods[GhnShippingMethod::METHOD_ID] = GhnShippingMethod::class;
-            $methods[VtpShippingMethod::METHOD_ID] = VtpShippingMethod::class;
-            $methods[DhlShippingMethod::METHOD_ID] = DhlShippingMethod::class;
-            $methods[UpsShippingMethod::METHOD_ID] = UpsShippingMethod::class;
+            $methods[GhnShippingMethod::methodId()] = GhnShippingMethod::class;
+            $methods[VtpShippingMethod::methodId()] = VtpShippingMethod::class;
+            $methods[DhlShippingMethod::methodId()] = DhlShippingMethod::class;
+            $methods[UpsShippingMethod::methodId()] = UpsShippingMethod::class;
 
             return $methods;
         });
 
         // Đăng ký email khách "Đơn hàng đã được gửi đi" và action trigger đi kèm.
         add_filter('woocommerce_email_actions', static function (array $actions): array {
-            $action = 'woocommerce_order_status_' . OrderStatuses::SLUG_SHIPPED;
+            $action = 'woocommerce_order_status_' . OrderStatuses::shipped();
             if (!in_array($action, $actions, true)) {
                 $actions[] = $action;
             }
@@ -116,7 +119,7 @@ class ShopModule
 
         add_filter('woocommerce_email_classes', static function (array $emails): array {
             LegacyAliases::registerEmailAliases();
-            $emails['LixEmailShipped'] = new EmailShipped();
+            $emails[Names::emailKey()] = new EmailShipped();
 
             return $emails;
         });

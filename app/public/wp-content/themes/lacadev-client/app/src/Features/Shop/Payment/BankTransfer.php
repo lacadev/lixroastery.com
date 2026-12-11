@@ -18,6 +18,7 @@
 
 namespace App\Features\Shop\Payment;
 
+use App\Features\Shop\Support\Names;
 use App\Features\Shop\Support\ShopSettings;
 use WC_Order;
 use WP_REST_Request;
@@ -94,26 +95,30 @@ class BankTransfer
      */
     public function allowPublicOrderStatusRoute(array $routes): array
     {
-        $routes[] = '/lix/v1/order-status';
+        foreach (Names::restNamespaces() as $ns) {
+            $routes[] = '/' . $ns . '/order-status';
+        }
 
         return $routes;
     }
 
     /**
      * REST endpoint nhẹ cho trang cảm ơn kiểm tra trạng thái thanh toán đơn hàng.
-     * `GET /wp-json/lix/v1/order-status?order=<id>&key=<order_key>`
+     * `GET /wp-json/{namespace}/order-status?order=<id>&key=<order_key>`
      */
     public function registerOrderStatusRoute(): void
     {
-        register_rest_route(
-            'lix/v1',
-            '/order-status',
-            [
-                'methods'             => WP_REST_Server::READABLE,
-                'callback'            => [$this, 'handleOrderStatusRequest'],
-                'permission_callback' => '__return_true',
-            ]
-        );
+        foreach (Names::restNamespaces() as $ns) {
+            register_rest_route(
+                $ns,
+                '/order-status',
+                [
+                    'methods'             => WP_REST_Server::READABLE,
+                    'callback'            => [$this, 'handleOrderStatusRequest'],
+                    'permission_callback' => '__return_true',
+                ]
+            );
+        }
     }
 
     /**
@@ -153,10 +158,11 @@ class BankTransfer
      */
     public static function reference(WC_Order $order): string
     {
-        $raw_prefix = (string) ShopSettings::get('lix_shop_order_code_prefix', 'LIX');
+        $default_prefix = Names::defaultOrderPrefix();
+        $raw_prefix = (string) ShopSettings::get('order_code_prefix', $default_prefix);
         $prefix = (string) preg_replace('/[^A-Z0-9]/', '', strtoupper($raw_prefix));
         if ($prefix === '') {
-            $prefix = 'LIX';
+            $prefix = $default_prefix;
         }
 
         $number = (string) preg_replace('/[^A-Z0-9]/', '', strtoupper((string) $order->get_order_number()));
@@ -171,10 +177,10 @@ class BankTransfer
      */
     public static function bankConfig(): array
     {
-        $bin = (string) preg_replace('/[^0-9]/', '', (string) ShopSettings::get('lix_shop_bank_bin', ''));
-        $account_no = (string) preg_replace('/[^A-Za-z0-9]/', '', (string) ShopSettings::get('lix_shop_bank_account_no', ''));
-        $account_name = trim((string) ShopSettings::get('lix_shop_bank_account_name', ''));
-        $template = (string) ShopSettings::get('lix_shop_bank_qr_template', 'compact2');
+        $bin = (string) preg_replace('/[^0-9]/', '', (string) ShopSettings::get('bank_bin', ''));
+        $account_no = (string) preg_replace('/[^A-Za-z0-9]/', '', (string) ShopSettings::get('bank_account_no', ''));
+        $account_name = trim((string) ShopSettings::get('bank_account_name', ''));
+        $template = (string) ShopSettings::get('bank_qr_template', 'compact2');
         if (!in_array($template, self::ALLOWED_TEMPLATES, true)) {
             $template = 'compact2';
         }
@@ -312,7 +318,7 @@ class BankTransfer
                 'order' => $order->get_id(),
                 'key'   => $order->get_order_key(),
             ],
-            rest_url('lix/v1/order-status')
+            rest_url(Names::restNamespace() . '/order-status')
         );
         $paid_text = __('Đã nhận thanh toán. Cảm ơn bạn! Đơn hàng đang được xử lý.', 'laca');
         $missing_bank_info = ($cfg['bin'] === '' || $cfg['account_no'] === '' || $cfg['account_name'] === '');

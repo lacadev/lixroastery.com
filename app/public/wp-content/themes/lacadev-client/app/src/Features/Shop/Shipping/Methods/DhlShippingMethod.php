@@ -11,6 +11,7 @@
 
 namespace App\Features\Shop\Shipping\Methods;
 
+use App\Features\Shop\Support\Names;
 use App\Features\Shop\Support\ShopSettings;
 
 if (!defined('ABSPATH')) {
@@ -23,7 +24,13 @@ if (!class_exists(ApiShippingMethod::class)) {
 
 class DhlShippingMethod extends ApiShippingMethod
 {
-    public const METHOD_ID = 'lix_dhl';
+    /** @deprecated Dùng self::methodId() hoặc Names::method('dhl'). */
+    public const METHOD_ID = Names::METHODS['dhl'];
+
+    public static function methodId(): string
+    {
+        return Names::method('dhl');
+    }
 
     protected function scope(): string
     {

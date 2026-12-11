@@ -24,11 +24,15 @@ if (!defined('ABSPATH')) {
 
 class ShopHealthPage
 {
-    public const SECTION_ID = 'lix_shop_health';
+    /** @deprecated Dùng Names::section('health'). */
+    public const SECTION_ID = Names::SECTIONS['health'];
+
     public const SCRIPT_HANDLE = 'lix-shop-health';
     public const DISMISS_ACTION = 'lix_shop_health_dismiss_notice';
     public const DISMISS_NONCE = 'lix_shop_health_dismiss';
-    public const DISMISS_META_KEY = 'lix_shop_health_notice_dismissed_until';
+
+    /** @deprecated Dùng Names::userMeta('health_notice_dismissed_until'). */
+    public const DISMISS_META_KEY = Names::USER_META['health_notice_dismissed_until'];
 
     /**
      * Danh sách ID 5 hãng hiển thị trong khối "Kết nối hãng vận chuyển" theo thứ tự cố định.
@@ -62,7 +66,7 @@ class ShopHealthPage
      */
     public function addSection(array $sections): array
     {
-        $sections[self::SECTION_ID] = __('Kiểm tra trước khi bán', 'laca');
+        $sections[Names::section('health')] = __('Kiểm tra trước khi bán', 'laca');
 
         return $sections;
     }
@@ -76,7 +80,7 @@ class ShopHealthPage
      */
     public function filterSettings(array $settings, string $current_section): array
     {
-        if ($current_section === self::SECTION_ID) {
+        if ($current_section === Names::section('health')) {
             return [];
         }
 
@@ -90,7 +94,7 @@ class ShopHealthPage
     {
         global $current_section;
 
-        if ($current_section !== self::SECTION_ID) {
+        if ($current_section !== Names::section('health')) {
             return;
         }
 
@@ -253,7 +257,8 @@ class ShopHealthPage
         $section = isset($_GET['section']) ? sanitize_key(wp_unslash((string) $_GET['section'])) : '';
         // phpcs:enable
 
-        if ($page === 'wc-settings' && $tab === 'advanced' && $section === self::SECTION_ID) {
+        $health_section = Names::section('health');
+        if ($page === 'wc-settings' && $tab === 'advanced' && $section === $health_section) {
             return true;
         }
 
@@ -262,12 +267,12 @@ class ShopHealthPage
         return $scr instanceof WP_Screen
             && $scr->id === 'woocommerce_page_wc-settings'
             && $tab === 'advanced'
-            && $section === self::SECTION_ID;
+            && $section === $health_section;
     }
 
     /**
      * Kiểm tra màn hình hiện tại có nằm trong nhóm hiển thị notice không:
-     * danh sách đơn WC (HPOS `woocommerce_page_wc-orders`, legacy `edit-shop_order`) hoặc section `lix_shop`.
+     * danh sách đơn WC (HPOS `woocommerce_page_wc-orders`, legacy `edit-shop_order`) hoặc section cài đặt Shop.
      */
     public static function isNoticeScreen(?WP_Screen $screen = null): bool
     {
@@ -292,7 +297,7 @@ class ShopHealthPage
         }
 
         if ($scr->id === 'woocommerce_page_wc-settings') {
-            return $tab === 'advanced' && $section === ShopSettings::SECTION_ID;
+            return $tab === 'advanced' && $section === Names::section();
         }
 
         return false;
@@ -308,7 +313,7 @@ class ShopHealthPage
             return false;
         }
 
-        $until = (int) get_user_meta($uid, self::DISMISS_META_KEY, true);
+        $until = (int) get_user_meta($uid, Names::userMeta('health_notice_dismissed_until'), true);
 
         return $until > time();
     }
@@ -321,7 +326,7 @@ class ShopHealthPage
         $uid = $user_id > 0 ? $user_id : get_current_user_id();
         $until = time() + DAY_IN_SECONDS;
         if ($uid > 0) {
-            update_user_meta($uid, self::DISMISS_META_KEY, $until);
+            update_user_meta($uid, Names::userMeta('health_notice_dismissed_until'), $until);
         }
 
         return $until;
@@ -332,7 +337,7 @@ class ShopHealthPage
      */
     public static function pageUrl(): string
     {
-        return admin_url('admin.php?page=wc-settings&tab=advanced&section=' . self::SECTION_ID);
+        return admin_url('admin.php?page=wc-settings&tab=advanced&section=' . Names::section('health'));
     }
 
     /**

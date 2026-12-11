@@ -10,6 +10,8 @@
 
 namespace App\Features\Shop\Shipping\DTO;
 
+use App\Features\Shop\Support\Names;
+
 if (!defined('ABSPATH')) {
     exit;
 }
@@ -97,7 +99,7 @@ final class TrackingEvent
      */
     public static function unknownCodeTransientKey(string $carrier, string $code): string
     {
-        return 'lix_trk_unk_' . md5(strtolower(trim($carrier)) . '|' . strtoupper(trim($code)));
+        return Names::optionPrefix('trk_unk_') . md5(strtolower(trim($carrier)) . '|' . strtoupper(trim($code)));
     }
 
     /**

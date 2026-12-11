@@ -264,7 +264,7 @@ class ShopHealthAjax
      */
     public static function rateLimitKey(string $carrier_id, int $user_id): string
     {
-        return 'lix_health_rl_' . absint($user_id) . '_' . sanitize_key($carrier_id);
+        return Names::optionPrefix('health_rl_') . absint($user_id) . '_' . sanitize_key($carrier_id);
     }
 
     /**
@@ -290,8 +290,8 @@ class ShopHealthAjax
             ShopSettings::dhlApiSecret(),
             ShopSettings::upsClientId(),
             ShopSettings::upsClientSecret(),
-            (string) get_option('lix_ghn_webhook_secret', ''),
-            (string) get_option('lix_viettelpost_webhook_secret', ''),
+            (string) get_option(Names::option('ghn_webhook_secret'), ''),
+            (string) get_option(Names::option('viettelpost_webhook_secret'), ''),
         ];
 
         foreach ($secrets as $secret) {
@@ -322,9 +322,9 @@ class ShopHealthAjax
      */
     public static function buildSamplePackage(string $carrier_id): Package
     {
-        $length = max(1, absint(ShopSettings::get('lix_ship_box_length_cm', 20)));
-        $width = max(1, absint(ShopSettings::get('lix_ship_box_width_cm', 15)));
-        $height = max(1, absint(ShopSettings::get('lix_ship_box_height_cm', 10)));
+        $length = max(1, absint(ShopSettings::get('ship_box_length_cm', 20)));
+        $width = max(1, absint(ShopSettings::get('ship_box_width_cm', 15)));
+        $height = max(1, absint(ShopSettings::get('ship_box_height_cm', 10)));
 
         $is_intl = in_array($carrier_id, ['dhl', 'ups'], true);
         if ($is_intl) {
@@ -366,8 +366,8 @@ class ShopHealthAjax
             );
         }
 
-        $item_weight = max(1, absint(ShopSettings::get('lix_ship_default_item_weight_g', 250)));
-        $pack_weight = max(0, absint(ShopSettings::get('lix_ship_packaging_weight_g', 100)));
+        $item_weight = max(1, absint(ShopSettings::get('ship_default_item_weight_g', 250)));
+        $pack_weight = max(0, absint(ShopSettings::get('ship_packaging_weight_g', 100)));
         $weight_g = max(1, $item_weight + $pack_weight);
 
         return new Package(

@@ -160,7 +160,13 @@ if (!function_exists('lix_order_status_badge_variant')) {
             return 'completed';
         }
 
-        if (in_array($slug, ['processing', 'lix-packing', 'lix-shipped'], true)) {
+        $active_statuses = ['processing', 'lix-packing', 'lix-shipped', 'laca-packing', 'laca-shipped'];
+        if (class_exists('\App\Features\Shop\Support\Names')) {
+            $active_statuses[] = \App\Features\Shop\Support\Names::status('packing');
+            $active_statuses[] = \App\Features\Shop\Support\Names::status('shipped');
+        }
+
+        if (in_array($slug, $active_statuses, true)) {
             return 'active';
         }
 

@@ -19,11 +19,14 @@ if (!defined('ABSPATH')) {
 
 class OrderLock
 {
-    public const DEFAULT_PREFIX = 'lix_order_lock_';
+    /** @deprecated Dùng Names::optionPrefix('order_lock_'). */
+    public const DEFAULT_PREFIX = Names::OPTION_PREFIXES['order_lock_'];
 
-    public static function optionName(int $order_id, string $prefix = self::DEFAULT_PREFIX): string
+    public static function optionName(int $order_id, string $prefix = ''): string
     {
-        return $prefix . $order_id;
+        $resolved = $prefix !== '' ? $prefix : Names::optionPrefix('order_lock_');
+
+        return $resolved . $order_id;
     }
 
     /**
@@ -31,7 +34,7 @@ class OrderLock
      */
     public static function acquire(
         int $order_id,
-        string $prefix = self::DEFAULT_PREFIX,
+        string $prefix = '',
         int $ttl = 30,
         int $max_retries = 10,
         int $retry_us = 300000
@@ -63,7 +66,7 @@ class OrderLock
     /**
      * Nhả khoá đơn hàng.
      */
-    public static function release(int $order_id, string $prefix = self::DEFAULT_PREFIX): void
+    public static function release(int $order_id, string $prefix = ''): void
     {
         delete_option(self::optionName($order_id, $prefix));
     }

@@ -17,6 +17,7 @@
 
 namespace App\Features\Shop\Order;
 
+use App\Features\Shop\Support\Names;
 use WC_Email;
 use WC_Order;
 
@@ -26,7 +27,8 @@ if (!defined('ABSPATH')) {
 
 class OrderLocale
 {
-    public const META_KEY = '_lix_locale';
+    /** @deprecated Dùng Names::orderMeta('locale'). */
+    public const META_KEY = Names::ORDER_META['locale'];
 
     private static ?int $primedOrderId = null;
 
@@ -106,7 +108,7 @@ class OrderLocale
             return;
         }
 
-        $order->update_meta_data(self::META_KEY, determine_locale());
+        $order->update_meta_data(Names::orderMeta('locale'), determine_locale());
     }
 
     /**
@@ -114,7 +116,7 @@ class OrderLocale
      */
     public static function getLocale(WC_Order $order): string
     {
-        return sanitize_text_field((string) $order->get_meta(self::META_KEY));
+        return sanitize_text_field((string) $order->get_meta(Names::orderMeta('locale')));
     }
 
     /**

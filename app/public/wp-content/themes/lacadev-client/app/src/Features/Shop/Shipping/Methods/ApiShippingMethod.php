@@ -21,6 +21,7 @@ use App\Features\Shop\Shipping\DTO\Package;
 use App\Features\Shop\Shipping\DTO\Rate;
 use App\Features\Shop\Shipping\PackageBuilder;
 use App\Features\Shop\Support\Money;
+use App\Features\Shop\Support\Names;
 use App\Features\Shop\Support\ShopSettings;
 use WC_Shipping_Method;
 
@@ -36,6 +37,8 @@ abstract class ApiShippingMethod extends WC_Shipping_Method
 {
     protected const CACHE_TTL = 30 * MINUTE_IN_SECONDS;
     protected const NEGATIVE_CACHE_TTL = 5 * MINUTE_IN_SECONDS;
+
+    abstract public static function methodId(): string;
 
     abstract protected function carrierId(): string;
 
@@ -72,7 +75,7 @@ abstract class ApiShippingMethod extends WC_Shipping_Method
      */
     public function __construct($instance_id = 0)
     {
-        $this->id = static::METHOD_ID;
+        $this->id = static::methodId();
         $this->instance_id = absint($instance_id);
         $this->method_title = $this->defaultTitle();
         $this->method_description = $this->defaultDescription();
@@ -118,7 +121,7 @@ abstract class ApiShippingMethod extends WC_Shipping_Method
      */
     public static function quoteCacheKey(string $carrier_id, Package $package, bool $sandbox): string
     {
-        return 'lix_quote_' . sanitize_key($carrier_id) . '_' . md5(wp_json_encode([
+        return Names::optionPrefix('quote_') . sanitize_key($carrier_id) . '_' . md5(wp_json_encode([
             'carrier'   => sanitize_key($carrier_id),
             'country'   => $package->to_country,
             'postcode'  => $package->to_postcode,
@@ -169,8 +172,8 @@ abstract class ApiShippingMethod extends WC_Shipping_Method
                 return;
             }
         } else {
-            $ward_code = trim((string) ($dest['lix_ward_code'] ?? ''));
-            $district_id = absint($dest['lix_district_id'] ?? 0);
+            $ward_code = trim((string) ($dest[Names::checkoutField('ward_code')] ?? ''));
+            $district_id = absint($dest[Names::checkoutField('district_id')] ?? 0);
 
             // Đích không phải VN hoặc chưa chọn đủ địa chỉ VN → không thêm rate.
             if ($country !== 'VN' || $ward_code === '' || (!GhnAddress::isNewMode() && $district_id <= 0)) {
@@ -234,8 +237,8 @@ abstract class ApiShippingMethod extends WC_Shipping_Method
                     'label'     => $this->title . ' – ' . $rate->label,
                     'cost'      => $is_free ? 0 : $rate->cost,
                     'meta_data' => [
-                        'lix_carrier' => $carrier_id,
-                        'lix_service' => $rate->service_code,
+                        Names::itemMeta('carrier') => $carrier_id,
+                        Names::itemMeta('service') => $rate->service_code,
                     ],
                 ]);
             }
@@ -285,8 +288,8 @@ abstract class ApiShippingMethod extends WC_Shipping_Method
             'label'     => $this->title,
             'cost'      => $is_free ? 0 : $fallback_cost,
             'meta_data' => [
-                'lix_carrier'  => $carrier_id,
-                'lix_fallback' => '1',
+                Names::itemMeta('carrier')  => $carrier_id,
+                Names::itemMeta('fallback') => '1',
             ],
         ]);
     }
